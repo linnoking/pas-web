@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect package manager and scripts
+        id: pm
+        shell: bash
+        run: |
+          if [ ! -f package.json ]; then
+            echo "::error::package.json tidak ditemukan di root repository."
+            exit 1
+          fi
+
+          if [ -f pnpm-lock.yaml ]; then
+            echo "manager=pnpm" >> "$GITHUB_OUTPUT"
+            echo "install_cmd=pnpm install --frozen-lockfile" >> "$GITHUB_OUTPUT"
+            echo "run_cmd=pnpm run" >> "$GITHUB_OUTPUT"
+          elif [ -f yarn.lock ]; then
+            echo "manager=yarn" >> "$GITHUB_OUTPUT"
+            echo "install_cmd=yarn install --frozen-lockfile" >> "$GITHUB_OUTPUT"
+            echo "run_cmd=yarn run" >> "$GITHUB_OUTPUT"
+          elif [ -f package-lock.json ]; then
+            echo "manager=npm" >> "$GITHUB_OUTPUT"
+            echo "install_cmd=npm ci" >> "$GITHUB_OUTPUT"
+            echo "run_cmd=npm run" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Lockfile tidak ditemukan (harus ada package-lock.json, pnpm-lock.yaml, atau yarn.lock)."
+            exit 1
+          fi
+
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const scripts = pkg.scripts || {};
+            const hasPkgMgr = typeof pkg.packageManager === "string" && pkg.packageManager.startsWith("pnpm@");
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `has_pkg_mgr=${hasPkgMgr}\n`);
+            for (const name of ["lint", "typecheck", "test", "build"]) {
+              fs.appendFileSync(out, `has_${name}=${Object.prototype.hasOwnProperty.call(scripts, name)}\n`);
+            }
+          '
+
+      - name: Setup pnpm (from packageManager)
+        if: steps.pm.outputs.manager == 'pnpm' && steps.pm.outputs.has_pkg_mgr == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup pnpm (fallback version)
+        if: steps.pm.outputs.manager == 'pnpm' && steps.pm.outputs.has_pkg_mgr != 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: ${{ steps.pm.outputs.manager }}
+
+      - name: Install dependencies
+        run: ${{ steps.pm.outputs.install_cmd }}
+
+      - name: Lint
+        run: |
+          if [ "${{ steps.pm.outputs.has_lint }}" = "true" ]; then
+            ${{ steps.pm.outputs.run_cmd }} lint
+          else
+            echo "::warning::Script 'lint' tidak ada di package.json; dilewati."
+          fi
+
+      - name: Typecheck
+        run: |
+          if [ "${{ steps.pm.outputs.has_typecheck }}" = "true" ]; then
+            if [ -x node_modules/.bin/next ]; then
+              ./node_modules/.bin/next typegen
+            fi
+            ${{ steps.pm.outputs.run_cmd }} typecheck
+          else
+            echo '::warning::Script "typecheck" tidak ada di package.json; dilewati. Tambahkan "typecheck": "tsc --noEmit".'
+          fi
+
+      # TODO: Tambahkan test runner dan script "test" di package.json jika belum ada.
+      - name: Test
+        run: |
+          if [ "${{ steps.pm.outputs.has_test }}" = "true" ]; then
+            ${{ steps.pm.outputs.run_cmd }} test
+          else
+            echo "::warning::Script 'test' tidak ada di package.json; dilewati."
+          fi
+
+      - name: Build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key-for-ci-build-only
+        run: |
+          if [ "${{ steps.pm.outputs.has_build }}" = "true" ]; then
+            ${{ steps.pm.outputs.run_cmd }} build
+          else
+            echo "::warning::Script 'build' tidak ada di package.json; dilewati."
+          fi
