@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import DemoBanner from "./DemoBanner";
 
 type NavTab = {
   href: string;
@@ -299,6 +300,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+
+      <DemoBanner />
 
       <main className="pas-main" id="konten" tabIndex={-1}>
         {children}
