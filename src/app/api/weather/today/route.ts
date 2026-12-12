@@ -1,4 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  buildRateLimitHeaders,
+  extractClientKey,
+  weatherRateLimiter,
+} from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { fetchTodayWeatherWithRecovery } from "@/lib/weather/service";
 
@@ -12,10 +17,31 @@ function parseCoord(raw: string | null, min: number, max: number): number | null
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
-  if (!claimsData?.claims?.sub) {
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
     return NextResponse.json(
       { error: "Autentikasi diperlukan untuk memuat cuaca usaha." },
       { status: 401 },
+    );
+  }
+
+  const rateLimit = weatherRateLimiter.check(
+    extractClientKey(userId, request.headers),
+  );
+  const rateLimitHeaders = buildRateLimitHeaders(rateLimit);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        error: "Terlalu banyak permintaan cuaca. Coba lagi sebentar lagi.",
+        retryAfterSeconds: rateLimit.retryAfterSeconds,
+      },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "private, no-store",
+          ...rateLimitHeaders,
+        },
+      },
     );
   }
 
@@ -58,6 +84,9 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json(result, {
     status: 200,
-    headers: { "Cache-Control": "private, no-store" },
+    headers: {
+      "Cache-Control": "private, no-store",
+      ...rateLimitHeaders,
+    },
   });
 }
