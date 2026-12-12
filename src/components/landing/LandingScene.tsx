@@ -25,17 +25,17 @@ type Pose = {
 };
 
 const DESKTOP_POSES: Pose[] = [
-  { x: 0.64, y: 0.5, h: 0.56, roll: 7, pitch: 16 },
-  { x: 0.73, y: 0.6, h: 0.74, roll: 12, pitch: 10 },
-  { x: 0.27, y: 0.5, h: 0.56, roll: -5, pitch: -4 },
-  { x: 0.7, y: 0.55, h: 0.66, roll: 20, pitch: -14 },
+  { x: 0.65, y: 0.5, h: 0.55, roll: 0, pitch: 0 },
+  { x: 0.75, y: 0.56, h: 0.7, roll: 12, pitch: 10 },
+  { x: 0.24, y: 0.5, h: 0.54, roll: -5, pitch: -4 },
+  { x: 0.74, y: 0.54, h: 0.64, roll: 18, pitch: -12 },
 ];
 
 const SMALL_POSES: Pose[] = [
-  { x: 0.6, y: 0.66, h: 0.27, roll: 7, pitch: 16 },
-  { x: 0.55, y: 0.8, h: 0.28, roll: 12, pitch: 10 },
-  { x: 0.45, y: 0.8, h: 0.28, roll: -5, pitch: -4 },
-  { x: 0.55, y: 0.79, h: 0.3, roll: 20, pitch: -14 },
+  { x: 0.6, y: 0.66, h: 0.27, roll: 0, pitch: 0 },
+  { x: 0.55, y: 0.81, h: 0.26, roll: 8, pitch: 6 },
+  { x: 0.45, y: 0.81, h: 0.26, roll: -4, pitch: -4 },
+  { x: 0.55, y: 0.82, h: 0.23, roll: 10, pitch: -8 },
 ];
 
 function easeInOutCubic(value: number) {
@@ -146,65 +146,13 @@ export default function LandingScene({
     let display = { ...DESKTOP_POSES[0] };
     let initialized = false;
     let introStartedAt = performance.now();
-    let userSpin = 0;
-    let spinVelocity = 0;
     let spinYaw = 0;
-    let turnYaw = 0;
-    let keyImpulse = 0;
-    let dragging = false;
-    let dragX = 0;
     let lastTime = 0;
     let frame = 0;
     let running = false;
     let ready = false;
     let canvasVisible = true;
     let scenario: Scenario = "cerah";
-
-    const handle = document.getElementById("spin-handle");
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!handle) return;
-      dragging = true;
-      dragX = event.clientX;
-      spinVelocity = 0;
-      handle.setPointerCapture(event.pointerId);
-      handle.classList.add("is-dragging");
-      event.preventDefault();
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      if (!dragging) return;
-      const dx = event.clientX - dragX;
-      dragX = event.clientX;
-      userSpin += dx * 0.012;
-      spinVelocity = dx * 0.012 * 60;
-    };
-
-    const endDrag = (event: PointerEvent) => {
-      if (!dragging) return;
-      dragging = false;
-      if (handle?.hasPointerCapture(event.pointerId)) {
-        handle.releasePointerCapture(event.pointerId);
-      }
-      handle?.classList.remove("is-dragging");
-    };
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      event.preventDefault();
-      keyImpulse += event.key === "ArrowLeft" ? -Math.PI / 2 : Math.PI / 2;
-      spinVelocity = 0;
-    };
-
-    handle?.addEventListener("pointerdown", onPointerDown);
-    handle?.addEventListener("pointermove", onPointerMove);
-    handle?.addEventListener("pointerup", endDrag);
-    handle?.addEventListener("pointercancel", endDrag);
-    handle?.addEventListener("keydown", onKeyDown);
-    handle?.addEventListener("lostpointercapture", () => {
-      dragging = false;
-      handle?.classList.remove("is-dragging");
-    });
 
     const onScenario = (event: Event) => {
       const detail = (event as CustomEvent<{ scenario?: Scenario }>).detail;
@@ -229,11 +177,6 @@ export default function LandingScene({
 
     const onReducedChange = (event: MediaQueryListEvent) => {
       reduceMotion = event.matches;
-      if (reduceMotion) {
-        spinVelocity = 0;
-        userSpin = 0;
-        keyImpulse = 0;
-      }
     };
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     reducedQuery.addEventListener("change", onReducedChange);
@@ -299,16 +242,20 @@ export default function LandingScene({
         const span = sectionTops[index + 1] - sectionTops[index];
         if (span > 0) {
           const u = clamp((scrollY - sectionTops[index]) / span);
-          k = easeInOutCubic(clamp((u - 0.04) / 0.68));
+          k = easeInOutCubic(clamp((u - 0.02) / 0.56));
         }
       }
 
       const from = readPose(index);
       const to = readPose(Math.min(index + 1, 3));
+      const crossDip =
+        !isSmallViewport() && index >= 1 && index <= 2
+          ? Math.sin(k * Math.PI) * 0.08
+          : 0;
       const target = {
         x: from.x + (to.x - from.x) * k,
         y: from.y + (to.y - from.y) * k,
-        h: from.h + (to.h - from.h) * k,
+        h: (from.h + (to.h - from.h) * k) * (1 - crossDip),
         roll: from.roll + (to.roll - from.roll) * k,
         pitch: from.pitch + (to.pitch - from.pitch) * k,
       };
@@ -327,7 +274,7 @@ export default function LandingScene({
         display = { ...target };
         initialized = true;
       } else {
-        const damp = 1 - Math.exp(-dt * 7.5);
+        const damp = 1 - Math.exp(-dt * 8.5);
         display.x += (target.x - display.x) * damp;
         display.y += (target.y - display.y) * damp;
         display.h += (target.h - display.h) * damp;
@@ -347,17 +294,8 @@ export default function LandingScene({
         THREE.MathUtils.degToRad(display.roll),
       );
 
-      if (!dragging) {
-        userSpin += spinVelocity * dt;
-        spinVelocity *= Math.exp(-dt * 2.2);
-      }
-
-      if (!reduceMotion) turnYaw += dt * (Math.PI / 2);
-      const keyDamp = 1 - Math.exp(-dt * 6);
-      userSpin += keyImpulse * keyDamp;
-      keyImpulse *= Math.exp(-dt * 6);
-      const targetYaw = (reduceMotion ? 0 : turnYaw) + userSpin;
-      const yawDamp = 1 - Math.exp(-dt * (dragging ? 12 : 2.2));
+      const targetYaw = reduceMotion ? 0 : (index + k) * Math.PI * 2;
+      const yawDamp = 1 - Math.exp(-dt * 5);
       spinYaw += (targetYaw - spinYaw) * yawDamp;
       spin.rotation.y = spinYaw;
 
@@ -401,12 +339,6 @@ export default function LandingScene({
       window.removeEventListener(SCENARIO_EVENT, onScenario);
       reducedQuery.removeEventListener("change", onReducedChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
-      handle?.removeEventListener("pointerdown", onPointerDown);
-      handle?.removeEventListener("pointermove", onPointerMove);
-      handle?.removeEventListener("pointerup", endDrag);
-      handle?.removeEventListener("pointercancel", endDrag);
-      handle?.removeEventListener("keydown", onKeyDown);
-      handle?.classList.remove("is-dragging");
       jar.dispose();
       pmrem.dispose();
       environment.dispose();

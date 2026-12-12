@@ -2,16 +2,16 @@
    Warm stage, one procedural plate, four chapters. */
 
 :root {
-  --stage: #f5b83d;
-  --glow: #ffd57a;
-  --deep: #d9902a;
-  --cream: #fff6e3;
-  --ink: #2a1a0f;
-  --accent: #e4572e;
-  --leaf: #2f8f5b;
-  --leaf-strong: #1e7047;
+  --stage: #7fd4a0;
+  --glow: #ffffff;
+  --deep: #5fbe84;
+  --cream: #ffffff;
+  --ink: #0c2918;
+  --accent: #0c6b39;
+  --leaf: #19874c;
+  --leaf-strong: #0e6336;
   --rain: #3b6fb6;
-  --vignette: #e0a02e;
+  --vignette: #66c28b;
 }
 
 body:has(.pas) {
@@ -131,9 +131,9 @@ html.lenis body {
   background-image:
     radial-gradient(
       48% 60% at 66% 50%,
-      rgba(255, 213, 122, 0.95) 0%,
-      rgba(255, 200, 100, 0.55) 30%,
-      rgba(255, 200, 100, 0) 70%
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.62) 34%,
+      rgba(255, 255, 255, 0) 72%
     ),
     linear-gradient(
       90deg,
@@ -151,9 +151,9 @@ html.lenis body {
   background-image:
     radial-gradient(
       44% 62% at 72% 58%,
-      rgba(255, 213, 122, 0.95) 0%,
-      rgba(255, 200, 100, 0.55) 30%,
-      rgba(255, 200, 100, 0) 70%
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.62) 34%,
+      rgba(255, 255, 255, 0) 72%
     ),
     linear-gradient(
       90deg,
@@ -170,9 +170,9 @@ html.lenis body {
   background-image:
     radial-gradient(
       44% 60% at 28% 50%,
-      rgba(255, 213, 122, 0.95) 0%,
-      rgba(255, 200, 100, 0.55) 30%,
-      rgba(255, 200, 100, 0) 70%
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.62) 34%,
+      rgba(255, 255, 255, 0) 72%
     ),
     linear-gradient(
       90deg,
@@ -189,9 +189,9 @@ html.lenis body {
   background-image:
     radial-gradient(
       44% 62% at 70% 55%,
-      rgba(255, 213, 122, 0.95) 0%,
-      rgba(255, 200, 100, 0.55) 30%,
-      rgba(255, 200, 100, 0) 70%
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 255, 255, 0.62) 34%,
+      rgba(255, 255, 255, 0) 72%
     ),
     linear-gradient(
       90deg,
@@ -330,7 +330,7 @@ html.lenis body {
   margin-top: calc(var(--u) * 24) !important;
   font-size: calc(var(--u) * 21);
   line-height: 1.4;
-  color: rgba(42, 26, 15, 0.88);
+  color: rgba(12, 41, 24, 0.88);
 }
 
 .hero-cta {
@@ -395,11 +395,11 @@ html.lenis body {
 }
 
 .pill-ink:hover {
-  background: #3c2717;
+  background: #144026;
 }
 
 .pill-cream:hover {
-  background: #f7ead0;
+  background: #eaf7ef;
 }
 
 .hero-steps {
@@ -443,61 +443,11 @@ html.lenis body {
 .fine-print {
   font-size: calc(var(--u) * 13);
   line-height: 1.4;
-  color: rgba(42, 26, 15, 0.7);
+  color: rgba(12, 41, 24, 0.72);
 }
 
 .steps-note {
   margin-top: calc(var(--u) * 14) !important;
-}
-
-/* ————— Floating props (hero) ————— */
-
-.prop {
-  position: absolute;
-  z-index: 7;
-  background-image: url("/images/props.webp");
-  background-size: 200% 200%;
-  background-repeat: no-repeat;
-  filter: drop-shadow(
-    0 calc(var(--u) * 16) calc(var(--u) * 18) rgba(60, 30, 0, 0.28)
-  );
-  pointer-events: none;
-}
-
-.prop-c1 {
-  left: 79%;
-  top: 69%;
-  width: calc(var(--u) * 120);
-  height: calc(var(--u) * 120);
-  background-position: 0 0;
-  transform: rotate(-10deg);
-}
-
-.prop-c2 {
-  left: 47%;
-  top: 64%;
-  width: calc(var(--u) * 120);
-  height: calc(var(--u) * 120);
-  background-position: 100% 0;
-  transform: rotate(15deg);
-}
-
-.prop-c3 {
-  left: 75%;
-  top: 60%;
-  width: calc(var(--u) * 112);
-  height: calc(var(--u) * 112);
-  background-position: 0 100%;
-  transform: rotate(-8deg);
-}
-
-.prop-c4 {
-  left: 49%;
-  top: 71%;
-  width: calc(var(--u) * 120);
-  height: calc(var(--u) * 120);
-  background-position: 100% 100%;
-  transform: rotate(-20deg);
 }
 
 /* ————— Floating information chips ————— */
@@ -520,7 +470,7 @@ html.lenis body {
   border-radius: calc(var(--u) * 18);
   background: var(--cream);
   box-shadow: 0 calc(var(--u) * 16) calc(var(--u) * 18)
-    rgba(60, 30, 0, 0.25);
+    rgba(12, 41, 24, 0.16);
   font-family: var(--font-body);
   font-size: calc(var(--u) * 17);
   font-weight: 700;
@@ -545,41 +495,49 @@ html.lenis body {
   color: var(--rain);
 }
 
+.chip-icon {
+  flex: none;
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  color: var(--rain);
+  stroke-width: 2.25;
+}
+
 .chip-example {
   display: inline-flex;
   align-items: center;
   margin-left: calc(var(--u) * 2);
   padding: calc(var(--u) * 2) calc(var(--u) * 7);
-  border: 1px solid rgba(42, 26, 15, 0.26);
+  border: 1px solid rgba(12, 41, 24, 0.26);
   border-radius: 999px;
   font-size: calc(var(--u) * 10);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.03em;
-  color: rgba(42, 26, 15, 0.66);
+  color: rgba(12, 41, 24, 0.66);
 }
 
 .chip-c1 {
-  top: 13%;
-  left: 40%;
-  --rot: -6deg;
+  top: 61.5%;
+  left: 36.5%;
+  --rot: -3deg;
 }
 
 .chip-c2 {
   top: 22%;
   right: 3%;
   left: auto;
-  --rot: 5deg;
+  --rot: 4deg;
 }
 
 .chip-c3 {
   top: 39%;
-  right: 1%;
+  right: 1.5%;
   left: auto;
-  --rot: -4deg;
+  --rot: -3deg;
 }
 
-/* ————— Orbit ring + spin handle ————— */
+/* ————— Orbit ring ————— */
 
 .orbit {
   position: absolute;
@@ -600,54 +558,11 @@ html.lenis body {
 
 .orbit ellipse {
   fill: none;
-  stroke: rgba(42, 26, 15, 0.35);
+  stroke: rgba(12, 41, 24, 0.35);
   stroke-width: 1.6px;
   stroke-dasharray: 2 8;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-}
-
-.spin-handle {
-  position: absolute;
-  z-index: 9;
-  top: 83.5%;
-  left: 66%;
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 34);
-  height: calc(var(--u) * 34);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--cream);
-  transform: translate(-50%, -50%);
-  cursor: grab;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.spin-handle::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--u) * -5);
-  border-radius: 50%;
-}
-
-.spin-handle svg {
-  display: block;
-  width: 56%;
-  height: 56%;
-  fill: var(--cream);
-  pointer-events: none;
-}
-
-.spin-handle.is-dragging {
-  cursor: grabbing;
-}
-
-.spin-handle:hover {
-  background: #3c2717;
 }
 
 /* ————— Focus rings ————— */
@@ -661,7 +576,6 @@ html.lenis body {
 .pill-btn--dark:focus-visible,
 .nav-pill--dark:focus-visible,
 .pill-ink:focus-visible,
-.spin-handle:focus-visible,
 .scenario-pill.is-active:focus-visible {
   outline-color: var(--cream);
   box-shadow: 0 0 0 calc(var(--u) * 7) var(--ink);
@@ -681,7 +595,6 @@ html[data-webgl="off"] .jar-fallback {
   display: block;
 }
 
-html[data-webgl="off"] .spin-handle,
 html[data-webgl="off"] .orbit {
   display: none;
 }
@@ -694,7 +607,7 @@ html[data-webgl="off"] .orbit {
   top: 50%;
   transform: translate(-50%, -50%);
   filter: drop-shadow(
-    0 calc(var(--u) * 26) calc(var(--u) * 34) rgba(60, 30, 0, 0.2)
+    0 calc(var(--u) * 26) calc(var(--u) * 34) rgba(12, 41, 24, 0.2)
   );
 }
 
@@ -746,7 +659,7 @@ html[data-webgl="off"] .orbit {
   max-width: calc(var(--u) * 480);
   font-size: calc(var(--u) * 19);
   line-height: 1.42;
-  color: rgba(42, 26, 15, 0.88);
+  color: rgba(12, 41, 24, 0.88);
   margin-bottom: calc(var(--u) * 28);
   text-wrap: pretty;
 }
@@ -758,7 +671,7 @@ html[data-webgl="off"] .orbit {
 }
 
 .copy-s2 {
-  top: 57%;
+  top: 50%;
   left: calc(var(--u) * 56);
   width: calc(var(--u) * 680);
   transform: translateY(-50%);
@@ -784,7 +697,7 @@ html[data-webgl="off"] .orbit {
   display: block;
   font-size: calc(var(--u) * 15);
   font-weight: 600;
-  color: rgba(42, 26, 15, 0.72);
+  color: rgba(12, 41, 24, 0.72);
 }
 
 .today-value {
@@ -814,9 +727,9 @@ html[data-webgl="off"] .orbit {
 }
 
 .copy-s3 {
-  top: 47%;
-  left: 56.5%;
-  width: calc(var(--u) * 600);
+  top: 50%;
+  left: 57.5%;
+  width: calc(var(--u) * 570);
   transform: translateY(-50%);
 }
 
@@ -825,7 +738,7 @@ html[data-webgl="off"] .orbit {
 }
 
 .copy-s4 {
-  top: 55%;
+  top: 50%;
   left: calc(var(--u) * 56);
   width: calc(var(--u) * 600);
   transform: translateY(-50%);
@@ -871,7 +784,7 @@ html[data-webgl="off"] .orbit {
 }
 
 .scenario-pill:hover {
-  background: rgba(255, 246, 227, 0.5);
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .scenario-pill.is-active {
@@ -899,7 +812,7 @@ html[data-webgl="off"] .orbit {
 .scenario-unit {
   font-size: calc(var(--u) * 18);
   font-weight: 500;
-  color: rgba(42, 26, 15, 0.88);
+  color: rgba(12, 41, 24, 0.88);
 }
 
 .scenario-note {
@@ -941,7 +854,7 @@ html[data-webgl="off"] .orbit {
 .metric span {
   font-size: calc(var(--u) * 14);
   line-height: 1.25;
-  color: rgba(42, 26, 15, 0.82);
+  color: rgba(12, 41, 24, 0.82);
 }
 
 .metrics-note {
@@ -960,7 +873,7 @@ html[data-webgl="off"] .orbit {
   font-family: var(--font-body);
   font-size: calc(var(--u) * 13);
   font-weight: 500;
-  color: rgba(42, 26, 15, 0.7);
+  color: rgba(12, 41, 24, 0.72);
 }
 
 /* ————— Wave ————— */
@@ -1158,27 +1071,6 @@ html[data-webgl="off"] .orbit {
     pointer-events: none;
   }
 
-  .prop-c1 {
-    right: auto;
-    left: calc(60% - var(--u) * 146);
-    top: 68.5%;
-    width: calc(var(--u) * 62);
-    height: calc(var(--u) * 62);
-  }
-
-  .prop-c2 {
-    right: auto;
-    left: calc(60% + var(--u) * 84);
-    top: 69%;
-    width: calc(var(--u) * 68);
-    height: calc(var(--u) * 68);
-  }
-
-  .prop-c3,
-  .prop-c4 {
-    display: none;
-  }
-
   .chip-inner {
     gap: calc(var(--u) * 3) calc(var(--u) * 5);
     max-width: 34vw;
@@ -1187,7 +1079,7 @@ html[data-webgl="off"] .orbit {
     font-size: calc(var(--u) * 11.5);
     line-height: 1.25;
     box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 12)
-      rgba(60, 30, 0, 0.22);
+      rgba(12, 41, 24, 0.16);
   }
 
   .chip-example {
@@ -1211,13 +1103,6 @@ html[data-webgl="off"] .orbit {
     left: 55%;
     width: calc(var(--u) * 250);
     height: calc(var(--u) * 56);
-  }
-
-  .spin-handle {
-    top: 87.5%;
-    left: 55%;
-    width: calc(var(--u) * 40);
-    height: calc(var(--u) * 40);
   }
 
   .jar-fallback-image {
@@ -1306,11 +1191,11 @@ html[data-webgl="off"] .orbit {
   }
 
   .copy-s3 {
-    top: calc(var(--u) * 96);
+    top: calc(var(--u) * 84);
   }
 
   .copy-s4 {
-    top: calc(var(--u) * 100);
+    top: calc(var(--u) * 72);
   }
 
   .scenario-picker {

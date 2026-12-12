@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { DM_Sans, Kaushan_Script, Sour_Gummy } from "next/font/google";
+import {
+  DM_Sans,
+  JetBrains_Mono,
+  Kaushan_Script,
+  Sour_Gummy,
+} from "next/font/google";
 import "./globals.css";
 
 const displayFont = Sour_Gummy({
@@ -13,6 +18,13 @@ const displayFont = Sour_Gummy({
 const bodyFont = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const monoFont = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
   display: "swap",
 });
 
@@ -38,7 +50,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${displayFont.variable} ${bodyFont.variable} ${scriptFont.variable} h-full antialiased`}
+      className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable} ${scriptFont.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
