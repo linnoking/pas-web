@@ -112,11 +112,11 @@ export default function LandingPage() {
             PAS bantu kamu menentukan berapa yang sebaiknya dibuat hari ini.
           </p>
           <div className="hero-cta intro-fade">
-            <a className="pill-btn pill-ink" href="/register">
+            <a className="pill-btn pill-ink" href="/login">
               Mulai usaha saya
             </a>
             <a className="pill-btn pill-cream" href="/beranda">
-              Demo
+              Coba demo
             </a>
           </div>
         </div>
@@ -187,7 +187,7 @@ export default function LandingPage() {
             Contoh: bikin 86, terjual 79, sisa 7.
           </p>
           <a className="pill-btn pill-ink" href="/beranda">
-            Demo
+            Coba demo
           </a>
         </div>
       </section>
@@ -245,11 +245,11 @@ export default function LandingPage() {
           </p>
 
           <div className="hero-cta closing-cta">
-            <a className="pill-btn pill-ink" href="/register">
+            <a className="pill-btn pill-ink" href="/login">
               Mulai usaha saya
             </a>
             <a className="pill-btn pill-cream" href="/beranda">
-              Demo
+              Coba demo
             </a>
           </div>
         </div>
