@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AppPlaceholder from "@/components/shell/AppPlaceholder";
+import ComingSoon from "@/components/shell/ComingSoon";
 
 export const metadata: Metadata = {
   title: "Laporan — PAS",
@@ -8,11 +8,20 @@ export const metadata: Metadata = {
 
 export default function LaporanPage() {
   return (
-    <AppPlaceholder
+    <ComingSoon
       icon="chart"
-      title="Laporan"
-      description="Laporan harian dan mingguan akan merangkum omzet, order, menu terlaris, dan sisa produksi."
-      note="Data laporan masih berupa contoh di Beranda. Ekspor dan filter akan menyusul bersama integrasi API."
+      visual="laporan"
+      eyebrow="Hasil · Laporan"
+      title="Lihat pola, bukan cuma angka."
+      description="Rangkuman omzet, menu terlaris, dan sisa produksi untuk harian dan mingguan. Cepat dibaca, mudah dibandingkan."
+      highlights={[
+        "Ringkasan harian dan mingguan",
+        "Menu terlaris dan sisa produksi",
+        "Perbandingan dengan periode sebelumnya",
+      ]}
+      note="Laporan masih rancangan. Data di Beranda masih contoh dan belum bisa diekspor."
+      secondaryHref="/hasil"
+      secondaryLabel="Lihat Hasil"
     />
   );
 }

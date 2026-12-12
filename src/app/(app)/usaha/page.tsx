@@ -33,6 +33,7 @@ export default function UsahaPage() {
           title: "Stok",
           description:
             "Catat stok awal, sisa tutup warung, dan bahan terbuang dalam satu tempat.",
+          tag: "Segera hadir",
         },
         {
           href: "/nota",
@@ -40,6 +41,7 @@ export default function UsahaPage() {
           title: "Nota",
           description:
             "Unggah foto nota, review hasil baca, lalu simpan sebagai catatan order.",
+          tag: "Segera hadir",
         },
       ]}
       note="Profil dan menu bisa diubah dari halaman ini. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."

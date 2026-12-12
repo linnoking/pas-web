@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
-import AppPlaceholder from "@/components/shell/AppPlaceholder";
+import ComingSoon from "@/components/shell/ComingSoon";
 
 export const metadata: Metadata = {
   title: "Upload nota — PAS",
-  description: "Unggah dan review nota untuk mencatat order.",
+  description: "Unggah dan periksa nota untuk mencatat order.",
 };
 
 export default function NotaPage() {
   return (
-    <AppPlaceholder
+    <ComingSoon
       icon="receipt"
-      title="Upload nota"
-      description="Unggah foto nota, review hasil baca, lalu simpan sebagai order."
-      note="Alur OCR dan penyimpanan order belum terhubung ke backend. Halaman ini disiapkan untuk tahap berikutnya."
+      visual="nota"
+      eyebrow="Usaha · Nota"
+      title="Dari foto nota jadi catatan order."
+      description="Unggah foto nota, periksa hasil bacanya, lalu simpan sebagai order. Lebih cepat daripada mengetik ulang."
+      highlights={[
+        "Foto nota terbaca otomatis",
+        "Kamu tetap memeriksa sebelum simpan",
+        "Riwayat order tersusun rapi",
+      ]}
+      note="Alur unggah nota masih rancangan. Belum ada foto yang diproses atau disimpan."
+      secondaryHref="/usaha"
+      secondaryLabel="Buka Usaha"
     />
   );
 }

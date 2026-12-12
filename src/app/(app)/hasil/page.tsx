@@ -29,6 +29,14 @@ export default function HasilPage() {
             "Atur mode hemat, seimbang, atau aman, lalu lihat faktor yang membentuk saran produksi.",
           tag: "Segera hadir",
         },
+        {
+          href: "/order",
+          icon: "bag",
+          title: "Order",
+          description:
+            "Pesanan baru, pre-order, dan riwayat order dengan status yang jelas.",
+          tag: "Segera hadir",
+        },
       ]}
       note="Angka contoh dari akun demo Warung Bu Sari ada di Beranda. Halaman ini akan terisi setelah catatan harian terkumpul."
     />
