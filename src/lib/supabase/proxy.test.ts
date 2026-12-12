@@ -69,12 +69,66 @@ describe("updateSession", () => {
       },
     });
 
-    const request = new NextRequest("http://localhost:3000/");
+    for (const path of ["/", "/login", "/register", "/demo", "/api/demo"]) {
+      const request = new NextRequest(`http://localhost:3000${path}`);
+      const result = await updateSession(request);
+
+      expect(result.claims).toBeNull();
+      expect(result.response.status).toBe(200);
+      expect(result.response.headers.get("location")).toBeNull();
+    }
+  });
+
+  it("redirects unauthenticated visitors on protected app routes to Welcome (/)", async () => {
+    getClaimsMock.mockResolvedValue({ data: null, error: null });
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getClaims: getClaimsMock,
+      },
+    });
+
+    const request = new NextRequest("http://localhost:3000/beranda");
     const result = await updateSession(request);
 
     expect(result.claims).toBeNull();
-    expect(result.response.status).toBe(200);
-    expect(result.response.headers.get("location")).toBeNull();
+    expect(result.response.status).toBe(307);
+    expect(result.response.headers.get("location")).toBe(
+      "http://localhost:3000/",
+    );
+  });
+
+  it("returns 401 JSON for unauthenticated requests to protected API routes", async () => {
+    getClaimsMock.mockResolvedValue({ data: null, error: null });
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getClaims: getClaimsMock,
+      },
+    });
+
+    const request = new NextRequest("http://localhost:3000/api/forecast");
+    const result = await updateSession(request);
+
+    expect(result.response.status).toBe(401);
+  });
+
+  it("redirects authenticated users from /login to /beranda", async () => {
+    getClaimsMock.mockResolvedValue({
+      data: { claims: { sub: "user-123", role: "authenticated" } },
+      error: null,
+    });
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getClaims: getClaimsMock,
+      },
+    });
+
+    const request = new NextRequest("http://localhost:3000/login");
+    const result = await updateSession(request);
+
+    expect(result.response.status).toBe(307);
+    expect(result.response.headers.get("location")).toBe(
+      "http://localhost:3000/beranda",
+    );
   });
 });
 
