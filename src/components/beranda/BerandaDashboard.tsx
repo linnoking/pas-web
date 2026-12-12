@@ -1,502 +1,677 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { cn } from "@/lib/cn";
-import type { BerandaData, BerandaPreorder } from "./beranda-data";
-import RevenueChart from "./RevenueChart";
+import type {
+  BerandaData,
+  PlanStockRow,
+  PlanStockStatus,
+  PlanStockTab,
+} from "./beranda-data";
+import DotPortionChart from "./DotPortionChart";
 
-const REASON_ICONS: IconName[] = ["cloud-rain", "bag", "store"];
+function useCountUp(target: number, duration = 650) {
+  const [value, setValue] = useState(target);
 
-const STATUS_TONE: Record<BerandaPreorder["status"], string> = {
-  DP: "is-dp",
-  Menunggu: "is-waiting",
-  Lunas: "is-paid",
-};
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
 
-function paymentTone(payment: string) {
-  if (payment === "QRIS") return "is-qris";
-  if (payment === "Transfer") return "is-transfer";
-  return "is-cash";
+    let frame = 0;
+    const started = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(target * eased));
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+
+  return value;
+}
+
+function MoreDotsIcon() {
+  return (
+    <svg
+      width={18}
+      height={18}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="5" r="1.75" />
+      <circle cx="12" cy="12" r="1.75" />
+      <circle cx="12" cy="19" r="1.75" />
+    </svg>
+  );
+}
+
+function ProgressRing({ percent }: { percent: number }) {
+  const [shownPercent, setShownPercent] = useState(percent);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const id = requestAnimationFrame(() => setShownPercent(percent));
+    return () => cancelAnimationFrame(id);
+  }, [percent]);
+
+  const radius = 14;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - shownPercent / 100);
+
+  return (
+    <svg
+      className="v2-ring"
+      width="36"
+      height="36"
+      viewBox="0 0 36 36"
+      aria-hidden="true"
+    >
+      <circle
+        cx="18"
+        cy="18"
+        r={radius}
+        fill="none"
+        stroke="var(--line)"
+        strokeWidth="3.5"
+      />
+      <circle
+        cx="18"
+        cy="18"
+        r={radius}
+        fill="none"
+        stroke={shownPercent > 0 ? "var(--primary-strong)" : "var(--previous)"}
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        transform="rotate(-90 18 18)"
+        style={{ transition: "stroke-dashoffset 600ms ease" }}
+      />
+    </svg>
+  );
+}
+
+function statusMeta(status: PlanStockStatus): {
+  tone: string;
+  icon: IconName;
+} {
+  switch (status) {
+    case "Layak jual":
+      return { tone: "is-ok", icon: "check" };
+    case "Perlu diperiksa":
+      return { tone: "is-check", icon: "alert" };
+    case "Lewat batas":
+      return { tone: "is-expired", icon: "close" };
+    default:
+      return { tone: "is-pending", icon: "clock" };
+  }
 }
 
 export default function BerandaDashboard({ data }: { data: BerandaData }) {
-  const { recommendation, weather, kpis, impact, stock } = data;
-  const delta = recommendation.usualQty - recommendation.qty;
-  const deltaText =
-    delta === 0
-      ? "sesuai biasanya"
-      : `${Math.abs(delta)} porsi ${
-          delta > 0 ? "lebih sedikit" : "lebih banyak"
-        } dari biasanya`;
-  const rangeSpan = recommendation.rangeMax - recommendation.rangeMin;
-  const rangePosition =
-    rangeSpan === 0
-      ? 50
-      : Math.min(
-          100,
-          Math.max(
-            0,
-            Math.round(
-              ((recommendation.qty - recommendation.rangeMin) / rangeSpan) * 100,
-            ),
-          ),
-        );
+  const { metrics, chart, planStockTabs, planStockRows, tasks } = data;
+
+  const planVal = useCountUp(metrics.planToday.value);
+  const leftoverVal = useCountUp(metrics.leftover7d.value);
+  const stockVal = useCountUp(metrics.stockCheck.value);
+
+  const [activeTab, setActiveTab] = useState<PlanStockTab>("today");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [rows, setRows] = useState<PlanStockRow[]>(planStockRows);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
+
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!tableRef.current?.contains(event.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenuId(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenuId]);
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const filteredRows = rows
+    .filter((row) => row.tabs.includes(activeTab))
+    .filter((row) =>
+      trimmedQuery ? row.menu.toLowerCase().includes(trimmedQuery) : true,
+    );
+  const visibleRows = trimmedQuery ? filteredRows : filteredRows.slice(0, 3);
+
+  const handleRowAction = (row: PlanStockRow, action: "confirm" | "usage") => {
+    if (action === "confirm") {
+      setRows((prev) =>
+        prev.map((item) =>
+          item.id === row.id
+            ? {
+                ...item,
+                madeQty: item.planQty,
+                status: "Layak jual",
+              }
+            : item,
+        ),
+      );
+      setActionFeedback(
+        `${row.menu} dikonfirmasi ${row.planQty} porsi (contoh demo).`,
+      );
+    } else {
+      setActionFeedback(
+        `Catatan penggunaan ${row.menu} siap diisi di halaman Catat.`,
+      );
+    }
+    setOpenMenuId(null);
+  };
+
+  const quickActions: {
+    label: string;
+    icon: IconName;
+    href: string;
+    tone: string;
+  }[] = [
+    { label: "Catat hari ini", icon: "edit", href: "/order", tone: "is-green" },
+    { label: "Scan nota", icon: "scan", href: "/nota", tone: "is-blue" },
+    {
+      label: "Simulasi cuaca",
+      icon: "cloud-rain",
+      href: "/prediksi",
+      tone: "is-mint",
+    },
+    {
+      label: "Laporan harian",
+      icon: "chart",
+      href: "/laporan",
+      tone: "is-amber",
+    },
+  ];
 
   return (
-    <div className="beranda">
-      <header className="beranda-head">
-        <div className="beranda-head-intro">
-          <span className="beranda-mascot" aria-hidden="true">
-            <Image
-              src="/images/pas-logo.jpg"
-              alt=""
-              width={56}
-              height={56}
-              className="beranda-mascot-img"
-            />
-          </span>
-          <div>
-            <p className="beranda-eyebrow">
-              <Icon name="calendar" size={16} />
-              <span>{data.dateLabel}</span>
-              <span className="beranda-demo">Data demo</span>
-            </p>
-            <h1 className="beranda-title">Halo, Bu Sari</h1>
-            <p className="beranda-sub">
-              Rencana produksi besok dan ringkasan warung hari ini.
-            </p>
-          </div>
-        </div>
-        <div className="beranda-head-actions">
-          <Link href="/order" className="pas-btn pas-btn--primary">
-            <Icon name="plus" size={16} />
-            Tambah order
-          </Link>
-          <Link href="/nota" className="pas-btn pas-btn--ghost">
-            <Icon name="receipt" size={16} />
-            Upload nota
-          </Link>
-        </div>
-      </header>
-
-      <div className="beranda-grid">
-        <article
-          className="beranda-card beranda-reco"
-          aria-labelledby="beranda-reco-title"
-        >
-          <div className="beranda-reco-grid">
-            <div className="beranda-reco-main">
-              <div className="beranda-card-head">
-                <div>
-                  <p className="beranda-kicker">Rekomendasi produksi besok</p>
-                  <h2 className="beranda-reco-title" id="beranda-reco-title">
-                    {recommendation.menu}
-                  </h2>
-                </div>
-                <span className="beranda-status">
-                  <span className="beranda-status-dot" aria-hidden="true" />
-                  {recommendation.status}
+    <div className="v2-layout">
+        <div className="v2-left">
+          <section
+            className="v2-metrics"
+            aria-label="Ringkasan metrik utama"
+          >
+            <article className="v2-card v2-metric" data-plot="Rencana hari ini">
+              <div className="v2-metric-top">
+                <h2>Rencana hari ini</h2>
+                <span className="v2-chip is-positive">
+                  <Icon name="arrow-up-right" size={16} />
+                  {metrics.planToday.chip}
                 </span>
               </div>
+              <div className="v2-metric-bottom">
+                <p className="v2-metric-num">
+                  <strong>{planVal}</strong>
+                  <span>porsi</span>
+                </p>
+                <div className="v2-metric-compare">
+                  <span>{metrics.planToday.compare}</span>
+                  <span className="v2-demo-tag">contoh</span>
+                </div>
+              </div>
+            </article>
 
-              <div className="beranda-qty-row">
-                <span className="beranda-qty">{recommendation.qty}</span>
-                <span className="beranda-qty-unit">porsi</span>
-                <span className="beranda-delta">
-                  <Icon
-                    name={delta > 0 ? "arrow-down-right" : "arrow-up-right"}
-                    size={16}
-                  />
-                  {deltaText}
+            <article className="v2-card v2-metric" data-plot="Sisa 7 hari">
+              <div className="v2-metric-top">
+                <h2>Sisa 7 hari</h2>
+                <span className="v2-chip is-positive">
+                  <Icon name="arrow-down-right" size={16} />
+                  {metrics.leftover7d.chip}
                 </span>
               </div>
-
-              <div className="beranda-range">
-                <div
-                  className="beranda-range-track"
-                  aria-hidden="true"
-                  style={{ "--range-pos": `${rangePosition}%` } as CSSProperties}
-                >
-                  <span />
-                </div>
-                <div className="beranda-range-labels">
-                  <span>{recommendation.rangeMin} porsi</span>
-                  <span>Rentang aman</span>
-                  <span>{recommendation.rangeMax} porsi</span>
+              <div className="v2-metric-bottom">
+                <p className="v2-metric-num">
+                  <strong>{leftoverVal}</strong>
+                  <span>porsi</span>
+                </p>
+                <div className="v2-metric-compare">
+                  <span>{metrics.leftover7d.compare}</span>
+                  <span className="v2-demo-tag">contoh</span>
                 </div>
               </div>
+            </article>
 
-              <ul className="beranda-reasons">
-                {recommendation.reasons.map((reason, index) => (
-                  <li key={reason}>
-                    <Icon
-                      name={REASON_ICONS[index] ?? "check"}
-                      size={16}
-                    />
-                    {reason}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="beranda-reco-actions">
-                <Link href="/prediksi" className="pas-btn pas-btn--primary">
-                  Ubah angka
-                  <Icon name="arrow-right" size={16} />
+            <article className="v2-card v2-metric" data-plot="Stok perlu diperiksa">
+              <div className="v2-metric-top">
+                <h2>Stok perlu diperiksa</h2>
+                <Link href="/stok" className="v2-chip-link">
+                  Lihat
                 </Link>
               </div>
-            </div>
-
-            <aside className="beranda-reco-side" aria-label="Rencana per menu">
-              <p className="beranda-kicker">Rencana per menu</p>
-              <ul className="beranda-plan">
-                {data.plan.map((item) => (
-                  <li key={item.menu}>
-                    <span>{item.menu}</span>
-                    <strong>{item.qty}</strong>
-                  </li>
-                ))}
-              </ul>
-              <div className="beranda-plan-total">
-                <span>Total</span>
-                <strong>{data.planTotal} porsi</strong>
+              <div className="v2-metric-bottom">
+                <p className="v2-metric-num">
+                  <strong>{stockVal}</strong>
+                  <span>stok</span>
+                </p>
+                <div className="v2-metric-compare">
+                  <span>{metrics.stockCheck.compare}</span>
+                  <span className="v2-demo-tag">contoh</span>
+                </div>
               </div>
-              <p className="beranda-side-note">
-                Sisa hari ini dan cuaca sudah ikut dihitung.
-              </p>
-            </aside>
-          </div>
+            </article>
+          </section>
 
-          <div className="beranda-impact">
-            <p className="beranda-impact-label">Dampak PAS minggu ini</p>
-            <div className="beranda-impact-grid">
-              <div>
-                <strong>{impact.leftover}</strong>
-                <span>porsi tidak terbuang</span>
-              </div>
-              <div>
-                <strong>Rp{impact.savedK}K</strong>
-                <span>hemat</span>
-              </div>
-              <div>
-                <strong>{impact.followed}%</strong>
-                <span>saran diikuti</span>
-              </div>
-            </div>
-          </div>
-        </article>
+          <DotPortionChart
+            insights={chart.insights}
+            series7d={chart.series7d}
+            series14d={chart.series14d}
+            series30d={chart.series30d}
+          />
 
-        <article
-          className="beranda-card beranda-weather"
-          aria-labelledby="beranda-weather-title"
-        >
-          <div className="beranda-card-head">
-            <div>
-              <p className="beranda-kicker">Cuaca besok</p>
-              <h2 className="beranda-weather-title" id="beranda-weather-title">
-                {weather.condition}
-              </h2>
-            </div>
-            <span className="beranda-weather-icon">
-              <Icon name="cloud-rain" size={32} />
-            </span>
-          </div>
-
-          <p className="beranda-temperature">{weather.temperature}</p>
-          <p className="beranda-location">
-            <Icon name="pin" size={16} />
-            {weather.location}
-          </p>
-          <p className="beranda-weather-day">{weather.dayLabel}</p>
-
-          <div className="beranda-weather-stats">
-            <div>
-              <span>Peluang hujan</span>
-              <strong>{weather.rainChance}%</strong>
-            </div>
-            <div>
-              <span>Dampak order</span>
-              <strong>{weather.note}</strong>
-            </div>
-          </div>
-
-          <div className="beranda-rain-meter" aria-hidden="true">
-            <span style={{ width: `${weather.rainChance}%` }} />
-          </div>
-          <p className="beranda-weather-note">
-            Hujan sore biasanya menaikkan order online. Siapkan kemasan
-            tambahan.
-          </p>
-        </article>
-
-        <section className="beranda-kpis" aria-label="Ringkasan hari ini">
-          <article className="beranda-kpi">
-            <div className="beranda-kpi-top">
-              <span className="beranda-kpi-icon is-chart">
-                <Icon name="chart" size={20} />
-              </span>
-              <span className="beranda-kpi-label">Omzet hari ini</span>
-            </div>
-            <p className="beranda-kpi-value">Rp{kpis.revenueK}K</p>
-            <p className="beranda-kpi-meta">
-              <span className="beranda-up">
-                <Icon name="arrow-up-right" size={16} />
-                {kpis.revenueChange}%
-              </span>{" "}
-              dari kemarin
-            </p>
-          </article>
-
-          <article className="beranda-kpi">
-            <div className="beranda-kpi-top">
-              <span className="beranda-kpi-icon is-bag">
-                <Icon name="bag" size={20} />
-              </span>
-              <span className="beranda-kpi-label">Order hari ini</span>
-            </div>
-            <p className="beranda-kpi-value">
-              {kpis.orders} <span className="beranda-kpi-unit">order</span>
-            </p>
-            <p className="beranda-kpi-meta">
-              {kpis.dineIn} dine-in · {kpis.online} online
-            </p>
-          </article>
-
-          <article className="beranda-kpi">
-            <div className="beranda-kpi-top">
-              <span className="beranda-kpi-icon is-trophy">
-                <Icon name="trophy" size={20} />
-              </span>
-              <span className="beranda-kpi-label">Produk terlaris</span>
-            </div>
-            <p className="beranda-kpi-value is-text">{kpis.bestSeller.menu}</p>
-            <p className="beranda-kpi-meta">
-              {kpis.bestSeller.qty} porsi · {kpis.bestSeller.share}% dari total
-            </p>
-          </article>
-
-          <article className="beranda-kpi">
-            <div className="beranda-kpi-top">
-              <span className="beranda-kpi-icon is-alert">
-                <Icon name="alert" size={20} />
-              </span>
-              <span className="beranda-kpi-label">Sisa stok</span>
-            </div>
-            <p className="beranda-kpi-value">
-              {kpis.leftover.qty}{" "}
-              <span className="beranda-kpi-unit">porsi</span>
-            </p>
-            <p className="beranda-kpi-meta is-warning">
-              {kpis.leftover.percent}% sisa · siapkan besok
-            </p>
-          </article>
-        </section>
-
-        <article
-          className="beranda-card beranda-chart-card"
-          aria-labelledby="beranda-chart-title"
-        >
-          <div className="beranda-card-head">
-            <div>
-              <p className="beranda-kicker">7 hari terakhir</p>
-              <h2 className="beranda-card-title" id="beranda-chart-title">
-                Omzet harian
-              </h2>
-            </div>
-          </div>
-          <RevenueChart days={data.revenue} change={kpis.revenueChange} />
-        </article>
-
-        <article
-          className="beranda-card beranda-stock"
-          aria-labelledby="beranda-stock-title"
-        >
-          <div className="beranda-card-head">
-            <div>
-              <p className="beranda-kicker">Hari ini</p>
-              <h2 className="beranda-card-title" id="beranda-stock-title">
-                Status stok
-              </h2>
-            </div>
-            <span className="beranda-badge is-warning">Menipis</span>
-          </div>
-
-          <p className="beranda-stock-sub">
-            Ayam Geprek · stok awal {stock.initial} porsi
-          </p>
-
-          <div className="beranda-stock-numbers">
-            <div>
-              <span>Awal</span>
-              <strong>{stock.initial}</strong>
-            </div>
-            <div>
-              <span>Terjual</span>
-              <strong>{stock.sold}</strong>
-            </div>
-            <div className="is-danger">
-              <span>Sisa</span>
-              <strong>{stock.leftover}</strong>
-              <em>{stock.percent}%</em>
-            </div>
-          </div>
-
-          <div
-            className="beranda-stock-track"
-            role="img"
-            aria-label={`Stok awal ${stock.initial} porsi, terjual ${stock.sold}, sisa ${stock.leftover} porsi (${stock.percent}%)`}
+          <section
+            className="v2-card v2-table-card"
+            aria-labelledby="v2-table-title"
+            ref={tableRef}
           >
-            <span
-              className="beranda-stock-sold"
-              style={{ width: `${100 - stock.percent}%` }}
-            />
-            <span
-              className="beranda-stock-left"
-              style={{ width: `${stock.percent}%` }}
-            />
-          </div>
-
-          <div className="beranda-stock-legend" aria-hidden="true">
-            <span>
-              <i className="is-sold" />
-              Terjual
-            </span>
-            <span>
-              <i className="is-left" />
-              Sisa
-            </span>
-          </div>
-
-          <p className="beranda-stock-note">
-            <Icon name="alert" size={16} />
-            Sisa di bawah 20%. Siapkan bahan untuk besok.
-          </p>
-
-          <Link href="/stok" className="pas-btn pas-btn--ghost pas-btn--small">
-            Cek stok
-            <Icon name="arrow-right" size={16} />
-          </Link>
-        </article>
-
-        <article
-          className="beranda-card beranda-preorders"
-          aria-labelledby="beranda-preorders-title"
-        >
-          <div className="beranda-card-head">
-            <div>
-              <p className="beranda-kicker">Untuk besok</p>
-              <h2 className="beranda-card-title" id="beranda-preorders-title">
-                Pre-order
-              </h2>
-            </div>
-            <Link
-              href="/order"
-              className="beranda-add"
-              aria-label="Tambah pre-order"
-            >
-              <Icon name="plus" size={16} />
-            </Link>
-          </div>
-
-          <ul className="beranda-preorder-list">
-            {data.preorders.map((preorder) => (
-              <li key={preorder.id} className="beranda-preorder">
-                <div className="beranda-preorder-main">
-                  <strong>{preorder.name}</strong>
-                  <span>{preorder.note}</span>
-                </div>
-                <div className="beranda-preorder-meta">
-                  <span>{preorder.qty} porsi</span>
-                  <span>
-                    <Icon name="clock" size={16} />
-                    {preorder.time}
-                  </span>
-                </div>
-                <span
-                  className={cn("beranda-badge", STATUS_TONE[preorder.status])}
+            <div className="v2-card-head">
+              <div className="v2-card-head-title">
+                <h2
+                  id="v2-table-title"
+                  className="v2-card-title"
+                  data-plot="Rencana dan Stok"
                 >
-                  {preorder.status}
-                </span>
-              </li>
-            ))}
-          </ul>
+                  Rencana &amp; Stok
+                </h2>
+                <span className="v2-demo-tag">contoh</span>
+              </div>
 
-          <Link href="/order" className="beranda-text-link">
-            Lihat semua {data.preorderTotal} pre-order
-            <Icon name="arrow-right" size={16} />
-          </Link>
-        </article>
-
-        <section
-          className="beranda-card beranda-orders"
-          aria-labelledby="beranda-orders-title"
-        >
-          <div className="beranda-card-head">
-            <div>
-              <p className="beranda-kicker">Hari ini</p>
-              <h2 className="beranda-card-title" id="beranda-orders-title">
-                Order terbaru
-              </h2>
+              <div className="v2-table-tools">
+                {searchOpen ? (
+                  <div className="v2-inline-search">
+                    <Icon name="search" size={16} />
+                    <label
+                      className="pas-visually-hidden"
+                      htmlFor="v2-table-search"
+                    >
+                      Cari menu di rencana dan stok
+                    </label>
+                    <input
+                      id="v2-table-search"
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Cari menu..."
+                      autoFocus
+                    />
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  className="v2-icon-square"
+                  onClick={() => {
+                    setSearchOpen((prev) => !prev);
+                    if (searchOpen) setQuery("");
+                  }}
+                  aria-label={searchOpen ? "Tutup pencarian" : "Cari menu"}
+                  aria-expanded={searchOpen}
+                >
+                  <Icon name={searchOpen ? "close" : "search"} size={16} />
+                </button>
+              </div>
             </div>
-            <Link href="/order" className="beranda-text-link">
-              Lihat semua
-              <Icon name="arrow-right" size={16} />
-            </Link>
-          </div>
 
-          <div className="beranda-table-wrap">
-            <table className="beranda-table">
-              <caption className="pas-visually-hidden">
-                Lima order terbaru hari ini
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Order</th>
-                  <th scope="col">Menu</th>
-                  <th scope="col" className="is-sm">
-                    Pelanggan
-                  </th>
-                  <th scope="col" className="is-md">
-                    Tipe
-                  </th>
-                  <th scope="col" className="is-md">
-                    Bayar
-                  </th>
-                  <th scope="col" className="is-right">
-                    Total
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.recentOrders.map((order) => (
-                  <tr key={order.code}>
-                    <td>
-                      <span className="beranda-order-code">{order.code}</span>
-                      <span className="beranda-order-time">{order.time}</span>
-                    </td>
-                    <td className="beranda-order-menu">{order.menu}</td>
-                    <td className="is-sm">{order.customer}</td>
-                    <td className="is-md">{order.type}</td>
-                    <td className="is-md">
-                      <span
-                        className={cn(
-                          "beranda-pay",
-                          paymentTone(order.payment),
-                        )}
-                      >
-                        {order.payment}
-                      </span>
-                    </td>
-                    <td className="is-right beranda-order-total">
-                      Rp{order.totalK}K
-                    </td>
+            <div className="v2-tabs" role="tablist" aria-label="Filter rencana dan stok">
+              {planStockTabs.map((tab) => {
+                const active = tab.id === activeTab;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={cn("v2-tab-pill", active && "is-active")}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="v2-tab-count">{tab.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {actionFeedback ? (
+              <p className="v2-action-toast" role="status" aria-live="polite">
+                {actionFeedback}
+              </p>
+            ) : null}
+
+            {/* Desktop & tablet table */}
+            <div className="v2-table-wrap">
+              <table className="v2-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Menu</th>
+                    <th scope="col">Rencana</th>
+                    <th scope="col">Dibuat</th>
+                    <th scope="col">Batas jual</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="is-right">
+                      Aksi
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody>
+                  {visibleRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="v2-empty-cell">
+                        Tidak ada menu yang cocok dengan pencarian.
+                      </td>
+                    </tr>
+                  ) : (
+                    visibleRows.map((row) => {
+                      const meta = statusMeta(row.status);
+                      const menuOpen = openMenuId === row.id;
+
+                      return (
+                        <tr key={row.id}>
+                          <td>
+                            <div className="v2-menu-cell">
+                              <span className="v2-menu-avatar" aria-hidden="true">
+                                {row.initials}
+                                <i className={cn("v2-avatar-dot", meta.tone)} />
+                              </span>
+                              <span className="v2-menu-name">{row.menu}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <strong className="v2-plan-qty">
+                              {row.planQty} porsi
+                            </strong>
+                            <span className="v2-plan-sub">dari saran PAS</span>
+                          </td>
+                          <td>
+                            {row.madeQty === null ? (
+                              <span className="v2-unrecorded-text">
+                                belum dicatat
+                              </span>
+                            ) : (
+                              <span className="v2-made-qty">
+                                {row.madeQty} porsi
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <span className="v2-sellby">
+                              <Icon name="calendar" size={16} />
+                              {row.sellBy}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={cn("v2-status-chip", meta.tone)}>
+                              <Icon name={meta.icon} size={16} />
+                              {row.status}
+                            </span>
+                          </td>
+                          <td className="is-right">
+                            <div className="v2-row-actions">
+                              <button
+                                type="button"
+                                className="v2-dots-btn"
+                                aria-label={`Aksi untuk ${row.menu}`}
+                                aria-expanded={menuOpen}
+                                onClick={() =>
+                                  setOpenMenuId(menuOpen ? null : row.id)
+                                }
+                              >
+                                <MoreDotsIcon />
+                              </button>
+
+                              {menuOpen ? (
+                                <div className="v2-row-menu" role="menu">
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() =>
+                                      handleRowAction(row, "confirm")
+                                    }
+                                  >
+                                    Konfirmasi jumlah
+                                  </button>
+                                  <Link
+                                    href="/prediksi"
+                                    role="menuitem"
+                                    onClick={() => setOpenMenuId(null)}
+                                  >
+                                    Ubah rencana
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => handleRowAction(row, "usage")}
+                                  >
+                                    Catat penggunaan
+                                  </button>
+                                </div>
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile stacked cards (< 700px) */}
+            <div className="v2-mobile-rows">
+              {visibleRows.map((row) => {
+                const meta = statusMeta(row.status);
+                const menuOpen = openMenuId === row.id;
+                return (
+                  <article key={row.id} className="v2-mobile-row">
+                    <div className="v2-mobile-row-top">
+                      <div className="v2-menu-cell">
+                        <span className="v2-menu-avatar" aria-hidden="true">
+                          {row.initials}
+                          <i className={cn("v2-avatar-dot", meta.tone)} />
+                        </span>
+                        <div>
+                          <span className="v2-menu-name">{row.menu}</span>
+                          <span className="v2-plan-sub">
+                            Rencana {row.planQty} porsi ·{" "}
+                            {row.madeQty === null
+                              ? "belum dicatat"
+                              : `dibuat ${row.madeQty}`}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="v2-dots-btn"
+                        aria-label={`Aksi untuk ${row.menu}`}
+                        aria-expanded={menuOpen}
+                        onClick={() => setOpenMenuId(menuOpen ? null : row.id)}
+                      >
+                        <MoreDotsIcon />
+                      </button>
+                    </div>
+
+                    <div className="v2-mobile-row-foot">
+                      <span className="v2-sellby">
+                        <Icon name="calendar" size={16} />
+                        Batas {row.sellBy}
+                      </span>
+                      <span className={cn("v2-status-chip", meta.tone)}>
+                        <Icon name={meta.icon} size={16} />
+                        {row.status}
+                      </span>
+                    </div>
+
+                    {menuOpen ? (
+                      <div className="v2-mobile-actions" role="menu">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleRowAction(row, "confirm")}
+                        >
+                          Konfirmasi jumlah
+                        </button>
+                        <Link
+                          href="/prediksi"
+                          role="menuitem"
+                          onClick={() => setOpenMenuId(null)}
+                        >
+                          Ubah rencana
+                        </Link>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleRowAction(row, "usage")}
+                        >
+                          Catat penggunaan
+                        </button>
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="v2-table-foot">
+              <Link href="/stok" className="v2-text-link">
+                Lihat semua stok
+                <Icon name="arrow-right" size={16} />
+              </Link>
+            </div>
+          </section>
+        </div>
+
+        <aside className="v2-right" aria-label="Tugas dan aksi cepat">
+          <section
+            className="v2-card v2-tasks-card"
+            aria-labelledby="v2-tasks-title"
+          >
+            <div className="v2-card-head">
+              <h2
+                id="v2-tasks-title"
+                className="v2-card-title"
+                data-plot="Tugas hari ini"
+              >
+                Tugas hari ini
+              </h2>
+              <Link href="/order" className="v2-text-link">
+                Lihat semua
+              </Link>
+            </div>
+
+            <ul className="v2-task-list">
+              {tasks.map((task) => (
+                <li key={task.id}>
+                  <Link
+                    href={task.href}
+                    className={cn(
+                      "v2-task-row",
+                      task.highlight && "is-highlight",
+                    )}
+                  >
+                    <ProgressRing percent={task.percent} />
+                    <span className="v2-task-copy">
+                      <span className="v2-task-top">
+                        <strong>{task.title}</strong>
+                        <span className="v2-task-meta">
+                          <Icon name="calendar" size={16} />
+                          {task.meta}
+                        </span>
+                      </span>
+                      <span className="v2-task-desc">{task.desc}</span>
+                    </span>
+                    <Icon
+                      name="chevron-right"
+                      size={16}
+                      className="v2-task-chevron"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section
+            className="v2-card v2-quick-card"
+            aria-labelledby="v2-quick-title"
+          >
+            <div className="v2-quick-head">
+              <span className="v2-quick-mascot" aria-hidden="true">
+                <Image
+                  src="/images/pas-logo.jpg"
+                  alt=""
+                  width={54}
+                  height={54}
+                />
+              </span>
+              <div className="v2-quick-greeting">
+                <p className="v2-quick-hello">Hai, {data.ownerName}</p>
+                <h2 id="v2-quick-title" data-plot="Hari ini bikin berapa?">
+                  Hari ini bikin berapa?
+                </h2>
+              </div>
+            </div>
+
+            <div className="v2-quick-grid">
+              {quickActions.map((action) => (
+                <Link
+                  key={action.label}
+                  href={action.href}
+                  className="v2-quick-tile"
+                >
+                  <span
+                    className={cn("v2-quick-tile-icon", action.tone)}
+                    aria-hidden="true"
+                  >
+                    <Icon name={action.icon} size={20} />
+                  </span>
+                  <span>{action.label}</span>
+                </Link>
+              ))}
+            </div>
+
+            <div className="v2-quick-foot">
+              <button
+                type="button"
+                className="v2-how-btn"
+                aria-expanded={howItWorksOpen}
+                onClick={() => setHowItWorksOpen((open) => !open)}
+              >
+                <span>Lihat cara PAS menghitung saran</span>
+                <Icon name="chevron-right" size={16} />
+              </button>
+
+              {howItWorksOpen ? (
+                <p className="v2-how-note">
+                  PAS menggabungkan catatan penjualan 7 hari terakhir, sisa stok
+                  kemarin, jumlah pre-order, dan prakiraan cuaca besok agar
+                  porsi yang kamu buat tidak berlebihan.
+                </p>
+              ) : null}
+            </div>
+          </section>
+        </aside>
       </div>
-    </div>
   );
 }

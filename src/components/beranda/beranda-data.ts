@@ -1,220 +1,301 @@
-export type BerandaPreorder = {
+export type PortionDay = {
   id: string;
-  name: string;
-  note: string;
-  qty: number;
-  time: string;
-  status: "DP" | "Menunggu" | "Lunas";
+  dateLabel: string;
+  shortLabel: string;
+  sold: number | null;
+  suggested: number;
 };
 
-export type BerandaOrder = {
-  code: string;
-  time: string;
+export type MenuFilter = "Semua menu" | "Ayam Geprek" | "Nasi Goreng" | "Es Teh";
+
+export type PlanStockTab =
+  | "today"
+  | "check"
+  | "sellable"
+  | "expired";
+
+export type PlanStockStatus =
+  | "Layak jual"
+  | "Perlu diperiksa"
+  | "Lewat batas"
+  | "Belum dicatat";
+
+export type PlanStockRow = {
+  id: string;
   menu: string;
-  customer: string;
-  type: string;
-  payment: string;
-  totalK: number;
+  initials: string;
+  planQty: number;
+  madeQty: number | null;
+  sellBy: string;
+  status: PlanStockStatus;
+  tabs: PlanStockTab[];
 };
 
-export type BerandaRevenueDay = {
-  day: string;
-  short: string;
-  valueK: number;
+export type TodayTask = {
+  id: string;
+  title: string;
+  meta: string;
+  desc: string;
+  percent: number;
+  href: string;
+  highlight?: boolean;
 };
 
 export type BerandaData = {
   dateLabel: string;
-  tomorrowLabel: string;
-  recommendation: {
-    menu: string;
-    qty: number;
-    rangeMin: number;
-    rangeMax: number;
-    usualQty: number;
-    status: string;
-    reasons: string[];
-    preorderCount: number;
+  ownerName: string;
+  businessName: string;
+  metrics: {
+    planToday: {
+      value: number;
+      chip: string;
+      compare: string;
+    };
+    leftover7d: {
+      value: number;
+      chip: string;
+      compare: string;
+    };
+    stockCheck: {
+      value: number;
+      compare: string;
+    };
   };
-  weather: {
-    location: string;
-    dayLabel: string;
-    condition: string;
-    temperature: string;
-    rainChance: number;
-    note: string;
+  chart: {
+    insights: Record<MenuFilter, string>;
+    series7d: Record<MenuFilter, PortionDay[]>;
+    series14d: Record<MenuFilter, PortionDay[]>;
+    series30d: Record<MenuFilter, PortionDay[]>;
   };
-  plan: { menu: string; qty: number }[];
-  planTotal: number;
-  kpis: {
-    revenueK: number;
-    revenueChange: number;
-    orders: number;
-    dineIn: number;
-    online: number;
-    bestSeller: { menu: string; qty: number; share: number };
-    leftover: { qty: number; percent: number };
-  };
-  impact: {
-    leftover: number;
-    savedK: number;
-    followed: number;
-  };
-  revenue: BerandaRevenueDay[];
-  stock: {
-    initial: number;
-    sold: number;
-    leftover: number;
-    percent: number;
-  };
-  preorders: BerandaPreorder[];
-  preorderTotal: number;
-  recentOrders: BerandaOrder[];
+  planStockTabs: {
+    id: PlanStockTab;
+    label: string;
+    count: number;
+  }[];
+  planStockRows: PlanStockRow[];
+  tasks: TodayTask[];
 };
 
-/**
- * Demo account: Warung Bu Sari.
- *
- * Figures stay consistent across the dashboard (86 porsi, 188 plan,
- * 77 porsi saved, Rp142K, 92%). The shell reads as a normal app: today's
- * summary plus tomorrow's production plan. No thousands separators, using
- * the compact number style from the landing page.
- */
-export function buildBerandaData(): BerandaData {
-  const plan = [
-    { menu: "Ayam Geprek", qty: 86 },
-    { menu: "Nasi Goreng", qty: 42 },
-    { menu: "Es Teh", qty: 60 },
-  ];
-  const planTotal = plan.reduce((total, item) => total + item.qty, 0);
-  const stock = { initial: 88, sold: 79, leftover: 9 };
+const SERIES_7D_ALL: PortionDay[] = [
+  { id: "d1", dateLabel: "Sen, 30 Nov", shortLabel: "30 Nov", sold: 58, suggested: 65 },
+  { id: "d2", dateLabel: "Sel, 1 Des", shortLabel: "1 Des", sold: 52, suggested: 60 },
+  { id: "d3", dateLabel: "Rab, 2 Des", shortLabel: "2 Des", sold: 68, suggested: 72 },
+  { id: "d4", dateLabel: "Kam, 3 Des", shortLabel: "3 Des", sold: 64, suggested: 70 },
+  { id: "d5", dateLabel: "Jum, 4 Des", shortLabel: "4 Des", sold: 75, suggested: 80 },
+  { id: "d6", dateLabel: "Sab, 5 Des", shortLabel: "5 Des", sold: 82, suggested: 86 },
+  { id: "d7", dateLabel: "Min, 6 Des", shortLabel: "6 Des", sold: 79, suggested: 86 },
+];
 
+const SERIES_14D_ALL: PortionDay[] = [
+  { id: "w1", dateLabel: "Min, 23 Nov", shortLabel: "23 Nov", sold: null, suggested: 70 },
+  { id: "w2", dateLabel: "Sen, 24 Nov", shortLabel: "24 Nov", sold: 54, suggested: 60 },
+  { id: "w3", dateLabel: "Sel, 25 Nov", shortLabel: "25 Nov", sold: 50, suggested: 58 },
+  { id: "w4", dateLabel: "Rab, 26 Nov", shortLabel: "26 Nov", sold: 63, suggested: 68 },
+  { id: "w5", dateLabel: "Kam, 27 Nov", shortLabel: "27 Nov", sold: 60, suggested: 66 },
+  { id: "w6", dateLabel: "Jum, 28 Nov", shortLabel: "28 Nov", sold: 72, suggested: 76 },
+  { id: "w7", dateLabel: "Sab, 29 Nov", shortLabel: "29 Nov", sold: 78, suggested: 84 },
+  ...SERIES_7D_ALL,
+];
+
+const SERIES_30D_ALL: PortionDay[] = [
+  { id: "m1", dateLabel: "Sab, 8 Nov", shortLabel: "8 Nov", sold: 32, suggested: 40 },
+  { id: "m2", dateLabel: "Min, 9 Nov", shortLabel: "9 Nov", sold: 48, suggested: 55 },
+  { id: "m3", dateLabel: "Sen, 10 Nov", shortLabel: "10 Nov", sold: 41, suggested: 45 },
+  { id: "m4", dateLabel: "Sel, 11 Nov", shortLabel: "11 Nov", sold: 33, suggested: 40 },
+  { id: "m5", dateLabel: "Rab, 12 Nov", shortLabel: "12 Nov", sold: 22, suggested: 30 },
+  { id: "m6", dateLabel: "Kam, 13 Nov", shortLabel: "13 Nov", sold: 49, suggested: 55 },
+  { id: "m7", dateLabel: "Jum, 14 Nov", shortLabel: "14 Nov", sold: 31, suggested: 40 },
+  { id: "m8", dateLabel: "Sab, 15 Nov", shortLabel: "15 Nov", sold: 33, suggested: 40 },
+  { id: "m9", dateLabel: "Min, 16 Nov", shortLabel: "16 Nov", sold: 69, suggested: 75 },
+  { id: "m10", dateLabel: "Sen, 17 Nov", shortLabel: "17 Nov", sold: 42, suggested: 50 },
+  { id: "m11", dateLabel: "Sel, 18 Nov", shortLabel: "18 Nov", sold: 49, suggested: 55 },
+  { id: "m12", dateLabel: "Rab, 19 Nov", shortLabel: "19 Nov", sold: 31, suggested: 40 },
+  { id: "m13", dateLabel: "Kam, 20 Nov", shortLabel: "20 Nov", sold: 78, suggested: 84 },
+  { id: "m14", dateLabel: "Jum, 21 Nov", shortLabel: "21 Nov", sold: 89, suggested: 92 },
+  { id: "m15", dateLabel: "Sab, 22 Nov", shortLabel: "22 Nov", sold: 32, suggested: 40 },
+  ...SERIES_14D_ALL,
+];
+
+function scaleSeries(days: PortionDay[], factor: number): PortionDay[] {
+  return days.map((day) => ({
+    ...day,
+    sold: day.sold === null ? null : Math.max(10, Math.round(day.sold * factor)),
+    suggested: Math.max(12, Math.round(day.suggested * factor)),
+  }));
+}
+
+export function buildBerandaData(): BerandaData {
   return {
     dateLabel: "Minggu, 6 Desember",
-    tomorrowLabel: "Senin, 7 Desember",
-    recommendation: {
-      menu: "Ayam Geprek",
-      qty: 86,
-      rangeMin: 82,
-      rangeMax: 90,
-      usualQty: 92,
-      status: "Prediksi awal",
-      reasons: [
-        "Senin, hujan sore",
-        "5 pre-order masuk",
-        "Sisa hari ini 9 porsi",
-      ],
-      preorderCount: 5,
+    ownerName: "Bu Sari",
+    businessName: "Warung Bu Sari",
+    metrics: {
+      planToday: {
+        value: 188,
+        chip: "+12 dari kemarin",
+        compare: "Kemarin 176",
+      },
+      leftover7d: {
+        value: 77,
+        chip: "−18%",
+        compare: "Periode lalu 94",
+      },
+      stockCheck: {
+        value: 2,
+        compare: "5 stok layak jual",
+      },
     },
-    weather: {
-      location: "Sleman, Yogyakarta",
-      dayLabel: "Senin, 7 Desember",
-      condition: "Hujan sore",
-      temperature: "24–29°C",
-      rainChance: 80,
-      note: "+15% order online",
+    chart: {
+      insights: {
+        "Semua menu":
+          "Saat hujan, sisa Es Teh cenderung naik. Coba kurangi 5–8 porsi.",
+        "Ayam Geprek":
+          "Menjelang akhir pekan, penjualan Ayam Geprek cenderung stabil di 80–88 porsi.",
+        "Nasi Goreng":
+          "Saat sore hujan, pesan antar Nasi Goreng cenderung naik 4–6 porsi.",
+        "Es Teh":
+          "Saat cuaca mendung atau hujan, sisa Es Teh cenderung naik. Kurangi 5–8 porsi.",
+      },
+      series7d: {
+        "Semua menu": SERIES_7D_ALL,
+        "Ayam Geprek": scaleSeries(SERIES_7D_ALL, 0.92),
+        "Nasi Goreng": scaleSeries(SERIES_7D_ALL, 0.56),
+        "Es Teh": scaleSeries(SERIES_7D_ALL, 0.72),
+      },
+      series14d: {
+        "Semua menu": SERIES_14D_ALL,
+        "Ayam Geprek": scaleSeries(SERIES_14D_ALL, 0.92),
+        "Nasi Goreng": scaleSeries(SERIES_14D_ALL, 0.56),
+        "Es Teh": scaleSeries(SERIES_14D_ALL, 0.72),
+      },
+      series30d: {
+        "Semua menu": SERIES_30D_ALL,
+        "Ayam Geprek": scaleSeries(SERIES_30D_ALL, 0.92),
+        "Nasi Goreng": scaleSeries(SERIES_30D_ALL, 0.56),
+        "Es Teh": scaleSeries(SERIES_30D_ALL, 0.72),
+      },
     },
-    plan,
-    planTotal,
-    kpis: {
-      revenueK: 1985,
-      revenueChange: 12,
-      orders: 34,
-      dineIn: 18,
-      online: 16,
-      bestSeller: { menu: "Ayam Geprek", qty: 79, share: 42 },
-      leftover: { qty: stock.leftover, percent: 10 },
-    },
-    impact: {
-      leftover: 77,
-      savedK: 142,
-      followed: 92,
-    },
-    revenue: [
-      { day: "Senin", short: "S", valueK: 1350 },
-      { day: "Selasa", short: "S", valueK: 1280 },
-      { day: "Rabu", short: "R", valueK: 1490 },
-      { day: "Kamis", short: "K", valueK: 1440 },
-      { day: "Jumat", short: "J", valueK: 1610 },
-      { day: "Sabtu", short: "S", valueK: 1772 },
-      { day: "Minggu", short: "M", valueK: 1985 },
+    planStockTabs: [
+      { id: "today", label: "Hari ini", count: 3 },
+      { id: "check", label: "Perlu diperiksa", count: 2 },
+      { id: "sellable", label: "Layak jual", count: 5 },
+      { id: "expired", label: "Lewat batas", count: 1 },
     ],
-    stock: {
-      ...stock,
-      percent: Math.round((stock.leftover / stock.initial) * 100),
-    },
-    preorders: [
+    planStockRows: [
       {
-        id: "PO-01",
-        name: "Ibu Sari",
-        note: "Arisan",
-        qty: 12,
-        time: "11:30",
-        status: "DP",
-      },
-      {
-        id: "PO-02",
-        name: "Mas Yoga",
-        note: "Rapat kantor",
-        qty: 20,
-        time: "12:00",
-        status: "Menunggu",
-      },
-      {
-        id: "PO-03",
-        name: "Pak Gunawan",
-        note: "Bawa pulang",
-        qty: 8,
-        time: "17:00",
-        status: "Lunas",
-      },
-    ],
-    preorderTotal: 5,
-    recentOrders: [
-      {
-        code: "PAS-034",
-        time: "19:42",
+        id: "ayam-geprek",
         menu: "Ayam Geprek",
-        customer: "Ibu Rina",
-        type: "Makan di tempat",
-        payment: "QRIS",
-        totalK: 42,
+        initials: "AG",
+        planQty: 86,
+        madeQty: 86,
+        sellBy: "7 Des",
+        status: "Layak jual",
+        tabs: ["today", "sellable"],
       },
       {
-        code: "PAS-033",
-        time: "19:15",
+        id: "nasi-goreng",
         menu: "Nasi Goreng",
-        customer: "Pak Budi",
-        type: "Bawa pulang",
-        payment: "Tunai",
-        totalK: 28,
+        initials: "NG",
+        planQty: 42,
+        madeQty: null,
+        sellBy: "7 Des",
+        status: "Belum dicatat",
+        tabs: ["today", "sellable"],
       },
       {
-        code: "PAS-032",
-        time: "18:58",
-        menu: "Ayam Geprek + Es Teh",
-        customer: "Mas Yoga",
-        type: "Online",
-        payment: "Transfer",
-        totalK: 55,
-      },
-      {
-        code: "PAS-031",
-        time: "18:30",
+        id: "es-teh",
         menu: "Es Teh",
-        customer: "Bu Sari",
-        type: "Makan di tempat",
-        payment: "Tunai",
-        totalK: 12,
+        initials: "ET",
+        planQty: 60,
+        madeQty: 54,
+        sellBy: "7 Des",
+        status: "Perlu diperiksa",
+        tabs: ["today", "check"],
       },
       {
-        code: "PAS-030",
-        time: "17:45",
-        menu: "Paket Hemat",
-        customer: "Pak Gunawan",
-        type: "Pesanan besar",
-        payment: "Transfer",
-        totalK: 120,
+        id: "ayam-bakar",
+        menu: "Ayam Bakar",
+        initials: "AB",
+        planQty: 28,
+        madeQty: 26,
+        sellBy: "7 Des",
+        status: "Perlu diperiksa",
+        tabs: ["check"],
+      },
+      {
+        id: "nasi-uduk",
+        menu: "Nasi Uduk",
+        initials: "NU",
+        planQty: 30,
+        madeQty: 30,
+        sellBy: "8 Des",
+        status: "Layak jual",
+        tabs: ["sellable"],
+      },
+      {
+        id: "tempe-mendoan",
+        menu: "Tempe Mendoan",
+        initials: "TM",
+        planQty: 45,
+        madeQty: 45,
+        sellBy: "7 Des",
+        status: "Layak jual",
+        tabs: ["sellable"],
+      },
+      {
+        id: "sambal-korek",
+        menu: "Sambal Korek",
+        initials: "SK",
+        planQty: 20,
+        madeQty: 20,
+        sellBy: "9 Des",
+        status: "Layak jual",
+        tabs: ["sellable"],
+      },
+      {
+        id: "kuah-soto",
+        menu: "Kuah Soto",
+        initials: "KS",
+        planQty: 15,
+        madeQty: 12,
+        sellBy: "5 Des",
+        status: "Lewat batas",
+        tabs: ["expired"],
+      },
+    ],
+    tasks: [
+      {
+        id: "t1",
+        title: "Catat hari ini",
+        meta: "3/5 menu",
+        desc: "3 dari 5 menu sudah dicatat",
+        percent: 60,
+        href: "/order",
+        highlight: true,
+      },
+      {
+        id: "t2",
+        title: "Periksa stok",
+        meta: "0/2 stok",
+        desc: "2 stok perlu diperiksa",
+        percent: 0,
+        href: "/stok",
+      },
+      {
+        id: "t3",
+        title: "Isi biaya per porsi",
+        meta: "1/3 menu",
+        desc: "1 dari 3 menu sudah diisi",
+        percent: 33,
+        href: "/pengaturan",
+      },
+      {
+        id: "t4",
+        title: "Lihat rencana besok",
+        meta: "0/1 rencana",
+        desc: "Siap setelah catatan hari ini disimpan",
+        percent: 0,
+        href: "/prediksi",
       },
     ],
   };

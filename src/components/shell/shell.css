@@ -1,40 +1,45 @@
-/* PAS app shell — fresh green & white panel with a fixed sidebar and sticky topbar. */
+/* PAS app shell v2 — top pill navigation + responsive bottom bar, PAS green tokens. */
 
 .pas-app {
-  --paper: #f3faf5;
+  --paper: #f5faf7;
   --card: #ffffff;
   --ink: #0c2918;
-  --mid: #476654;
-  --muted: #769382;
-  --line: #dbece1;
-  --well: #eaf5ee;
+  --mid: #4a6655;
+  --muted: #7b9585;
+  --line: #e0ede5;
+  --well: #ecf6f0;
   --previous: #c2dccb;
-  --plot: #1d8f52;
+  --primary: #2eb86e;
+  --primary-strong: #0c6b39;
+  --primary-soft: #e5f7ec;
+  --primary-ink: #0c6b39;
   --positive: #168a4d;
-  --positive-soft: #e2f5ea;
+  --positive-soft: #e3f6ea;
   --positive-ink: #0c6b39;
+  --warning-soft: #fef3df;
+  --warning-ink: #96570c;
   --rain: #2e6fb8;
   --rain-soft: #eaf2fc;
   --rain-ink: #1e528f;
-  --brand-1: #e2f5ea;
-  --brand-2: #a8e5bf;
-  --brand-3: #42b874;
-  --brand-4: #1d8f52;
-  --brand-5: #0c6b39;
-  --amber-1: var(--brand-1);
-  --amber-2: var(--brand-2);
-  --amber-3: var(--brand-3);
-  --amber-4: var(--brand-4);
-  --amber-5: var(--brand-5);
   --danger: #c04628;
   --danger-soft: #fdece7;
-  --shell: #ffffff;
   --cream: #ffffff;
   --font-display: var(--font-sour-gummy), "Sour Gummy", cursive;
   --font-body: var(--font-dm-sans), "DM Sans", sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
   min-height: 100svh;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(
+      46% 36% at 88% 0%,
+      rgba(127, 212, 160, 0.16) 0%,
+      rgba(127, 212, 160, 0) 70%
+    ),
+    radial-gradient(
+      40% 34% at 10% 10%,
+      rgba(127, 212, 160, 0.1) 0%,
+      rgba(127, 212, 160, 0) 70%
+    );
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 14px;
@@ -61,60 +66,62 @@
   list-style: none;
 }
 
-.pas-shell {
-  display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
-  min-height: 100svh;
-}
+/* Topbar */
 
-/* Sidebar */
-
-.pas-sidebar {
+.pas-topbar {
   position: sticky;
   top: 0;
-  height: 100svh;
+  z-index: 30;
+  border-bottom: 1px solid var(--line);
+  background: rgba(245, 250, 247, 0.9);
+  backdrop-filter: blur(14px);
+}
+
+.pas-topbar-inner {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.pas-topbar-left {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px 14px 16px;
-  overflow-y: auto;
-  border-right: 1px solid var(--line);
-  background: var(--shell);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .pas-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 16px;
-  border-bottom: 1px dashed var(--line);
+  gap: 9px;
+  flex: none;
   text-decoration: none;
+  color: var(--ink);
 }
 
 .pas-brand-mark {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   flex: none;
   display: grid;
   place-items: center;
   overflow: hidden;
   padding: 2px;
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
+  border: 1.5px solid #c2e5cf;
+  border-radius: 13px;
   background: #ffffff;
-  box-shadow: 0 4px 12px rgba(12, 41, 24, 0.06);
+  box-shadow: 0 4px 12px rgba(12, 41, 24, 0.07);
 }
 
 .pas-brand-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-.pas-brand-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 
 .pas-brand-name {
@@ -125,357 +132,233 @@
   letter-spacing: -0.02em;
 }
 
-.pas-brand-sub {
-  margin-top: 3px;
-  overflow: hidden;
-  color: var(--mid);
-  font-size: 10.5px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Business pill switcher */
+
+.pas-biz {
+  position: relative;
+  min-width: 0;
 }
 
-.pas-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.pas-nav-section {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.pas-nav-label {
-  padding: 0 10px;
-  color: var(--mid);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-}
-
-.pas-nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pas-nav-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 10px;
-  border-radius: 11px;
-  color: var(--mid);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-}
-
-.pas-nav-link:hover {
-  background: var(--well);
-  color: var(--ink);
-}
-
-.pas-nav-link.is-active {
-  background: linear-gradient(135deg, #134227 0%, #0c2918 100%);
-  color: #ffffff;
-  box-shadow: 0 8px 18px rgba(12, 41, 24, 0.15);
-}
-
-.pas-nav-link.is-active .pas-nav-icon {
-  color: #7fd4a0;
-}
-
-.pas-nav-icon {
-  width: 22px;
-  height: 22px;
-  flex: none;
+.pas-biz-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
-.pas-nav-text {
+.pas-biz-pill:hover {
+  border-color: #b7dcc5;
+  background: #ffffff;
+}
+
+.pas-biz-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.pas-biz-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pas-nav-badge {
-  min-width: 24px;
-  margin-left: auto;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--amber-1);
-  color: var(--amber-5);
+.pas-biz-caret {
+  flex: none;
+  color: var(--mid);
+  transform: rotate(90deg);
+}
+
+.pas-biz-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 268px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 18px 44px rgba(12, 41, 24, 0.14);
+}
+
+.pas-menu-label {
+  padding: 6px 9px 4px;
+  color: var(--muted);
   font-family: var(--font-mono);
   font-size: 9.5px;
-  font-weight: 500;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.pas-nav-badge.is-ocr {
-  background: var(--brand-2);
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.pas-nav-link.is-active .pas-nav-badge {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-}
-
-.pas-sidebar-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: auto;
-}
-
-.pas-serve {
-  padding: 15px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  background: radial-gradient(120% 100% at 100% 0%, #1d7042 0%, #0c2918 68%);
-  color: #ffffff;
-}
-
-.pas-serve-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #8be0ac;
-  font-family: var(--font-mono);
-  font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.pas-serve-title {
-  margin-top: 7px;
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-}
-
-.pas-serve-meta {
-  margin-top: 7px;
-  color: #e4f7ec;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.pas-serve-note {
-  margin-top: 2px;
-  color: #a8cdb8;
-  font-size: 10.5px;
-}
-
-.pas-serve-btn {
+.pas-biz-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 44px;
-  margin-top: 12px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: var(--cream);
-  color: var(--ink);
-  font-size: 11.5px;
-  font-weight: 800;
-  text-decoration: none;
-  transition: background 0.15s ease;
-}
-
-.pas-serve-btn:hover {
-  background: var(--amber-1);
-}
-
-.pas-sidebar-demo {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 4px;
-  color: var(--mid);
-  font-size: 9.5px;
-  line-height: 1.4;
-}
-
-.pas-sidebar-demo span {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--amber-3);
-}
-
-/* Pane and topbar */
-
-.pas-pane {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.pas-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 24px;
-  border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(14px);
-}
-
-.pas-search {
-  position: relative;
-  flex: 1;
-  max-width: 420px;
-  display: flex;
-  align-items: center;
-}
-
-.pas-search-icon {
-  position: absolute;
-  left: 12px;
-  color: var(--mid);
-  pointer-events: none;
-}
-
-.pas-search input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px 0 38px;
-  border: 1px solid var(--line);
+  padding: 8px 10px;
   border-radius: 11px;
-  background: var(--card);
+  background: var(--primary-soft);
   color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 13px;
 }
 
-.pas-search input::placeholder {
+.pas-biz-option strong {
+  display: block;
+  font-size: 12.5px;
+}
+
+.pas-biz-option span {
+  display: block;
   color: var(--mid);
-  opacity: 0.8;
+  font-size: 10.5px;
 }
 
-.pas-search input:hover {
-  border-color: var(--previous);
+.pas-biz-option svg {
+  color: var(--primary-strong);
 }
 
-.pas-search input:focus-visible {
-  border-color: var(--ink);
-  outline: 2px solid var(--plot);
-  outline-offset: 1px;
+.pas-menu-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--line);
 }
 
-.pas-topbar-actions {
+.pas-menu-link {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pas-menu-link:hover {
+  background: var(--well);
+}
+
+/* Center pill tabs */
+
+.pas-nav-pills {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
+  padding: 4px;
+  border-radius: 999px;
 }
 
-.pas-iconbtn {
-  position: relative;
-  width: 44px;
-  height: 44px;
+.pas-pill-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--mid);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pas-pill-tab:hover {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+}
+
+.pas-pill-tab.is-active {
+  border-color: var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(12, 41, 24, 0.06);
+}
+
+.pas-pill-badge {
+  min-width: 18px;
+  height: 18px;
   display: inline-grid;
   place-items: center;
-  border: 0;
-  border-radius: 11px;
-  background: transparent;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Right actions */
+
+.pas-topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pas-circle-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
   color: var(--mid);
   text-decoration: none;
   cursor: pointer;
   transition:
     background 0.15s ease,
+    border-color 0.15s ease,
     color 0.15s ease;
 }
 
-.pas-iconbtn:hover {
-  background: var(--well);
-  color: var(--ink);
-}
-
-.pas-menu-btn {
-  display: none;
-}
-
-.pas-mobile-brand {
-  display: none;
-  min-width: 44px;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-left: -4px;
-  padding: 0 8px 0 4px;
-  border-radius: 11px;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 900;
-  line-height: 1;
-  text-decoration: none;
-}
-
-.pas-mobile-logo {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+.pas-circle-btn:hover {
+  border-color: #b7dcc5;
   background: #ffffff;
-  object-fit: contain;
-}
-
-.pas-mobile-brand:hover {
-  background: var(--well);
+  color: var(--ink);
 }
 
 .pas-notif {
   position: relative;
 }
 
-.pas-notif-btn {
-  color: var(--ink);
-}
-
-.pas-notif-count {
+.pas-notif-dot {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  min-width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  padding: 0 4px;
-  border: 2px solid var(--paper);
-  border-radius: 999px;
-  background: var(--amber-4);
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  font-weight: 500;
-  line-height: 1;
+  top: 9px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #ffffff;
+  border-radius: 50%;
+  background: var(--danger);
 }
 
 .pas-notif-panel {
@@ -487,17 +370,7 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--card);
-  box-shadow: 0 20px 48px rgba(12, 41, 24, 0.16);
-}
-
-.pas-notif-title {
-  padding: 7px 9px 6px;
-  color: var(--mid);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  box-shadow: 0 20px 48px rgba(12, 41, 24, 0.14);
 }
 
 .pas-notif-item {
@@ -524,8 +397,8 @@
 }
 
 .pas-notif-icon.is-warning {
-  background: var(--amber-1);
-  color: var(--amber-5);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
 }
 
 .pas-notif-icon.is-order {
@@ -550,65 +423,65 @@
   line-height: 1.4;
 }
 
-.pas-profile {
-  display: flex;
+.pas-avatar-link {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-left: 2px;
-  padding: 0 7px 0 4px;
-  border-radius: 11px;
-  color: var(--ink);
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   text-decoration: none;
 }
 
-.pas-profile:hover {
-  background: var(--well);
-}
-
 .pas-avatar {
-  width: 34px;
-  height: 34px;
-  flex: none;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
+  border: 1.5px solid #bfe4cd;
   border-radius: 50%;
-  background: var(--amber-2);
-  color: var(--ink);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.pas-profile-copy {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
+.pas-avatar-status {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--primary);
 }
 
-.pas-profile-copy strong {
-  font-size: 11.5px;
-}
-
-.pas-profile-copy span {
-  color: var(--mid);
-  font-size: 9.5px;
-}
+/* Main workspace container (max 1312px per v2 spec) */
 
 .pas-main {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 28px 28px 52px;
+  padding: 24px 24px 48px;
 }
 
-/* Focus, skip link and helpers */
+/* Mobile bottom nav */
+
+.pas-bottom-nav {
+  display: none;
+}
+
+/* Focus, skip link, shared buttons */
 
 .pas-app a:focus-visible,
 .pas-app button:focus-visible,
 .pas-app input:focus-visible,
+.pas-app select:focus-visible,
 .pas-app [tabindex]:focus-visible {
-  outline: 2px solid var(--plot);
+  outline: 2px solid var(--primary-strong);
   outline-offset: 2px;
 }
 
@@ -620,7 +493,7 @@
   padding: 10px 16px;
   border-radius: 10px;
   background: var(--ink);
-  color: var(--cream);
+  color: #ffffff;
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -643,34 +516,36 @@
   border: 0;
 }
 
-/* Shared buttons */
-
 .pas-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1.5px solid transparent;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid transparent;
   border-radius: 999px;
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
   transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
     background 0.15s ease,
     border-color 0.15s ease;
 }
 
 .pas-btn--primary {
-  background: var(--ink);
-  color: var(--cream);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(12, 107, 57, 0.2);
 }
 
 .pas-btn--primary:hover {
-  background: #144026;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(12, 107, 57, 0.26);
 }
 
 .pas-btn--ghost {
@@ -680,73 +555,26 @@
 }
 
 .pas-btn--ghost:hover {
-  border-color: var(--amber-2);
-  background: var(--amber-1);
+  border-color: #b7dcc5;
+  background: var(--well);
 }
 
 .pas-btn--small {
   min-height: 44px;
-  padding: 0 12px;
-  font-size: 11.5px;
+  padding: 0 14px;
+  font-size: 12px;
 }
 
-/* Mobile navigation drawer */
-
-.pas-nav-dialog {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: min(320px, calc(100vw - 48px));
-  max-width: none;
-  height: 100svh;
-  max-height: 100svh;
-  margin: 0;
-  padding: 18px 14px 16px;
-  overflow-y: auto;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: var(--shell);
-  color: var(--ink);
-}
-
-.pas-nav-dialog[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.pas-nav-dialog::backdrop {
-  background: rgba(12, 41, 24, 0.36);
-  backdrop-filter: blur(2px);
-}
-
-.pas-nav-dialog-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.pas-nav-dialog-top .pas-brand {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-}
-
-body:has(.pas-nav-dialog[open]) {
-  overflow: hidden;
-}
-
-/* Placeholder pages until the rest of the panel ships */
+/* Placeholder pages */
 
 .pas-placeholder {
   max-width: 640px;
-  margin: clamp(24px, 7vh, 88px) auto 0;
+  margin: clamp(24px, 7vh, 80px) auto 0;
   padding: clamp(24px, 5vw, 40px);
   border: 1px solid var(--line);
-  border-radius: 28px;
+  border-radius: 20px;
   background: var(--card);
-  box-shadow: 0 22px 60px rgba(12, 41, 24, 0.06);
+  box-shadow: 0 10px 30px rgba(12, 41, 24, 0.04);
   text-align: center;
 }
 
@@ -757,8 +585,8 @@ body:has(.pas-nav-dialog[open]) {
   place-items: center;
   margin: 0 auto 18px;
   border-radius: 20px;
-  background: var(--amber-1);
-  color: var(--amber-5);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
 }
 
 .pas-placeholder-eyebrow {
@@ -795,7 +623,7 @@ body:has(.pas-nav-dialog[open]) {
   border-radius: 12px;
   background: var(--paper);
   color: var(--mid);
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.5;
 }
 
@@ -807,59 +635,64 @@ body:has(.pas-nav-dialog[open]) {
   margin-top: 24px;
 }
 
-@media (max-width: 1099px) {
-  .pas-shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pas-sidebar {
-    display: none;
-  }
-
-  .pas-menu-btn {
-    display: inline-grid;
-  }
-
-  .pas-mobile-brand {
-    display: inline-flex;
-    align-items: center;
-  }
-}
-
-@media (max-width: 900px) {
-  .pas-topbar {
-    flex-wrap: wrap;
+@media (max-width: 1023px) {
+  .pas-topbar-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 10px 16px;
   }
 
-  .pas-search {
-    order: 3;
-    flex-basis: 100%;
-    max-width: none;
-  }
-
-  .pas-main {
-    padding: 22px 20px 44px;
-  }
-}
-
-@media (max-width: 560px) {
-  .pas-topbar {
-    gap: 6px;
-  }
-
-  .pas-profile {
-    min-width: 44px;
-    justify-content: center;
-    padding: 0 2px;
-  }
-
-  .pas-profile-copy {
+  .pas-nav-pills,
+  .pas-desktop-only {
     display: none;
   }
 
   .pas-main {
-    padding: 18px 16px 40px;
+    padding: 18px 16px 92px;
+  }
+
+  .pas-bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+  }
+
+  .pas-bottom-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    border-radius: 12px;
+    color: var(--mid);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .pas-bottom-link.is-active {
+    background: var(--primary-soft);
+    color: var(--primary-strong);
+  }
+}
+
+@media (max-width: 479px) {
+  .pas-brand-name {
+    display: none;
+  }
+
+  .pas-biz-pill {
+    padding: 0 10px;
+    font-size: 11.5px;
   }
 }
 
