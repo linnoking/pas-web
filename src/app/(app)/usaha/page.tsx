@@ -3,7 +3,7 @@ import HubPage from "@/components/shell/HubPage";
 
 export const metadata: Metadata = {
   title: "Usaha — PAS",
-  description: "Profil usaha, stok, nota, dan pengaturan Warung Bu Sari.",
+  description: "Profil usaha, menu, stok, nota, dan pengaturan Warung Bu Sari.",
 };
 
 export default function UsahaPage() {
@@ -11,7 +11,7 @@ export default function UsahaPage() {
     <HubPage
       eyebrow="Usaha"
       title="Atur usaha kamu"
-      description="Semua yang berkaitan dengan usaha: profil, stok, nota, dan menu yang dijual."
+      description="Semua yang berkaitan dengan usaha: profil, menu, stok, dan nota yang dipakai PAS."
       cards={[
         {
           href: "/onboarding",
@@ -19,6 +19,13 @@ export default function UsahaPage() {
           title: "Profil usaha",
           description:
             "Nama, kategori, lokasi, dan jam buka yang dipakai PAS untuk menyusun saran.",
+        },
+        {
+          href: "/usaha/menu",
+          icon: "menu",
+          title: "Menu",
+          description:
+            "Atur harga, modal, masa jual, dan kapasitas tiap menu yang dijual.",
         },
         {
           href: "/stok",
@@ -35,7 +42,7 @@ export default function UsahaPage() {
             "Unggah foto nota, review hasil baca, lalu simpan sebagai catatan order.",
         },
       ]}
-      note="Daftar menu menyusul. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan profil belum tersimpan di server."
+      note="Profil dan menu bisa diubah dari halaman ini. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."
     />
   );
 }
