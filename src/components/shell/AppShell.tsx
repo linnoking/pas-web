@@ -25,13 +25,13 @@ const NAV_TABS: NavTab[] = [
     href: "/catat",
     label: "Catat",
     icon: "edit",
-    match: ["/catat", "/order"],
+    match: ["/catat"],
   },
   {
     href: "/hasil",
     label: "Hasil",
     icon: "chart",
-    match: ["/hasil", "/laporan", "/prediksi"],
+    match: ["/hasil", "/laporan", "/prediksi", "/order"],
   },
   {
     href: "/usaha",
