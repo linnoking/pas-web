@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { cn } from "@/lib/cn";
@@ -11,9 +11,7 @@ type NavTab = {
   href: string;
   label: string;
   icon: IconName;
-  badge?: string;
   match?: string[];
-  showOnBottom?: boolean;
 };
 
 const NAV_TABS: NavTab[] = [
@@ -21,40 +19,32 @@ const NAV_TABS: NavTab[] = [
     href: "/beranda",
     label: "Beranda",
     icon: "home",
-    showOnBottom: true,
   },
   {
-    href: "/order",
+    href: "/catat",
     label: "Catat",
     icon: "edit",
-    match: ["/order", "/nota"],
-    showOnBottom: true,
+    match: ["/catat", "/order"],
   },
   {
-    href: "/stok",
-    label: "Stok",
-    icon: "store",
-    badge: "2",
-    showOnBottom: false,
-  },
-  {
-    href: "/laporan",
+    href: "/hasil",
     label: "Hasil",
     icon: "chart",
-    match: ["/laporan", "/prediksi"],
-    showOnBottom: true,
+    match: ["/hasil", "/laporan", "/prediksi"],
   },
   {
-    href: "/pengaturan",
+    href: "/usaha",
     label: "Usaha",
-    icon: "settings",
-    showOnBottom: true,
+    icon: "store",
+    match: ["/usaha", "/pengaturan", "/stok", "/nota"],
   },
 ];
 
-const BUSINESSES = [
-  { id: "warung-bu-sari", name: "Warung Bu Sari", city: "Yogyakarta" },
-];
+const DEMO_BUSINESS = {
+  id: "warung-bu-sari",
+  name: "Warung Bu Sari",
+  city: "Yogyakarta",
+};
 
 function isActiveTab(pathname: string, tab: NavTab) {
   const prefixes = tab.match ?? [tab.href];
@@ -65,8 +55,10 @@ function isActiveTab(pathname: string, tab: NavTab) {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [notifPath, setNotifPath] = useState<string | null>(null);
   const [bizPath, setBizPath] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const notifOpen = notifPath === pathname;
   const bizOpen = bizPath === pathname;
   const notifRef = useRef<HTMLDivElement>(null);
@@ -113,8 +105,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
     };
   }, [notifOpen, bizOpen]);
 
-  const activeBiz = BUSINESSES[0];
-  const bottomTabs = NAV_TABS.filter((tab) => tab.showOnBottom);
+  const reload = () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    setNotifPath(null);
+    setBizPath(null);
+    router.refresh();
+    window.setTimeout(() => setRefreshing(false), 900);
+  };
 
   return (
     <div className="pas-app">
@@ -155,7 +153,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               >
                 <span className="pas-biz-dot" aria-hidden="true" />
                 <span className="pas-biz-label">
-                  {activeBiz.name} · {activeBiz.city}
+                  {DEMO_BUSINESS.name} · {DEMO_BUSINESS.city}
                 </span>
                 <Icon
                   name="chevron-right"
@@ -167,18 +165,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
               {bizOpen ? (
                 <div className="pas-biz-menu" id={bizId} role="menu">
                   <p className="pas-menu-label">Usaha aktif (mode demo)</p>
-                  {BUSINESSES.map((biz) => (
-                    <div key={biz.id} className="pas-biz-option is-selected">
-                      <div>
-                        <strong>{biz.name}</strong>
-                        <span>{biz.city} · Akun demo</span>
-                      </div>
-                      <Icon name="check" size={16} />
+                  <div className="pas-biz-option is-selected">
+                    <div>
+                      <strong>{DEMO_BUSINESS.name}</strong>
+                      <span>{DEMO_BUSINESS.city} · Akun demo</span>
                     </div>
-                  ))}
+                    <Icon name="check" size={16} />
+                  </div>
                   <div className="pas-menu-divider" />
                   <Link
-                    href="/pengaturan"
+                    href="/usaha"
                     className="pas-menu-link"
                     role="menuitem"
                     onClick={() => setBizPath(null)}
@@ -210,24 +206,31 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   className={cn("pas-pill-tab", active && "is-active")}
                   aria-current={active ? "page" : undefined}
                 >
+                  <Icon name={tab.icon} size={16} />
                   <span>{tab.label}</span>
-                  {tab.badge ? (
-                    <span className="pas-pill-badge">{tab.badge}</span>
-                  ) : null}
                 </Link>
               );
             })}
           </nav>
 
           <div className="pas-topbar-right">
-            <Link
-              href="/pengaturan"
-              className="pas-circle-btn pas-desktop-only"
-              aria-label="Pengaturan"
-              title="Pengaturan"
+            <button
+              type="button"
+              className="pas-reload"
+              aria-label="Muat ulang data"
+              title="Muat ulang data"
+              onClick={reload}
+              aria-live="polite"
             >
-              <Icon name="settings" size={20} />
-            </Link>
+              <Icon
+                name="refresh"
+                size={16}
+                className={cn(refreshing && "pas-spin")}
+              />
+              <span className="pas-reload-label">
+                {refreshing ? "Memuat…" : "Muat ulang"}
+              </span>
+            </button>
 
             <div className="pas-notif pas-desktop-only" ref={notifRef}>
               <button
@@ -266,7 +269,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     </span>
                   </Link>
                   <Link
-                    href="/order"
+                    href="/catat"
                     className="pas-notif-item"
                     onClick={() => setNotifPath(null)}
                   >
@@ -283,7 +286,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <Link
-              href="/pengaturan"
+              href="/usaha"
               className="pas-avatar-link"
               aria-label="Profil Bu Sari"
               title="Bu Sari · Akun demo"
@@ -302,7 +305,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <nav className="pas-bottom-nav" aria-label="Navigasi bawah">
-        {bottomTabs.map((tab) => {
+        {NAV_TABS.map((tab) => {
           const active = isActiveTab(pathname, tab);
           return (
             <Link

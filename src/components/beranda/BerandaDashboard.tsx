@@ -193,7 +193,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
     href: string;
     tone: string;
   }[] = [
-    { label: "Catat hari ini", icon: "edit", href: "/order", tone: "is-green" },
+    { label: "Catat hari ini", icon: "edit", href: "/catat", tone: "is-green" },
     { label: "Scan nota", icon: "scan", href: "/nota", tone: "is-blue" },
     {
       label: "Simulasi cuaca",
@@ -575,7 +575,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               >
                 Tugas hari ini
               </h2>
-              <Link href="/order" className="v2-text-link">
+              <Link href="/catat" className="v2-text-link">
                 Lihat semua
               </Link>
             </div>

@@ -1,0 +1,105 @@
+/* Global 404 page (outside the app shell). */
+
+.pas-404 {
+  --ink: #0c2918;
+  --mid: #4a6655;
+  --line: #e0ede5;
+  --primary: #2eb86e;
+  --primary-strong: #0c6b39;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: #f5faf7;
+  background-image:
+    radial-gradient(
+      46% 36% at 88% 0%,
+      rgba(127, 212, 160, 0.18) 0%,
+      rgba(127, 212, 160, 0) 70%
+    ),
+    radial-gradient(
+      40% 34% at 10% 10%,
+      rgba(127, 212, 160, 0.12) 0%,
+      rgba(127, 212, 160, 0) 70%
+    );
+  color: var(--ink);
+  font-family: var(--font-dm-sans), "DM Sans", sans-serif;
+}
+
+.pas-404-card {
+  width: 100%;
+  max-width: 480px;
+  padding: clamp(28px, 5vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 22px 50px rgba(12, 41, 24, 0.08);
+  text-align: center;
+}
+
+.pas-404-brand {
+  font-family: var(--font-sour-gummy), "Sour Gummy", cursive;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.pas-404-code {
+  margin-top: 18px;
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  color: var(--mid);
+}
+
+.pas-404-card h1 {
+  margin: 6px 0 0;
+  font-family: var(--font-sour-gummy), "Sour Gummy", cursive;
+  font-size: clamp(24px, 4vw, 30px);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.pas-404-text {
+  margin: 10px auto 0;
+  max-width: 38ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--mid);
+}
+
+.pas-404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.pas-404-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.pas-404-btn.is-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(12, 107, 57, 0.22);
+}
+
+.pas-404 a:focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 3px;
+}
