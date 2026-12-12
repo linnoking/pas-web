@@ -14,6 +14,13 @@ export default function UsahaPage() {
       description="Semua yang berkaitan dengan usaha: profil, stok, nota, dan menu yang dijual."
       cards={[
         {
+          href: "/usaha/menu",
+          icon: "menu",
+          title: "Menu",
+          description:
+            "Atur harga, modal, masa jual, dan kapasitas tiap menu yang dijual.",
+        },
+        {
           href: "/stok",
           icon: "store",
           title: "Stok",
@@ -28,7 +35,7 @@ export default function UsahaPage() {
             "Unggah foto nota, review hasil baca, lalu simpan sebagai catatan order.",
         },
       ]}
-      note="Profil usaha dan daftar menu menyusul. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi."
+      note="Daftar menu bisa diubah di halaman Menu. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."
     />
   );
 }
