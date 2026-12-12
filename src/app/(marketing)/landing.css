@@ -601,7 +601,7 @@ html[data-webgl="off"] .orbit {
 
 .jar-fallback-image {
   position: absolute;
-  height: 56vh;
+  height: 54vh;
   width: auto;
   left: 64%;
   top: 50%;
@@ -1106,7 +1106,7 @@ html[data-webgl="off"] .orbit {
   }
 
   .jar-fallback-image {
-    height: 27vh;
+    height: 26vh;
     width: auto;
     left: 60%;
     top: 66%;
