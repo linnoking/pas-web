@@ -158,6 +158,10 @@
   padding: 18px 0 26px;
 }
 
+.pas-soon-mobile-badge {
+  display: none;
+}
+
 .pas-soon-blob {
   position: absolute;
   top: 50%;
@@ -190,6 +194,28 @@
     0 4px 12px rgba(12, 41, 24, 0.05);
   transform: rotate(-1.6deg);
   animation: pas-soon-float 7s ease-in-out infinite;
+}
+
+/* Two sheets peeking out make the preview feel like a stack of screens. */
+.pas-soon-board::before,
+.pas-soon-board::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid #e2eee7;
+  border-radius: inherit;
+  background: #ffffff;
+}
+
+.pas-soon-board::before {
+  transform: rotate(2.6deg) translate(9px, 7px);
+  opacity: 0.72;
+}
+
+.pas-soon-board::after {
+  transform: rotate(-4deg) translate(-8px, 12px);
+  opacity: 0.42;
 }
 
 .pas-soon-board-top {
@@ -742,7 +768,7 @@
 @media (max-width: 900px) {
   .pas-soon {
     grid-template-columns: minmax(0, 1fr);
-    gap: 30px;
+    gap: 26px;
     padding: clamp(22px, 5vw, 36px);
   }
 
@@ -750,8 +776,31 @@
     max-width: 18ch;
   }
 
+  /* Show the designed preview first on narrow screens. */
   .pas-soon-visual {
-    padding: 6px 0 24px;
+    order: -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 18px;
+  }
+
+  .pas-soon-mobile-badge {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid #f0dcba;
+    border-radius: 999px;
+    background: #fff7e8;
+    color: #8a5a12;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
   }
 
   .pas-soon-blob {

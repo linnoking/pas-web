@@ -69,6 +69,10 @@ export default function ComingSoon({
       </div>
 
       <div className="pas-soon-visual" aria-hidden="true">
+        <span className="pas-soon-mobile-badge">
+          <Icon name="clock" size={16} />
+          Segera hadir
+        </span>
         <span className="pas-soon-blob" />
         <div className="pas-soon-board">
           <div className="pas-soon-board-top">
