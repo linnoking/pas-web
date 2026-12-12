@@ -128,8 +128,8 @@ export default function ScenarioPicker() {
         {SCENARIO_VALUES[scenario]} porsi.
       </span>
       <p className="fine-print scenario-note">Contoh dari data demo.</p>
-      <a className="pill-btn pill-ink scenario-cta" href="/demo">
-        Coba demo
+      <a className="pill-btn pill-ink scenario-cta" href="/beranda">
+        Demo
       </a>
     </div>
   );

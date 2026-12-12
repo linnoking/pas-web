@@ -1,0 +1,609 @@
+/* PAS auth pages (/login & /register) — fresh green & white theme. */
+
+.pas-auth {
+  --stage: #7fd4a0;
+  --paper: #f3faf5;
+  --card: #ffffff;
+  --ink: #0c2918;
+  --mid: #476654;
+  --muted: #769382;
+  --line: #dbece1;
+  --well: #eaf5ee;
+  --brand-1: #e2f5ea;
+  --brand-2: #a8e5bf;
+  --brand-3: #42b874;
+  --brand-5: #0c6b39;
+  --danger: #c04628;
+  --danger-soft: #fdece7;
+  --font-display: var(--font-sour-gummy), "Sour Gummy", cursive;
+  --font-body: var(--font-dm-sans), "DM Sans", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(
+      54% 58% at 12% 10%,
+      rgba(127, 212, 160, 0.34) 0%,
+      rgba(127, 212, 160, 0) 72%
+    ),
+    radial-gradient(
+      52% 60% at 90% 92%,
+      rgba(127, 212, 160, 0.38) 0%,
+      rgba(127, 212, 160, 0) 74%
+    );
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pas-auth *,
+.pas-auth *::before,
+.pas-auth *::after {
+  box-sizing: border-box;
+}
+
+.pas-auth-top {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pas-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.pas-auth-logo-box {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 2px;
+  border: 1.5px solid #bfe4cd;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(12, 41, 24, 0.08);
+}
+
+.pas-auth-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pas-auth-word {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.pas-auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pas-auth-back:hover {
+  background: #ffffff;
+  border-color: var(--brand-2);
+}
+
+.pas-auth-stage {
+  flex: 1;
+  width: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pas-auth-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  overflow: hidden;
+  border: 1.5px solid #c7e6d2;
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: 0 24px 60px rgba(12, 41, 24, 0.08);
+}
+
+/* Left brand showcase */
+
+.pas-auth-aside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 34px 32px;
+  background:
+    radial-gradient(
+      95% 75% at 50% 34%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.55) 42%,
+      rgba(255, 255, 255, 0) 76%
+    ),
+    linear-gradient(160deg, #9be2b6 0%, #6ac88f 100%);
+  color: var(--ink);
+}
+
+.pas-auth-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--brand-5);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pas-auth-mascot-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+.pas-auth-mascot-frame {
+  width: 176px;
+  height: 176px;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 36px;
+  background: #ffffff;
+  box-shadow: 0 18px 40px rgba(12, 41, 24, 0.14);
+}
+
+.pas-auth-mascot-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pas-auth-aside h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.8vw, 34px);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.pas-auth-aside h2 span {
+  color: var(--brand-5);
+}
+
+.pas-auth-aside p {
+  margin: 10px 0 0;
+  color: rgba(12, 41, 24, 0.84);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.pas-auth-points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pas-auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pas-auth-points svg {
+  flex: none;
+  color: var(--brand-5);
+}
+
+/* Right form panel */
+
+.pas-auth-main {
+  padding: 36px 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pas-auth-tabs {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  width: fit-content;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  margin-bottom: 20px;
+}
+
+.pas-auth-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--mid);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.pas-auth-tab.is-active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.pas-auth-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pas-auth-header-badge {
+  display: none;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  place-items: center;
+  padding: 3px;
+  border: 1.5px solid #bfe4cd;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.pas-auth-header-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pas-auth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.pas-auth-sub {
+  margin: 8px 0 0;
+  color: var(--mid);
+  font-size: 13.5px;
+}
+
+.pas-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.pas-auth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pas-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pas-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pas-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pas-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.pas-input.has-toggle {
+  padding-right: 46px;
+}
+
+.pas-input::placeholder {
+  color: var(--muted);
+}
+
+.pas-input:hover {
+  border-color: #b8dac4;
+}
+
+.pas-input:focus-visible {
+  outline: none;
+  border-color: var(--brand-5);
+  box-shadow: 0 0 0 3px rgba(29, 143, 82, 0.16);
+}
+
+.pas-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.pas-eye-btn {
+  position: absolute;
+  right: 4px;
+  width: 38px;
+  height: 38px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mid);
+  cursor: pointer;
+}
+
+.pas-eye-btn:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+
+.pas-field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.pas-auth-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--mid);
+}
+
+.pas-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.pas-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-5);
+}
+
+.pas-auth-submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #134227 0%, #0c2918 100%);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.pas-auth-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(12, 41, 24, 0.18);
+}
+
+.pas-auth-submit:active {
+  transform: translateY(0);
+}
+
+.pas-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.pas-auth-divider::before,
+.pas-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.pas-auth-demo-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pas-auth-demo-btn:hover {
+  background: var(--well);
+  border-color: var(--brand-2);
+}
+
+.pas-auth-banner {
+  padding: 12px 14px;
+  border: 1px solid #bfe4cd;
+  border-radius: 14px;
+  background: var(--brand-1);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.pas-auth-banner strong {
+  display: block;
+  color: var(--brand-5);
+  margin-bottom: 2px;
+}
+
+.pas-auth-banner-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: var(--brand-5);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.pas-auth-banner-link:hover {
+  text-decoration: underline;
+}
+
+.pas-auth-switch {
+  margin: 18px 0 0;
+  text-align: center;
+  color: var(--mid);
+  font-size: 13px;
+}
+
+.pas-auth-switch a {
+  color: var(--brand-5);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.pas-auth-switch a:hover {
+  text-decoration: underline;
+}
+
+.pas-auth a:focus-visible,
+.pas-auth button:focus-visible {
+  outline: 2px solid var(--brand-5);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .pas-auth-card {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+  }
+
+  .pas-auth-aside {
+    display: none;
+  }
+
+  .pas-auth-header-badge {
+    display: grid;
+  }
+
+  .pas-auth-main {
+    padding: 28px 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .pas-auth-top {
+    padding: 16px 16px 0;
+  }
+
+  .pas-auth-stage {
+    padding: 18px 16px 32px;
+    align-items: flex-start;
+  }
+
+  .pas-auth-row {
+    grid-template-columns: 1fr;
+  }
+
+  .pas-auth-main {
+    padding: 24px 18px;
+  }
+}

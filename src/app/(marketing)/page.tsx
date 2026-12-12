@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CloudRain } from "lucide-react";
 import FallbackJar from "@/components/landing/FallbackJar";
 import LandingExperience from "@/components/landing/LandingExperience";
 import Marquee from "@/components/landing/Marquee";
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: "#F5B83D",
+  themeColor: "#7FD4A0",
 };
 
 function Logo() {
@@ -68,7 +69,7 @@ export default function LandingPage() {
           .intro-pending .intro-fade, .intro-pending .chip-inner { opacity: 1 !important; transform: none !important; }
           .reveal > * { opacity: 1 !important; transform: none !important; filter: none !important; }
           .jar-fallback { display: block !important; }
-          .spin-handle, .orbit { display: none !important; }
+          .orbit { display: none !important; }
         `}</style>
       </noscript>
       <LandingExperience />
@@ -86,8 +87,8 @@ export default function LandingPage() {
             <a className="nav-pill nav-pill--cream pill-cream" href="#s2">
               Cara kerja
             </a>
-            <a className="nav-pill nav-pill--dark pill-ink" href="/demo">
-              Coba demo
+            <a className="nav-pill nav-pill--dark pill-ink" href="/beranda">
+              Demo
             </a>
           </div>
           <a
@@ -111,11 +112,11 @@ export default function LandingPage() {
             PAS bantu kamu menentukan berapa yang sebaiknya dibuat hari ini.
           </p>
           <div className="hero-cta intro-fade">
-            <a className="pill-btn pill-ink" href="/login">
+            <a className="pill-btn pill-ink" href="/register">
               Mulai usaha saya
             </a>
-            <a className="pill-btn pill-cream" href="/demo">
-              Coba demo
+            <a className="pill-btn pill-cream" href="/beranda">
+              Demo
             </a>
           </div>
         </div>
@@ -133,14 +134,9 @@ export default function LandingPage() {
           </ol>
         </div>
 
-        <div className="prop prop-c1" aria-hidden="true" />
-        <div className="prop prop-c2" aria-hidden="true" />
-        <div className="prop prop-c3" aria-hidden="true" />
-        <div className="prop prop-c4" aria-hidden="true" />
-
         <div className="chip chip-c1">
           <div className="chip-inner">
-            <span aria-hidden="true">🌧️</span>
+            <CloudRain className="chip-icon" aria-hidden="true" />
             <span>Kemungkinan hujan sore</span>
           </div>
         </div>
@@ -163,17 +159,6 @@ export default function LandingPage() {
             <ellipse cx="450" cy="65" rx="447" ry="62" />
           </svg>
         </div>
-
-        <button
-          type="button"
-          className="spin-handle intro-fade"
-          id="spin-handle"
-          aria-label="Putar produk"
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M7.5 5.5 3 10l4.5 4.5zM12.5 5.5 17 10l-4.5 4.5z" />
-          </svg>
-        </button>
 
         <FallbackJar />
       </section>
@@ -201,8 +186,8 @@ export default function LandingPage() {
           <p className="fine-print today-note">
             Contoh: bikin 86, terjual 79, sisa 7.
           </p>
-          <a className="pill-btn pill-ink" href="/demo">
-            Lihat contoh
+          <a className="pill-btn pill-ink" href="/beranda">
+            Demo
           </a>
         </div>
       </section>
@@ -260,11 +245,11 @@ export default function LandingPage() {
           </p>
 
           <div className="hero-cta closing-cta">
-            <a className="pill-btn pill-ink" href="/login">
+            <a className="pill-btn pill-ink" href="/register">
               Mulai usaha saya
             </a>
-            <a className="pill-btn pill-cream" href="/demo">
-              Coba demo
+            <a className="pill-btn pill-cream" href="/beranda">
+              Demo
             </a>
           </div>
         </div>
