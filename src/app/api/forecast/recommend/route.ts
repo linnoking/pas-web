@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { buildRecommendPayload } from "@/lib/ml/payload";
-import { requestRecommendations } from "@/lib/ml/recommend-client";
 import { weatherRecordSchema } from "@/lib/ml/schemas";
 import { createClient } from "@/lib/supabase/server";
+import { requestRecommendationsWithWeatherRecovery } from "@/lib/weather/service";
 
 const routeBodySchema = z.object({
   targetDate: z
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
     weather: weather ?? null,
   });
 
-  const result = await requestRecommendations(payload);
+  const result = await requestRecommendationsWithWeatherRecovery(payload);
   return NextResponse.json(result, {
     status: 200,
     headers: { "Cache-Control": "private, no-store" },
