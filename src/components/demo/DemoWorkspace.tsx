@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -19,6 +20,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
+import "@/components/shell/shell.css";
 import {
   getWarungBuSariDemo,
   type DemoWeatherOption,
@@ -54,7 +56,8 @@ function formatRupiah(value: number): string {
 }
 
 function WeatherIcon({ option }: { option: DemoWeatherOption }) {
-  if (option === "cerah") return <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />;
+  if (option === "cerah")
+    return <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />;
   if (option === "ringan")
     return <CloudRain className="h-4 w-4 shrink-0" aria-hidden="true" />;
   if (option === "deras")
@@ -127,46 +130,58 @@ export default function DemoWorkspace({
 
   return (
     <SmoothScrollProvider>
-      <div
-        ref={rootRef}
-        className="min-h-screen bg-[#f4f9f6] text-[#11241a] selection:bg-[#1e7047]/15"
-      >
-        <header className="sticky top-0 z-20 border-b border-[#11241a]/10 bg-white/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div ref={rootRef} className="pas-app min-h-screen">
+        <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-white/90 backdrop-blur-md">
+          <div className="mx-auto flex max-w-[1312px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex items-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#11241a]/12 bg-white px-3 py-1.5 text-sm font-medium text-[#11241a] transition-colors hover:border-[#1e7047] hover:text-[#1e7047]"
+                className="inline-flex items-center gap-2 text-[var(--ink)] no-underline"
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Beranda
+                <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-[10px] border border-[var(--line)] bg-white p-0.5 shadow-sm">
+                  <Image
+                    src="/pas-logo.png"
+                    alt="PAS"
+                    width={32}
+                    height={32}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <span
+                  className="text-xl font-black tracking-tight text-[var(--ink)]"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  PAS
+                </span>
               </Link>
-              <div className="h-5 w-px bg-[#11241a]/12" aria-hidden="true" />
-              <div>
-                <p className="text-xs font-semibold text-[#1e7047]">
-                  Mode Demo Interaktif
-                </p>
-                <h1 className="text-base font-bold leading-tight text-[#11241a] sm:text-lg">
-                  {data.business.name}
-                </h1>
-              </div>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-3 py-1 text-xs font-semibold text-[var(--ink)]">
+                <span
+                  className="h-2 w-2 rounded-full bg-[var(--primary)]"
+                  aria-hidden="true"
+                />
+                {data.business.name} · Mode Demo
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#11241a]/10 bg-[#f4f9f6] px-3 py-1.5 font-medium text-[#11241a]/80">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 font-medium text-[var(--mid)]">
                 <Calendar
-                  className="h-3.5 w-3.5 text-[#1e7047]"
+                  className="h-3.5 w-3.5 text-[var(--primary-strong)]"
                   aria-hidden="true"
                 />
                 {data.asOfDate}
               </span>
-              <span className="hidden rounded-full bg-[#1e7047]/10 px-3 py-1.5 font-semibold text-[#1e7047] sm:inline-flex">
-                {data.business.location} · {data.business.openTime}-
-                {data.business.closeTime} WIB
-              </span>
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-3 py-1.5 font-semibold text-[var(--ink)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Halaman utama
+              </Link>
               <Link
                 href="/register"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1e7047] px-3.5 py-1.5 font-semibold text-white transition-colors hover:bg-[#165836]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-strong)] px-3.5 py-1.5 font-semibold text-white transition-colors hover:opacity-90"
               >
                 Mulai usaha saya
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -175,28 +190,29 @@ export default function DemoWorkspace({
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto max-w-[1312px] space-y-4 px-4 py-6 sm:px-6">
           <section
             aria-label="Informasi dataset demo"
-            className="demo-reveal flex flex-col justify-between gap-3 rounded-2xl border border-[#1e7047]/20 bg-white p-4 sm:flex-row sm:items-center sm:px-5"
+            className="demo-reveal flex flex-col justify-between gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)] sm:flex-row sm:items-center sm:px-6"
           >
             <div className="flex items-start gap-3">
-              <Info
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#1e7047]"
-                aria-hidden="true"
-              />
+              <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--primary-soft)] text-[var(--primary-strong)]">
+                <Info className="h-4 w-4" aria-hidden="true" />
+              </span>
               <div className="space-y-0.5 text-sm">
-                <p className="font-semibold text-[#11241a]">
+                <p className="font-bold text-[var(--ink)]">
                   {data.summary.dataLabel}
                 </p>
-                <p className="text-[#11241a]/75">{data.disclaimer}</p>
+                <p className="text-[var(--mid)]">{data.disclaimer}</p>
               </div>
             </div>
-            <div className="shrink-0 rounded-xl bg-[#f4f9f6] px-3.5 py-2 text-right">
-              <p className="text-xs text-[#11241a]/65">Total saran hari ini</p>
-              <p className="text-xl font-bold tabular-nums text-[#1e7047]">
+            <div className="shrink-0 rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-4 py-2.5 text-right">
+              <p className="text-xs font-medium text-[var(--muted)]">
+                Total saran hari ini
+              </p>
+              <p className="text-2xl font-extrabold tabular-nums text-[var(--primary-strong)]">
                 {totalRecommended}{" "}
-                <span className="text-xs font-medium text-[#11241a]/70">
+                <span className="text-xs font-semibold text-[var(--mid)]">
                   porsi
                 </span>
               </p>
@@ -205,33 +221,30 @@ export default function DemoWorkspace({
 
           <section
             aria-labelledby="weather-sim-title"
-            className="demo-reveal rounded-2xl border border-[#11241a]/10 bg-white p-4 sm:p-5"
+            className="demo-reveal rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)] sm:p-6"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2
+                <h1
                   id="weather-sim-title"
-                  className="text-base font-bold text-[#11241a]"
+                  className="text-base font-extrabold tracking-tight text-[var(--ink)]"
                 >
                   Simulasi Cuaca Hari Ini
-                </h2>
-                <p className="text-sm text-[#11241a]/70">
+                </h1>
+                <p className="mt-0.5 text-sm text-[var(--mid)]">
                   Pilih skenario cuaca untuk melihat perubahan saran produksi
                   secara langsung.
                 </p>
               </div>
-              <span className="text-xs font-medium text-[#11241a]/70">
-                Aktif:{" "}
-                <strong className="text-[#11241a]">
-                  {data.weather.weatherCondition}
-                </strong>
+              <span className="rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-bold text-[var(--primary-ink)]">
+                Aktif: {data.weather.weatherCondition}
               </span>
             </div>
 
             <div
               role="group"
               aria-label="Pilih skenario cuaca demo"
-              className="mt-3.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+              className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
             >
               {WEATHER_OPTIONS.map((opt) => {
                 const active = weatherOption === opt.key;
@@ -241,19 +254,19 @@ export default function DemoWorkspace({
                     type="button"
                     onClick={() => setWeatherOption(opt.key)}
                     aria-pressed={active}
-                    className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                    className={`flex items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 text-left text-sm transition-colors ${
                       active
-                        ? "border-[#1e7047] bg-[#1e7047] text-white"
-                        : "border-[#11241a]/12 bg-[#f4f9f6]/60 text-[#11241a] hover:border-[#1e7047]/40 hover:bg-white"
+                        ? "border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white"
+                        : "border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--primary-strong)]/40 hover:bg-white"
                     }`}
                   >
-                    <span className="inline-flex items-center gap-2 font-semibold">
+                    <span className="inline-flex items-center gap-2 font-bold">
                       <WeatherIcon option={opt.key} />
                       <span className="whitespace-nowrap">{opt.label}</span>
                     </span>
                     <span
-                      className={`text-xs font-medium tabular-nums ${
-                        active ? "text-white/90" : "text-[#11241a]/60"
+                      className={`text-xs font-semibold tabular-nums ${
+                        active ? "text-white/90" : "text-[var(--muted)]"
                       }`}
                     >
                       {opt.delta}
@@ -266,17 +279,17 @@ export default function DemoWorkspace({
 
           <section
             aria-labelledby="plan-title"
-            className="demo-reveal grid grid-cols-1 gap-6 lg:grid-cols-12"
+            className="demo-reveal grid grid-cols-1 gap-4 lg:grid-cols-12"
           >
-            <div className="space-y-3 lg:col-span-5">
-              <div>
+            <div className="rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)] sm:p-6 lg:col-span-5">
+              <div className="mb-4">
                 <h2
                   id="plan-title"
-                  className="text-base font-bold text-[#11241a]"
+                  className="text-base font-extrabold tracking-tight text-[var(--ink)]"
                 >
                   Rencana Produksi (5 Menu)
                 </h2>
-                <p className="text-xs text-[#11241a]/70">
+                <p className="mt-0.5 text-xs text-[var(--mid)]">
                   Klik menu untuk melihat alasan angka dan riwayat 14 hari.
                 </p>
               </div>
@@ -291,37 +304,37 @@ export default function DemoWorkspace({
                       type="button"
                       onClick={() => setSelectedMenuId(rec.menuId)}
                       aria-pressed={isSelected}
-                      className={`w-full rounded-2xl border p-4 text-left transition-colors ${
+                      className={`w-full rounded-[10px] border p-3.5 text-left transition-colors ${
                         isSelected
-                          ? "border-[#1e7047] bg-white shadow-sm ring-2 ring-[#1e7047]/15"
-                          : "border-[#11241a]/10 bg-white/85 hover:border-[#1e7047]/40 hover:bg-white"
+                          ? "border-[var(--primary-strong)] bg-[var(--primary-soft)]/55"
+                          : "border-[var(--line)] bg-white hover:border-[var(--primary-strong)]/40 hover:bg-[var(--paper)]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-xs font-medium text-[#11241a]/55">
+                          <p className="text-xs font-medium text-[var(--muted)]">
                             {rec.category}
                           </p>
-                          <h3 className="truncate text-base font-bold text-[#11241a]">
+                          <h3 className="truncate text-sm font-extrabold text-[var(--ink)]">
                             {rec.menuName}
                           </h3>
-                          <p className="mt-1 text-xs text-[#11241a]/65">
-                            Perkiraan terjual{" "}
-                            <strong className="tabular-nums text-[#11241a]">
+                          <p className="mt-1 text-xs text-[var(--mid)]">
+                            Terjual{" "}
+                            <strong className="tabular-nums text-[var(--ink)]">
                               {rec.predictedSales}
                             </strong>{" "}
-                            · Rentang aman{" "}
-                            <strong className="tabular-nums text-[#11241a]">
+                            · Aman{" "}
+                            <strong className="tabular-nums text-[var(--ink)]">
                               {rec.minProduction}-{rec.maxProduction}
                             </strong>
                           </p>
                         </div>
 
                         <div className="shrink-0 text-right">
-                          <p className="text-2xl font-extrabold leading-none tabular-nums text-[#1e7047]">
+                          <p className="text-2xl font-extrabold leading-none tabular-nums text-[var(--primary-strong)]">
                             {rec.recommendedProduction}
                           </p>
-                          <p className="mt-1 text-xs font-medium text-[#11241a]/65">
+                          <p className="mt-1 text-xs font-semibold text-[var(--mid)]">
                             {rec.unit}
                           </p>
                         </div>
@@ -332,7 +345,7 @@ export default function DemoWorkspace({
               </div>
             </div>
 
-            <div className="space-y-5 lg:col-span-7">
+            <div className="space-y-4 lg:col-span-7">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${selectedRecommendation.menuId}-${weatherOption}`}
@@ -344,21 +357,21 @@ export default function DemoWorkspace({
                     prefersReducedMotion ? undefined : { opacity: 0, y: -6 }
                   }
                   transition={{ duration: 0.2, ease: "easeOut" }}
-                  className="space-y-5"
+                  className="space-y-4"
                 >
-                  <div className="space-y-4 rounded-2xl border border-[#11241a]/10 bg-white p-5">
+                  <div className="space-y-4 rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)] sm:p-6">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h2 className="text-base font-bold text-[#11241a]">
+                      <h2 className="text-base font-extrabold tracking-tight text-[var(--ink)]">
                         Kenapa {selectedRecommendation.recommendedProduction}{" "}
                         {selectedRecommendation.unit} untuk{" "}
                         {selectedRecommendation.menuName}?
                       </h2>
-                      <span className="text-xs font-medium text-[#1e7047]">
-                        Mode simulasi lokal
+                      <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--primary-ink)]">
+                        Simulasi lokal
                       </span>
                     </div>
 
-                    <p className="text-sm leading-relaxed text-[#11241a]/80">
+                    <p className="text-sm leading-relaxed text-[var(--mid)]">
                       {selectedRecommendation.explanationText}
                     </p>
 
@@ -366,17 +379,17 @@ export default function DemoWorkspace({
                       {selectedRecommendation.keyFactors.map((factor) => (
                         <li
                           key={factor.factor}
-                          className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-3 text-sm"
+                          className="rounded-[10px] border border-[var(--line)] bg-[var(--paper)] p-3 text-sm"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[#11241a]">
+                            <span className="font-bold text-[var(--ink)]">
                               {factor.label}
                             </span>
-                            <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-[#1e7047]">
+                            <span className="rounded-[6px] bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--primary-strong)]">
                               {factor.impact}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-[#11241a]/70">
+                          <p className="mt-1 text-xs text-[var(--mid)]">
                             {factor.evidence}
                           </p>
                         </li>
@@ -384,33 +397,37 @@ export default function DemoWorkspace({
                     </ul>
 
                     <div className="grid grid-cols-3 gap-2.5 pt-1 text-center text-xs">
-                      <div className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-2.5">
-                        <p className="text-[#11241a]/65">Cerah</p>
-                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#11241a]">
+                      <div className="rounded-[10px] border border-[var(--line)] bg-[var(--paper)] p-3">
+                        <p className="font-medium text-[var(--muted)]">Cerah</p>
+                        <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[var(--ink)]">
                           {selectedRecommendation.scenarios.cerah}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-2.5">
-                        <p className="text-[#11241a]/65">Hujan ringan</p>
-                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#11241a]">
+                      <div className="rounded-[10px] border border-[var(--line)] bg-[var(--paper)] p-3">
+                        <p className="font-medium text-[var(--muted)]">
+                          Hujan ringan
+                        </p>
+                        <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[var(--ink)]">
                           {selectedRecommendation.scenarios.ringan}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-2.5">
-                        <p className="text-[#11241a]/65">Hujan deras</p>
-                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#11241a]">
+                      <div className="rounded-[10px] border border-[var(--line)] bg-[var(--paper)] p-3">
+                        <p className="font-medium text-[var(--muted)]">
+                          Hujan deras
+                        </p>
+                        <p className="mt-0.5 text-lg font-extrabold tabular-nums text-[var(--ink)]">
                           {selectedRecommendation.scenarios.deras}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-3 rounded-2xl border border-[#11241a]/10 bg-white p-5">
+                  <div className="space-y-3 rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)] sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-base font-bold text-[#11241a]">
+                      <h2 className="text-base font-extrabold tracking-tight text-[var(--ink)]">
                         Riwayat 14 Hari Terakhir ({selectedRecommendation.menuName})
                       </h2>
-                      <span className="text-xs text-[#11241a]/60">
+                      <span className="text-xs font-medium text-[var(--muted)]">
                         Dari 180 hari data contoh
                       </span>
                     </div>
@@ -418,51 +435,51 @@ export default function DemoWorkspace({
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs sm:text-sm">
                         <thead>
-                          <tr className="border-b border-[#11241a]/12 text-[#11241a]/65">
-                            <th className="py-2 pr-3 font-semibold">Tanggal</th>
-                            <th className="py-2 pr-3 font-semibold">Cuaca</th>
-                            <th className="py-2 pr-3 text-right font-semibold">
+                          <tr className="border-b border-[var(--line)] text-[var(--muted)]">
+                            <th className="py-2 pr-3 font-bold">Tanggal</th>
+                            <th className="py-2 pr-3 font-bold">Cuaca</th>
+                            <th className="py-2 pr-3 text-right font-bold">
                               Dibuat
                             </th>
-                            <th className="py-2 pr-3 text-right font-semibold">
+                            <th className="py-2 pr-3 text-right font-bold">
                               Terjual
                             </th>
-                            <th className="py-2 pr-3 text-right font-semibold">
+                            <th className="py-2 pr-3 text-right font-bold">
                               Sisa
                             </th>
-                            <th className="py-2 font-semibold">Status</th>
+                            <th className="py-2 font-bold">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#11241a]/8 tabular-nums">
+                        <tbody className="divide-y divide-[var(--line)] tabular-nums">
                           {selectedLogs.map((row) => (
                             <tr key={`${row.menuId}-${row.logDate}`}>
-                              <td className="py-2 pr-3 font-medium">
+                              <td className="py-2 pr-3 font-semibold text-[var(--ink)]">
                                 {row.logDate}
                               </td>
-                              <td className="py-2 pr-3 capitalize">
+                              <td className="py-2 pr-3 capitalize text-[var(--mid)]">
                                 {row.weatherCategory}
                               </td>
-                              <td className="py-2 pr-3 text-right">
+                              <td className="py-2 pr-3 text-right text-[var(--ink)]">
                                 {row.producedQty}
                               </td>
-                              <td className="py-2 pr-3 text-right">
+                              <td className="py-2 pr-3 text-right text-[var(--ink)]">
                                 {row.soldQty}
                               </td>
-                              <td className="py-2 pr-3 text-right">
+                              <td className="py-2 pr-3 text-right text-[var(--ink)]">
                                 {row.leftoverQty}
                               </td>
                               <td className="py-2">
                                 {row.stockout ? (
-                                  <span className="inline-flex rounded-full bg-[#e4572e]/12 px-2 py-0.5 text-xs font-semibold text-[#b83b18]">
+                                  <span className="inline-flex rounded-full bg-[var(--danger-soft)] px-2 py-0.5 text-xs font-bold text-[var(--danger)]">
                                     Habis
                                   </span>
                                 ) : row.removalReason ? (
-                                  <span className="text-xs text-[#11241a]/75">
+                                  <span className="text-xs font-medium text-[var(--mid)]">
                                     {REASON_LABELS[row.removalReason] ??
                                       row.removalReason}
                                   </span>
                                 ) : (
-                                  <span className="text-xs text-[#1e7047] font-medium">
+                                  <span className="text-xs font-bold text-[var(--positive)]">
                                     Pas
                                   </span>
                                 )}
@@ -479,68 +496,74 @@ export default function DemoWorkspace({
           </section>
 
           <section aria-labelledby="summary-title" className="demo-reveal space-y-3">
-            <h2 id="summary-title" className="text-base font-bold text-[#11241a]">
+            <h2
+              id="summary-title"
+              className="text-base font-extrabold tracking-tight text-[var(--ink)]"
+            >
               Ringkasan Dataset 180 Hari
             </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)]">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--mid)]">
                   <PackageCheck
-                    className="h-4 w-4 text-[#1e7047]"
+                    className="h-4 w-4 text-[var(--primary-strong)]"
                     aria-hidden="true"
                   />
                   Hari &amp; Catatan
                 </div>
-                <p className="mt-2 text-2xl font-extrabold tabular-nums text-[#11241a]">
+                <p className="mt-2 text-2xl font-extrabold tabular-nums text-[var(--ink)]">
                   {data.summary.totalDays} hari
                 </p>
-                <p className="text-xs text-[#11241a]/65">
+                <p className="text-xs text-[var(--muted)]">
                   {data.summary.totalLogs} baris log (5 menu)
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
+              <div className="rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)]">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--mid)]">
                   <TrendingUp
-                    className="h-4 w-4 text-[#1e7047]"
+                    className="h-4 w-4 text-[var(--primary-strong)]"
                     aria-hidden="true"
                   />
                   Sisa &amp; Habis
                 </div>
-                <p className="mt-2 text-2xl font-extrabold tabular-nums text-[#11241a]">
+                <p className="mt-2 text-2xl font-extrabold tabular-nums text-[var(--ink)]">
                   {data.summary.stockoutEvents} habis
                 </p>
-                <p className="text-xs text-[#11241a]/65">
+                <p className="text-xs text-[var(--muted)]">
                   {data.summary.leftoverEvents} catatan bersisa
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
+              <div className="rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)]">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--mid)]">
                   <AlertTriangle
-                    className="h-4 w-4 text-[#b83b18]"
+                    className="h-4 w-4 text-[var(--danger)]"
                     aria-hidden="true"
                   />
                   Estimasi Terbuang
                 </div>
-                <p className="mt-2 text-xl font-extrabold tabular-nums text-[#11241a] sm:text-2xl">
+                <p className="mt-2 text-xl font-extrabold tabular-nums text-[var(--ink)] sm:text-2xl">
                   {formatRupiah(data.summary.estimatedWasteCostIdr)}
                 </p>
-                <p className="text-xs text-[#11241a]/65">
+                <p className="text-xs text-[var(--muted)]">
                   {data.summary.totalWasted} porsi dibuang
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
-                  <Sun className="h-4 w-4 text-[#b0730e]" aria-hidden="true" />
+              <div className="rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-5 shadow-[0_6px_20px_rgba(12,41,24,0.035)]">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--mid)]">
+                  <Sun
+                    className="h-4 w-4 text-[var(--warning-ink)]"
+                    aria-hidden="true"
+                  />
                   Distribusi Cuaca
                 </div>
-                <p className="mt-2 text-sm font-bold tabular-nums text-[#11241a]">
+                <p className="mt-2 text-sm font-extrabold tabular-nums text-[var(--ink)]">
                   Cerah {data.weatherCounts.cerah} · Ringan{" "}
                   {data.weatherCounts.ringan} · Deras {data.weatherCounts.deras}
                 </p>
-                <p className="mt-1 text-xs text-[#11241a]/65">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   Pola 180 hari sintetis
                 </p>
               </div>

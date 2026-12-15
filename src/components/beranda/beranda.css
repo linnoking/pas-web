@@ -18,10 +18,17 @@
 }
 
 .v2-card {
+  --card-radius: 20px;
+  --card-padding: 24px;
+  --card-border: 1px;
+  --card-inner-radius: max(
+    var(--card-radius) - var(--card-border) - var(--card-padding),
+    var(--card-radius) / 2
+  );
   min-width: 0;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
+  padding: var(--card-padding);
+  border: var(--card-border) solid var(--line);
+  border-radius: var(--card-radius);
   background: var(--card);
   box-shadow: 0 6px 20px rgba(12, 41, 24, 0.035);
 }
@@ -999,7 +1006,7 @@
   overflow: hidden;
   padding: 4px;
   border: 1.5px solid #ffffff;
-  border-radius: 18px;
+  border-radius: var(--card-inner-radius, 10px);
   background: #ffffff;
   box-shadow: 0 10px 22px rgba(12, 41, 24, 0.1);
 }
@@ -1041,7 +1048,7 @@
   min-height: 92px;
   padding: 14px;
   border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 16px;
+  border-radius: var(--card-inner-radius, 10px);
   background: #ffffff;
   color: var(--ink);
   font-size: 13px;
@@ -1063,7 +1070,7 @@
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .v2-quick-tile-icon.is-green {
