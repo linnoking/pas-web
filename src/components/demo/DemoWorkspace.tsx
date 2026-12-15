@@ -140,7 +140,7 @@ export default function DemoWorkspace({
               >
                 <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-[10px] border border-[var(--line)] bg-white p-0.5 shadow-sm">
                   <Image
-                    src="/pas-logo.png"
+                    src="/images/pas-logo.jpg"
                     alt="PAS"
                     width={32}
                     height={32}
