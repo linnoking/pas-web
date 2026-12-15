@@ -3,6 +3,11 @@ import { z } from "zod";
 import { buildRecommendPayload } from "@/lib/ml/payload";
 import { weatherRecordSchema } from "@/lib/ml/schemas";
 import { createClient } from "@/lib/supabase/server";
+import {
+  buildRateLimitHeaders,
+  extractClientKey,
+  recommendRateLimiter,
+} from "@/lib/security/rate-limit";
 import { requestRecommendationsWithWeatherRecovery } from "@/lib/weather/service";
 
 const routeBodySchema = z.object({
@@ -28,6 +33,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Autentikasi diperlukan untuk meminta rekomendasi." },
       { status: 401 },
+    );
+  }
+
+  const rateLimit = recommendRateLimiter.check(
+    extractClientKey(userId, request.headers),
+  );
+  const rateLimitHeaders = buildRateLimitHeaders(rateLimit);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        error: "Terlalu banyak permintaan rekomendasi. Coba lagi sebentar lagi.",
+        retryAfterSeconds: rateLimit.retryAfterSeconds,
+      },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "private, no-store",
+          ...rateLimitHeaders,
+        },
+      },
     );
   }
 
@@ -120,6 +145,9 @@ export async function POST(request: NextRequest) {
   const result = await requestRecommendationsWithWeatherRecovery(payload);
   return NextResponse.json(result, {
     status: 200,
-    headers: { "Cache-Control": "private, no-store" },
+    headers: {
+      "Cache-Control": "private, no-store",
+      ...rateLimitHeaders,
+    },
   });
 }
