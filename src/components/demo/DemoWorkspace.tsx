@@ -1,10 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Calendar,
   CloudLightning,
   CloudOff,
@@ -14,25 +18,24 @@ import {
   Sun,
   TrendingUp,
 } from "lucide-react";
+import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import {
   getWarungBuSariDemo,
   type DemoWeatherOption,
   type DemoWorkspacePayload,
 } from "@/lib/demo/warung-bu-sari";
 
+gsap.registerPlugin(ScrollTrigger);
+
 const WEATHER_OPTIONS: Array<{
   key: DemoWeatherOption;
   label: string;
-  hint: string;
+  delta: string;
 }> = [
-  { key: "cerah", label: "Cerah", hint: "+5% heuristik" },
-  { key: "ringan", label: "Hujan ringan", hint: "-8% heuristik" },
-  { key: "deras", label: "Hujan deras", hint: "-20% heuristik" },
-  {
-    key: "unavailable",
-    label: "Cuaca belum diperhitungkan",
-    hint: "0% netral",
-  },
+  { key: "cerah", label: "Cerah", delta: "+5%" },
+  { key: "ringan", label: "Hujan ringan", delta: "-8%" },
+  { key: "deras", label: "Hujan deras", delta: "-20%" },
+  { key: "unavailable", label: "Tanpa cuaca", delta: "Netral" },
 ];
 
 const REASON_LABELS: Record<string, string> = {
@@ -51,12 +54,12 @@ function formatRupiah(value: number): string {
 }
 
 function WeatherIcon({ option }: { option: DemoWeatherOption }) {
-  if (option === "cerah") return <Sun className="h-4 w-4" aria-hidden="true" />;
+  if (option === "cerah") return <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />;
   if (option === "ringan")
-    return <CloudRain className="h-4 w-4" aria-hidden="true" />;
+    return <CloudRain className="h-4 w-4 shrink-0" aria-hidden="true" />;
   if (option === "deras")
-    return <CloudLightning className="h-4 w-4" aria-hidden="true" />;
-  return <CloudOff className="h-4 w-4" aria-hidden="true" />;
+    return <CloudLightning className="h-4 w-4 shrink-0" aria-hidden="true" />;
+  return <CloudOff className="h-4 w-4 shrink-0" aria-hidden="true" />;
 }
 
 export default function DemoWorkspace({
@@ -64,6 +67,9 @@ export default function DemoWorkspace({
 }: {
   initialData: DemoWorkspacePayload;
 }) {
+  const prefersReducedMotion = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement>(null);
+
   const initialOption: DemoWeatherOption =
     initialData.weather.source === "unavailable"
       ? "unavailable"
@@ -89,382 +95,459 @@ export default function DemoWorkspace({
     data.recommendations[0];
   const selectedLogs = data.recentLogsByMenu[selectedRecommendation.menuId] ?? [];
 
+  const totalRecommended = useMemo(
+    () =>
+      data.recommendations.reduce(
+        (sum, item) => sum + item.recommendedProduction,
+        0,
+      ),
+    [data.recommendations],
+  );
+
+  useEffect(() => {
+    if (prefersReducedMotion || !rootRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".demo-reveal",
+        { opacity: 0, y: 14 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.45,
+          stagger: 0.07,
+          ease: "power2.out",
+          clearProps: "transform",
+        },
+      );
+    }, rootRef);
+
+    return () => ctx.revert();
+  }, [prefersReducedMotion]);
+
   return (
-    <div className="min-h-screen bg-[#fff6e3] text-[#2a1a0f]">
-      <header className="border-b border-[#2a1a0f]/10 bg-[#fff6e3]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#2a1a0f]/15 bg-white px-3 py-1.5 text-sm font-medium text-[#2a1a0f] transition-colors hover:bg-[#2a1a0f] hover:text-[#fff6e3]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Beranda
-            </Link>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#1e7047]">
-                Mode Coba Demo (Tanpa Login)
-              </p>
-              <h1 className="text-lg font-bold leading-tight sm:text-xl">
-                {data.business.name}
-              </h1>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#2a1a0f]/80">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-medium ring-1 ring-[#2a1a0f]/10">
-              <Calendar className="h-3.5 w-3.5 text-[#1e7047]" aria-hidden="true" />
-              Target: {data.asOfDate}
-            </span>
-            <span className="rounded-full bg-[#1e7047]/10 px-3 py-1.5 font-semibold text-[#1e7047]">
-              {data.business.location} · {data.business.openTime}-
-              {data.business.closeTime} WIB
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
-        <section
-          aria-label="Status data demo"
-          className="flex items-start gap-3 rounded-2xl border border-[#1e7047]/25 bg-white p-4 text-sm"
-        >
-          <Info
-            className="mt-0.5 h-5 w-5 shrink-0 text-[#1e7047]"
-            aria-hidden="true"
-          />
-          <div className="space-y-1">
-            <p className="font-semibold text-[#2a1a0f]">
-              {data.summary.dataLabel}
-            </p>
-            <p className="text-[#2a1a0f]/80">
-              {data.disclaimer} Rekomendasi tetap tampil dari cache fallback
-              lokal meski ML service atau penyedia cuaca sedang tidak terjangkau.
-            </p>
-          </div>
-        </section>
-
-        <section aria-labelledby="weather-sim-title" className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h2
-                id="weather-sim-title"
-                className="text-base font-bold text-[#2a1a0f]"
+    <SmoothScrollProvider>
+      <div
+        ref={rootRef}
+        className="min-h-screen bg-[#f4f9f6] text-[#11241a] selection:bg-[#1e7047]/15"
+      >
+        <header className="sticky top-0 z-20 border-b border-[#11241a]/10 bg-white/90 backdrop-blur-md">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#11241a]/12 bg-white px-3 py-1.5 text-sm font-medium text-[#11241a] transition-colors hover:border-[#1e7047] hover:text-[#1e7047]"
               >
-                Konteks Cuaca &amp; Simulasi What-If
-              </h2>
-              <p className="text-sm text-[#2a1a0f]/75">
-                Ubah skenario cuaca untuk melihat perubahan saran produksi tanpa
-                mengubah catatan usaha.
-              </p>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Beranda
+              </Link>
+              <div className="h-5 w-px bg-[#11241a]/12" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-semibold text-[#1e7047]">
+                  Mode Demo Interaktif
+                </p>
+                <h1 className="text-base font-bold leading-tight text-[#11241a] sm:text-lg">
+                  {data.business.name}
+                </h1>
+              </div>
             </div>
-            <span className="text-xs font-medium text-[#2a1a0f]/70">
-              Status cuaca aktif: <strong>{data.weather.weatherCondition}</strong>
-            </span>
-          </div>
 
-          <div
-            role="group"
-            aria-label="Pilih skenario cuaca demo"
-            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#11241a]/10 bg-[#f4f9f6] px-3 py-1.5 font-medium text-[#11241a]/80">
+                <Calendar
+                  className="h-3.5 w-3.5 text-[#1e7047]"
+                  aria-hidden="true"
+                />
+                {data.asOfDate}
+              </span>
+              <span className="hidden rounded-full bg-[#1e7047]/10 px-3 py-1.5 font-semibold text-[#1e7047] sm:inline-flex">
+                {data.business.location} · {data.business.openTime}-
+                {data.business.closeTime} WIB
+              </span>
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#1e7047] px-3.5 py-1.5 font-semibold text-white transition-colors hover:bg-[#165836]"
+              >
+                Mulai usaha saya
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+          <section
+            aria-label="Informasi dataset demo"
+            className="demo-reveal flex flex-col justify-between gap-3 rounded-2xl border border-[#1e7047]/20 bg-white p-4 sm:flex-row sm:items-center sm:px-5"
           >
-            {WEATHER_OPTIONS.map((opt) => {
-              const active = weatherOption === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setWeatherOption(opt.key)}
-                  aria-pressed={active}
-                  className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
-                    active
-                      ? "border-[#1e7047] bg-[#1e7047] text-white"
-                      : "border-[#2a1a0f]/15 bg-white text-[#2a1a0f] hover:border-[#1e7047]/50"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2 font-semibold">
-                    <WeatherIcon option={opt.key} />
-                    {opt.label}
-                  </span>
-                  <span
-                    className={`text-xs ${
-                      active ? "text-white/90" : "text-[#2a1a0f]/65"
-                    }`}
-                  >
-                    {opt.hint}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section aria-labelledby="plan-title" className="space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h2
-                id="plan-title"
-                className="text-lg font-bold text-[#2a1a0f]"
-              >
-                Rencana Produksi Hari Ini (5 Menu)
-              </h2>
-              <p className="text-sm text-[#2a1a0f]/75">
-                Angka utama adalah <strong>produksi tambahan</strong> setelah
-                memperhitungkan stok layak jual, bukan sekadar perkiraan terjual.
+            <div className="flex items-start gap-3">
+              <Info
+                className="mt-0.5 h-5 w-5 shrink-0 text-[#1e7047]"
+                aria-hidden="true"
+              />
+              <div className="space-y-0.5 text-sm">
+                <p className="font-semibold text-[#11241a]">
+                  {data.summary.dataLabel}
+                </p>
+                <p className="text-[#11241a]/75">{data.disclaimer}</p>
+              </div>
+            </div>
+            <div className="shrink-0 rounded-xl bg-[#f4f9f6] px-3.5 py-2 text-right">
+              <p className="text-xs text-[#11241a]/65">Total saran hari ini</p>
+              <p className="text-xl font-bold tabular-nums text-[#1e7047]">
+                {totalRecommended}{" "}
+                <span className="text-xs font-medium text-[#11241a]/70">
+                  porsi
+                </span>
               </p>
             </div>
-          </div>
+          </section>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {data.recommendations.map((rec) => {
-              const isSelected = rec.menuId === selectedRecommendation.menuId;
-              return (
-                <button
-                  key={rec.menuId}
-                  type="button"
-                  onClick={() => setSelectedMenuId(rec.menuId)}
-                  aria-pressed={isSelected}
-                  className={`flex flex-col justify-between rounded-2xl border p-5 text-left transition-colors ${
-                    isSelected
-                      ? "border-[#1e7047] bg-white ring-2 ring-[#1e7047]/25"
-                      : "border-[#2a1a0f]/12 bg-white/90 hover:border-[#2a1a0f]/30"
-                  }`}
+          <section
+            aria-labelledby="weather-sim-title"
+            className="demo-reveal rounded-2xl border border-[#11241a]/10 bg-white p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2
+                  id="weather-sim-title"
+                  className="text-base font-bold text-[#11241a]"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-medium text-[#2a1a0f]/65">
-                          {rec.category}
-                        </p>
-                        <h3 className="text-base font-bold text-[#2a1a0f]">
-                          {rec.menuName}
-                        </h3>
-                      </div>
-                      <span className="rounded-full bg-[#1e7047]/10 px-2.5 py-0.5 text-xs font-semibold text-[#1e7047]">
-                        Fallback cache
-                      </span>
-                    </div>
-
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-extrabold tracking-tight text-[#1e7047]">
-                        {rec.recommendedProduction}
-                      </span>
-                      <span className="text-sm font-medium text-[#2a1a0f]/80">
-                        {rec.unit} produksi tambahan
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#2a1a0f]/75">
-                      <span>
-                        Perkiraan terjual: <strong>{rec.predictedSales}</strong>
-                      </span>
-                      <span>
-                        Rentang aman:{" "}
-                        <strong>
-                          {rec.minProduction}-{rec.maxProduction}
-                        </strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[#2a1a0f]/10 pt-3">
-                    {rec.keyFactors.slice(0, 2).map((factor) => (
-                      <span
-                        key={factor.factor}
-                        className="rounded-lg bg-[#fff6e3] px-2 py-1 text-xs font-medium text-[#2a1a0f]"
-                      >
-                        {factor.label}: {factor.impact}
-                      </span>
-                    ))}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="detail-title"
-          className="grid grid-cols-1 gap-6 lg:grid-cols-12"
-        >
-          <div className="space-y-4 rounded-2xl border border-[#2a1a0f]/12 bg-white p-5 lg:col-span-5">
-            <h2 id="detail-title" className="text-base font-bold text-[#2a1a0f]">
-              Kenapa? ({selectedRecommendation.menuName})
-            </h2>
-            <p className="text-sm leading-relaxed text-[#2a1a0f]/85">
-              {selectedRecommendation.explanationText}
-            </p>
-
-            <ul className="space-y-2.5">
-              {selectedRecommendation.keyFactors.map((factor) => (
-                <li
-                  key={factor.factor}
-                  className="rounded-xl border border-[#2a1a0f]/10 bg-[#fff6e3]/50 p-3 text-sm"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#2a1a0f]">
-                      {factor.label}
-                    </span>
-                    <span className="rounded-md bg-white px-2 py-0.5 text-xs font-bold text-[#1e7047]">
-                      {factor.impact}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#2a1a0f]/75">
-                    {factor.evidence}
-                  </p>
-                </li>
-              ))}
-            </ul>
-
-            <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
-              <div className="rounded-xl bg-[#fff6e3] p-2.5">
-                <p className="text-[#2a1a0f]/70">Cerah</p>
-                <p className="mt-0.5 text-lg font-bold text-[#2a1a0f]">
-                  {selectedRecommendation.scenarios.cerah}
+                  Simulasi Cuaca Hari Ini
+                </h2>
+                <p className="text-sm text-[#11241a]/70">
+                  Pilih skenario cuaca untuk melihat perubahan saran produksi
+                  secara langsung.
                 </p>
               </div>
-              <div className="rounded-xl bg-[#fff6e3] p-2.5">
-                <p className="text-[#2a1a0f]/70">Hujan ringan</p>
-                <p className="mt-0.5 text-lg font-bold text-[#2a1a0f]">
-                  {selectedRecommendation.scenarios.ringan}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#fff6e3] p-2.5">
-                <p className="text-[#2a1a0f]/70">Hujan deras</p>
-                <p className="mt-0.5 text-lg font-bold text-[#2a1a0f]">
-                  {selectedRecommendation.scenarios.deras}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4 rounded-2xl border border-[#2a1a0f]/12 bg-white p-5 lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[#2a1a0f]">
-                Riwayat 14 Hari Terakhir ({selectedRecommendation.menuName})
-              </h2>
-              <span className="text-xs text-[#2a1a0f]/65">
-                Cuplikan dari 180 hari histori sintetis
+              <span className="text-xs font-medium text-[#11241a]/70">
+                Aktif:{" "}
+                <strong className="text-[#11241a]">
+                  {data.weather.weatherCondition}
+                </strong>
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-[#2a1a0f]/15 text-[#2a1a0f]/70">
-                    <th className="py-2 pr-3 font-semibold">Tanggal</th>
-                    <th className="py-2 pr-3 font-semibold">Cuaca</th>
-                    <th className="py-2 pr-3 text-right font-semibold">
-                      Dibuat
-                    </th>
-                    <th className="py-2 pr-3 text-right font-semibold">
-                      Terjual
-                    </th>
-                    <th className="py-2 pr-3 text-right font-semibold">Sisa</th>
-                    <th className="py-2 font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#2a1a0f]/10">
-                  {selectedLogs.map((row) => (
-                    <tr key={`${row.menuId}-${row.logDate}`}>
-                      <td className="py-2 pr-3 font-medium">{row.logDate}</td>
-                      <td className="py-2 pr-3 capitalize">
-                        {row.weatherCategory}
-                      </td>
-                      <td className="py-2 pr-3 text-right">{row.producedQty}</td>
-                      <td className="py-2 pr-3 text-right">{row.soldQty}</td>
-                      <td className="py-2 pr-3 text-right">{row.leftoverQty}</td>
-                      <td className="py-2">
-                        {row.stockout ? (
-                          <span className="inline-flex rounded-full bg-[#e4572e]/15 px-2 py-0.5 text-xs font-semibold text-[#b83b18]">
-                            Habis (stockout)
-                          </span>
-                        ) : row.removalReason ? (
-                          <span className="text-xs text-[#2a1a0f]/75">
-                            {REASON_LABELS[row.removalReason] ??
-                              row.removalReason}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-[#2a1a0f]/60">Pas</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div
+              role="group"
+              aria-label="Pilih skenario cuaca demo"
+              className="mt-3.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+            >
+              {WEATHER_OPTIONS.map((opt) => {
+                const active = weatherOption === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setWeatherOption(opt.key)}
+                    aria-pressed={active}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                      active
+                        ? "border-[#1e7047] bg-[#1e7047] text-white"
+                        : "border-[#11241a]/12 bg-[#f4f9f6]/60 text-[#11241a] hover:border-[#1e7047]/40 hover:bg-white"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 font-semibold">
+                      <WeatherIcon option={opt.key} />
+                      <span className="whitespace-nowrap">{opt.label}</span>
+                    </span>
+                    <span
+                      className={`text-xs font-medium tabular-nums ${
+                        active ? "text-white/90" : "text-[#11241a]/60"
+                      }`}
+                    >
+                      {opt.delta}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section aria-labelledby="summary-title" className="space-y-3">
-          <h2 id="summary-title" className="text-base font-bold text-[#2a1a0f]">
-            Ringkasan Dataset 180 Hari (Contoh Demo)
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-2xl border border-[#2a1a0f]/12 bg-white p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#2a1a0f]/70">
-                <PackageCheck
-                  className="h-4 w-4 text-[#1e7047]"
-                  aria-hidden="true"
-                />
-                Hari &amp; Catatan
+          <section
+            aria-labelledby="plan-title"
+            className="demo-reveal grid grid-cols-1 gap-6 lg:grid-cols-12"
+          >
+            <div className="space-y-3 lg:col-span-5">
+              <div>
+                <h2
+                  id="plan-title"
+                  className="text-base font-bold text-[#11241a]"
+                >
+                  Rencana Produksi (5 Menu)
+                </h2>
+                <p className="text-xs text-[#11241a]/70">
+                  Klik menu untuk melihat alasan angka dan riwayat 14 hari.
+                </p>
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-[#2a1a0f]">
-                {data.summary.totalDays} hari
-              </p>
-              <p className="text-xs text-[#2a1a0f]/70">
-                {data.summary.totalLogs} baris log (5 menu)
-              </p>
+
+              <div className="space-y-2.5">
+                {data.recommendations.map((rec) => {
+                  const isSelected =
+                    rec.menuId === selectedRecommendation.menuId;
+                  return (
+                    <button
+                      key={rec.menuId}
+                      type="button"
+                      onClick={() => setSelectedMenuId(rec.menuId)}
+                      aria-pressed={isSelected}
+                      className={`w-full rounded-2xl border p-4 text-left transition-colors ${
+                        isSelected
+                          ? "border-[#1e7047] bg-white shadow-sm ring-2 ring-[#1e7047]/15"
+                          : "border-[#11241a]/10 bg-white/85 hover:border-[#1e7047]/40 hover:bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-[#11241a]/55">
+                            {rec.category}
+                          </p>
+                          <h3 className="truncate text-base font-bold text-[#11241a]">
+                            {rec.menuName}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#11241a]/65">
+                            Perkiraan terjual{" "}
+                            <strong className="tabular-nums text-[#11241a]">
+                              {rec.predictedSales}
+                            </strong>{" "}
+                            · Rentang aman{" "}
+                            <strong className="tabular-nums text-[#11241a]">
+                              {rec.minProduction}-{rec.maxProduction}
+                            </strong>
+                          </p>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <p className="text-2xl font-extrabold leading-none tabular-nums text-[#1e7047]">
+                            {rec.recommendedProduction}
+                          </p>
+                          <p className="mt-1 text-xs font-medium text-[#11241a]/65">
+                            {rec.unit}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-[#2a1a0f]/12 bg-white p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#2a1a0f]/70">
-                <TrendingUp
-                  className="h-4 w-4 text-[#1e7047]"
-                  aria-hidden="true"
-                />
-                Kejadian Sisa &amp; Habis
-              </div>
-              <p className="mt-2 text-2xl font-extrabold text-[#2a1a0f]">
-                {data.summary.stockoutEvents} habis
-              </p>
-              <p className="text-xs text-[#2a1a0f]/70">
-                {data.summary.leftoverEvents} catatan bersisa
-              </p>
-            </div>
+            <div className="space-y-5 lg:col-span-7">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${selectedRecommendation.menuId}-${weatherOption}`}
+                  initial={
+                    prefersReducedMotion ? false : { opacity: 0, y: 8 }
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={
+                    prefersReducedMotion ? undefined : { opacity: 0, y: -6 }
+                  }
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="space-y-5"
+                >
+                  <div className="space-y-4 rounded-2xl border border-[#11241a]/10 bg-white p-5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2 className="text-base font-bold text-[#11241a]">
+                        Kenapa {selectedRecommendation.recommendedProduction}{" "}
+                        {selectedRecommendation.unit} untuk{" "}
+                        {selectedRecommendation.menuName}?
+                      </h2>
+                      <span className="text-xs font-medium text-[#1e7047]">
+                        Mode simulasi lokal
+                      </span>
+                    </div>
 
-            <div className="rounded-2xl border border-[#2a1a0f]/12 bg-white p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#2a1a0f]/70">
-                <AlertTriangle
-                  className="h-4 w-4 text-[#b83b18]"
-                  aria-hidden="true"
-                />
-                Estimasi Biaya Terbuang
-              </div>
-              <p className="mt-2 text-xl font-extrabold text-[#2a1a0f] sm:text-2xl">
-                {formatRupiah(data.summary.estimatedWasteCostIdr)}
-              </p>
-              <p className="text-xs text-[#2a1a0f]/70">
-                {data.summary.totalWasted} porsi dibuang (HPP contoh)
-              </p>
-            </div>
+                    <p className="text-sm leading-relaxed text-[#11241a]/80">
+                      {selectedRecommendation.explanationText}
+                    </p>
 
-            <div className="rounded-2xl border border-[#2a1a0f]/12 bg-white p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#2a1a0f]/70">
-                <Sun className="h-4 w-4 text-[#b0730e]" aria-hidden="true" />
-                Distribusi Cuaca 180 Hari
-              </div>
-              <p className="mt-2 text-sm font-bold text-[#2a1a0f]">
-                Cerah {data.weatherCounts.cerah} · Ringan{" "}
-                {data.weatherCounts.ringan} · Deras {data.weatherCounts.deras}
-              </p>
-              <p className="mt-1 text-xs text-[#2a1a0f]/70">
-                Pola deterministik tanpa API live
-              </p>
+                    <ul className="space-y-2">
+                      {selectedRecommendation.keyFactors.map((factor) => (
+                        <li
+                          key={factor.factor}
+                          className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-3 text-sm"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[#11241a]">
+                              {factor.label}
+                            </span>
+                            <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-[#1e7047]">
+                              {factor.impact}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-[#11241a]/70">
+                            {factor.evidence}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="grid grid-cols-3 gap-2.5 pt-1 text-center text-xs">
+                      <div className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-2.5">
+                        <p className="text-[#11241a]/65">Cerah</p>
+                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#11241a]">
+                          {selectedRecommendation.scenarios.cerah}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-2.5">
+                        <p className="text-[#11241a]/65">Hujan ringan</p>
+                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#11241a]">
+                          {selectedRecommendation.scenarios.ringan}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#11241a]/8 bg-[#f4f9f6] p-2.5">
+                        <p className="text-[#11241a]/65">Hujan deras</p>
+                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#11241a]">
+                          {selectedRecommendation.scenarios.deras}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 rounded-2xl border border-[#11241a]/10 bg-white p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-base font-bold text-[#11241a]">
+                        Riwayat 14 Hari Terakhir ({selectedRecommendation.menuName})
+                      </h2>
+                      <span className="text-xs text-[#11241a]/60">
+                        Dari 180 hari data contoh
+                      </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs sm:text-sm">
+                        <thead>
+                          <tr className="border-b border-[#11241a]/12 text-[#11241a]/65">
+                            <th className="py-2 pr-3 font-semibold">Tanggal</th>
+                            <th className="py-2 pr-3 font-semibold">Cuaca</th>
+                            <th className="py-2 pr-3 text-right font-semibold">
+                              Dibuat
+                            </th>
+                            <th className="py-2 pr-3 text-right font-semibold">
+                              Terjual
+                            </th>
+                            <th className="py-2 pr-3 text-right font-semibold">
+                              Sisa
+                            </th>
+                            <th className="py-2 font-semibold">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#11241a]/8 tabular-nums">
+                          {selectedLogs.map((row) => (
+                            <tr key={`${row.menuId}-${row.logDate}`}>
+                              <td className="py-2 pr-3 font-medium">
+                                {row.logDate}
+                              </td>
+                              <td className="py-2 pr-3 capitalize">
+                                {row.weatherCategory}
+                              </td>
+                              <td className="py-2 pr-3 text-right">
+                                {row.producedQty}
+                              </td>
+                              <td className="py-2 pr-3 text-right">
+                                {row.soldQty}
+                              </td>
+                              <td className="py-2 pr-3 text-right">
+                                {row.leftoverQty}
+                              </td>
+                              <td className="py-2">
+                                {row.stockout ? (
+                                  <span className="inline-flex rounded-full bg-[#e4572e]/12 px-2 py-0.5 text-xs font-semibold text-[#b83b18]">
+                                    Habis
+                                  </span>
+                                ) : row.removalReason ? (
+                                  <span className="text-xs text-[#11241a]/75">
+                                    {REASON_LABELS[row.removalReason] ??
+                                      row.removalReason}
+                                  </span>
+                                ) : (
+                                  <span className="text-xs text-[#1e7047] font-medium">
+                                    Pas
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             </div>
-          </div>
-        </section>
-      </main>
-    </div>
+          </section>
+
+          <section aria-labelledby="summary-title" className="demo-reveal space-y-3">
+            <h2 id="summary-title" className="text-base font-bold text-[#11241a]">
+              Ringkasan Dataset 180 Hari
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
+                  <PackageCheck
+                    className="h-4 w-4 text-[#1e7047]"
+                    aria-hidden="true"
+                  />
+                  Hari &amp; Catatan
+                </div>
+                <p className="mt-2 text-2xl font-extrabold tabular-nums text-[#11241a]">
+                  {data.summary.totalDays} hari
+                </p>
+                <p className="text-xs text-[#11241a]/65">
+                  {data.summary.totalLogs} baris log (5 menu)
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
+                  <TrendingUp
+                    className="h-4 w-4 text-[#1e7047]"
+                    aria-hidden="true"
+                  />
+                  Sisa &amp; Habis
+                </div>
+                <p className="mt-2 text-2xl font-extrabold tabular-nums text-[#11241a]">
+                  {data.summary.stockoutEvents} habis
+                </p>
+                <p className="text-xs text-[#11241a]/65">
+                  {data.summary.leftoverEvents} catatan bersisa
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
+                  <AlertTriangle
+                    className="h-4 w-4 text-[#b83b18]"
+                    aria-hidden="true"
+                  />
+                  Estimasi Terbuang
+                </div>
+                <p className="mt-2 text-xl font-extrabold tabular-nums text-[#11241a] sm:text-2xl">
+                  {formatRupiah(data.summary.estimatedWasteCostIdr)}
+                </p>
+                <p className="text-xs text-[#11241a]/65">
+                  {data.summary.totalWasted} porsi dibuang
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#11241a]/10 bg-white p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#11241a]/65">
+                  <Sun className="h-4 w-4 text-[#b0730e]" aria-hidden="true" />
+                  Distribusi Cuaca
+                </div>
+                <p className="mt-2 text-sm font-bold tabular-nums text-[#11241a]">
+                  Cerah {data.weatherCounts.cerah} · Ringan{" "}
+                  {data.weatherCounts.ringan} · Deras {data.weatherCounts.deras}
+                </p>
+                <p className="mt-1 text-xs text-[#11241a]/65">
+                  Pola 180 hari sintetis
+                </p>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </SmoothScrollProvider>
   );
 }
