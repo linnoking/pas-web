@@ -8,6 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
+  Calendar,
   CloudLightning,
   CloudOff,
   CloudRain,
@@ -15,7 +16,6 @@ import {
 } from "lucide-react";
 import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import "@/components/shell/shell.css";
-import "@/components/beranda/beranda.css";
 import "./demo.css";
 import {
   getWarungBuSariDemo,
@@ -52,10 +52,8 @@ function formatRupiah(value: number): string {
 }
 
 function WeatherIcon({ option }: { option: DemoWeatherOption }) {
-  if (option === "cerah")
-    return <Sun size={16} aria-hidden="true" />;
-  if (option === "ringan")
-    return <CloudRain size={16} aria-hidden="true" />;
+  if (option === "cerah") return <Sun size={16} aria-hidden="true" />;
+  if (option === "ringan") return <CloudRain size={16} aria-hidden="true" />;
   if (option === "deras")
     return <CloudLightning size={16} aria-hidden="true" />;
   return <CloudOff size={16} aria-hidden="true" />;
@@ -108,7 +106,7 @@ export default function DemoWorkspace({
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        ".v2-card",
+        ".demo-reveal",
         { opacity: 0, y: 12 },
         {
           opacity: 1,
@@ -177,124 +175,221 @@ export default function DemoWorkspace({
             <div className="pas-topbar-right">
               <Link
                 href="/register"
-                className="pas-btn pas-btn--primary pas-btn--small"
+                className="demo-btn-dark"
+                style={{ minHeight: 40, padding: "0 16px", fontSize: 12.5 }}
               >
                 Mulai usaha saya
-                <ArrowRight size={15} aria-hidden="true" />
+                <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           </div>
         </header>
 
-        <main id="konten-demo" className="demo-main">
-          <div className="v2-layout">
-            <div className="v2-left">
-              <section
-                className="v2-metrics"
-                aria-label="Ringkasan demo hari ini"
-              >
-                <article className="v2-card v2-metric">
-                  <div className="v2-metric-top">
-                    <h2>Rencana hari ini</h2>
-                    <span className="v2-chip is-positive">
-                      {data.weather.weatherCondition}
+        <div className="demo-banner" role="note">
+          <div className="demo-banner-inner">
+            <span className="demo-banner-badge">Mode demo</span>
+            <p>
+              Kamu sedang mencoba akun contoh{" "}
+              <strong>{data.business.name}</strong> (data sintetis 180 hari).
+              Tidak ada data asli yang diubah.
+            </p>
+            <Link href="/register" className="demo-banner-link">
+              Mulai usaha saya
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        <main id="konten-demo" className="demo-flow">
+          <header className="demo-head demo-reveal">
+            <div className="demo-head-main">
+              <p className="demo-eyebrow">
+                Mode Demo · {data.business.openTime}-{data.business.closeTime}{" "}
+                WIB
+              </p>
+              <h1>Rencana produksi hari ini</h1>
+              <p className="demo-lede">
+                Ubah skenario cuaca dan pilih menu untuk melihat bagaimana PAS
+                menghitung saran porsi tambahan beserta alasannya dari 180 hari
+                catatan usaha.
+              </p>
+            </div>
+
+            <div className="demo-head-side">
+              <span className="demo-head-badge">
+                <Calendar size={14} aria-hidden="true" />
+                Target <strong>{data.asOfDate}</strong>
+              </span>
+              <span className="demo-head-badge">
+                <strong>{totalRecommended}</strong> porsi disarankan
+              </span>
+            </div>
+          </header>
+
+          <ul
+            className="demo-stats demo-reveal"
+            aria-label="Ringkasan dataset 180 hari"
+          >
+            <li className="demo-stat is-primary">
+              <span className="demo-stat-label">Saran hari ini</span>
+              <span className="demo-stat-value">{totalRecommended} porsi</span>
+              <span className="demo-stat-note">
+                Kondisi {data.weather.weatherCondition}
+              </span>
+            </li>
+            <li className="demo-stat">
+              <span className="demo-stat-label">Riwayat tercatat</span>
+              <span className="demo-stat-value">
+                {data.summary.totalLogs} log
+              </span>
+              <span className="demo-stat-note">
+                {data.summary.totalDays} hari · 5 menu aktif
+              </span>
+            </li>
+            <li className="demo-stat">
+              <span className="demo-stat-label">Habis &amp; bersisa</span>
+              <span className="demo-stat-value">
+                {data.summary.stockoutEvents} habis
+              </span>
+              <span className="demo-stat-note">
+                {data.summary.leftoverEvents} catatan bersisa
+              </span>
+            </li>
+            <li className="demo-stat">
+              <span className="demo-stat-label">Estimasi terbuang</span>
+              <span className="demo-stat-value">
+                {formatRupiah(data.summary.estimatedWasteCostIdr)}
+              </span>
+              <span className="demo-stat-note">
+                {data.summary.totalWasted} porsi · HPP contoh
+              </span>
+            </li>
+          </ul>
+
+          <section
+            className="demo-card demo-weather-card demo-reveal"
+            aria-labelledby="weather-sim-title"
+          >
+            <div className="demo-card-head">
+              <div>
+                <h2 id="weather-sim-title">Simulasi cuaca hari ini</h2>
+                <p className="demo-card-sub">
+                  Pilih skenario cuaca untuk menguji perubahan saran porsi
+                  tambahan tanpa mengubah data asli.
+                </p>
+              </div>
+              <span className="demo-chip">
+                Aktif: {data.weather.weatherCondition}
+              </span>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Pilih skenario cuaca demo"
+              className="demo-choices"
+            >
+              {WEATHER_OPTIONS.map((opt) => {
+                const selected = weatherOption === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setWeatherOption(opt.key)}
+                    aria-pressed={selected}
+                    className={`demo-choice${selected ? " is-selected" : ""}`}
+                  >
+                    <span className="demo-choice-left">
+                      <WeatherIcon option={opt.key} />
+                      <strong>{opt.label}</strong>
                     </span>
-                  </div>
-                  <div className="v2-metric-bottom">
-                    <p className="v2-metric-num">
-                      <strong>{totalRecommended}</strong>
-                      <span>porsi</span>
-                    </p>
-                    <div className="v2-metric-compare">
-                      <span>Target {data.asOfDate}</span>
-                    </div>
-                  </div>
-                </article>
+                    <span className="demo-choice-delta">{opt.delta}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-                <article className="v2-card v2-metric">
-                  <div className="v2-metric-top">
-                    <h2>Riwayat 180 hari</h2>
-                    <span className="v2-chip is-positive">5 menu</span>
-                  </div>
-                  <div className="v2-metric-bottom">
-                    <p className="v2-metric-num">
-                      <strong>{data.summary.totalLogs}</strong>
-                      <span>catatan</span>
-                    </p>
-                    <div className="v2-metric-compare">
-                      <span>
-                        {data.summary.stockoutEvents} habis ·{" "}
-                        {data.summary.leftoverEvents} sisa
-                      </span>
-                    </div>
-                  </div>
-                </article>
-
-                <article className="v2-card v2-metric">
-                  <div className="v2-metric-top">
-                    <h2>Biaya terbuang</h2>
-                    <span className="v2-chip is-warning">
-                      {data.summary.totalWasted} porsi
-                    </span>
-                  </div>
-                  <div className="v2-metric-bottom">
-                    <p className="v2-metric-num">
-                      <strong className="demo-metric-money">
-                        {formatRupiah(data.summary.estimatedWasteCostIdr)}
-                      </strong>
-                    </p>
-                    <div className="v2-metric-compare">
-                      <span>HPP contoh</span>
-                    </div>
-                  </div>
-                </article>
-              </section>
-
-              <section
-                className="v2-card"
-                aria-labelledby="weather-sim-title"
-              >
-                <div className="v2-card-head">
+          <div className="demo-workbench demo-reveal">
+            <div className="demo-col">
+              <section className="demo-card" aria-labelledby="demo-plan-title">
+                <div className="demo-card-head">
                   <div>
-                    <h1 id="weather-sim-title" className="v2-card-title">
-                      Simulasi cuaca hari ini
-                    </h1>
+                    <h2 id="demo-plan-title">Rencana produksi (5 menu)</h2>
                     <p className="demo-card-sub">
-                      Ubah skenario cuaca untuk melihat perubahan saran porsi
-                      tambahan secara langsung.
+                      Klik menu untuk melihat alasan angka dan riwayat 14 hari.
                     </p>
                   </div>
-                  <span className="v2-chip is-positive">
-                    Aktif: {data.weather.weatherCondition}
-                  </span>
                 </div>
 
-                <div
-                  role="group"
-                  aria-label="Pilih skenario cuaca demo"
-                  className="demo-weather-grid"
-                >
-                  {WEATHER_OPTIONS.map((opt) => {
-                    const active = weatherOption === opt.key;
+                <div className="demo-menu-list">
+                  {data.recommendations.map((rec) => {
+                    const isSelected =
+                      rec.menuId === selectedRecommendation.menuId;
                     return (
                       <button
-                        key={opt.key}
+                        key={rec.menuId}
                         type="button"
-                        onClick={() => setWeatherOption(opt.key)}
-                        aria-pressed={active}
-                        className={`demo-weather-btn${active ? " is-active" : ""}`}
+                        onClick={() => setSelectedMenuId(rec.menuId)}
+                        aria-pressed={isSelected}
+                        className={`demo-menu-row${isSelected ? " is-selected" : ""}`}
                       >
-                        <span className="demo-weather-label">
-                          <WeatherIcon option={opt.key} />
-                          <span>{opt.label}</span>
+                        <span className="demo-menu-info">
+                          <span className="demo-menu-cat">{rec.category}</span>
+                          <span className="demo-menu-name">{rec.menuName}</span>
+                          <span className="demo-menu-meta">
+                            Terjual {rec.predictedSales} · Aman{" "}
+                            {rec.minProduction}-{rec.maxProduction}
+                          </span>
                         </span>
-                        <span className="demo-weather-delta">{opt.delta}</span>
+                        <span className="demo-menu-qty">
+                          <strong>{rec.recommendedProduction}</strong>
+                          <span>{rec.unit}</span>
+                        </span>
                       </button>
                     );
                   })}
                 </div>
               </section>
 
+              <section
+                className="demo-card demo-card--soft"
+                aria-labelledby="demo-mascot-title"
+              >
+                <div className="demo-mascot-head">
+                  <span className="demo-mascot-box" aria-hidden="true">
+                    <Image
+                      src="/images/pas-logo.jpg"
+                      alt=""
+                      width={46}
+                      height={46}
+                    />
+                  </span>
+                  <div>
+                    <p className="demo-mascot-eyebrow">Akun usaha sendiri</p>
+                    <h2 id="demo-mascot-title">Pakai data warungmu?</h2>
+                  </div>
+                </div>
+
+                <p className="demo-mascot-note">
+                  {data.disclaimer} Distribusi 180 hari: Cerah{" "}
+                  <strong>{data.weatherCounts.cerah}</strong>, Hujan ringan{" "}
+                  <strong>{data.weatherCounts.ringan}</strong>, Hujan deras{" "}
+                  <strong>{data.weatherCounts.deras}</strong> hari.
+                </p>
+
+                <div className="demo-cta-actions">
+                  <Link href="/register" className="demo-btn-dark">
+                    Daftar dengan email OTP
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                  <Link href="/login" className="pas-btn pas-btn--ghost">
+                    Sudah punya akun? Masuk
+                  </Link>
+                </div>
+              </section>
+            </div>
+
+            <div className="demo-col">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${selectedRecommendation.menuId}-${weatherOption}`}
@@ -306,18 +401,24 @@ export default function DemoWorkspace({
                     prefersReducedMotion ? undefined : { opacity: 0, y: -6 }
                   }
                   transition={{ duration: 0.2, ease: "easeOut" }}
-                  className="demo-detail-stack"
+                  className="demo-col"
                 >
-                  <section className="v2-card" aria-labelledby="demo-why-title">
-                    <div className="v2-card-head">
-                      <h2 id="demo-why-title" className="v2-card-title">
-                        Kenapa {selectedRecommendation.recommendedProduction}{" "}
-                        {selectedRecommendation.unit} untuk{" "}
-                        {selectedRecommendation.menuName}?
-                      </h2>
-                      <span className="v2-chip is-positive">
-                        Simulasi lokal
-                      </span>
+                  <section
+                    className="demo-card"
+                    aria-labelledby="demo-why-title"
+                  >
+                    <div className="demo-card-head">
+                      <div>
+                        <h2 id="demo-why-title">
+                          Kenapa {selectedRecommendation.recommendedProduction}{" "}
+                          {selectedRecommendation.unit} untuk{" "}
+                          {selectedRecommendation.menuName}?
+                        </h2>
+                        <p className="demo-card-sub">
+                          Rincian faktor yang membentuk saran produksi tambahan.
+                        </p>
+                      </div>
+                      <span className="demo-chip">Simulasi lokal</span>
                     </div>
 
                     <p className="demo-explain-text">
@@ -359,17 +460,19 @@ export default function DemoWorkspace({
                   </section>
 
                   <section
-                    className="v2-card"
+                    className="demo-card"
                     aria-labelledby="demo-history-title"
                   >
-                    <div className="v2-card-head">
-                      <h2 id="demo-history-title" className="v2-card-title">
-                        Riwayat 14 hari terakhir (
-                        {selectedRecommendation.menuName})
-                      </h2>
-                      <span className="demo-card-sub">
-                        Cuplikan dari 180 hari data contoh
-                      </span>
+                    <div className="demo-card-head">
+                      <div>
+                        <h2 id="demo-history-title">
+                          Riwayat 14 hari terakhir (
+                          {selectedRecommendation.menuName})
+                        </h2>
+                        <p className="demo-card-sub">
+                          Cuplikan dari 180 hari histori contoh Warung Bu Sari.
+                        </p>
+                      </div>
                     </div>
 
                     <div className="demo-table-wrap">
@@ -423,102 +526,6 @@ export default function DemoWorkspace({
                 </motion.div>
               </AnimatePresence>
             </div>
-
-            <aside className="v2-right" aria-label="Daftar menu dan info demo">
-              <section className="v2-card" aria-labelledby="demo-plan-title">
-                <div className="v2-card-head">
-                  <div>
-                    <h2 id="demo-plan-title" className="v2-card-title">
-                      Rencana produksi (5 menu)
-                    </h2>
-                    <p className="demo-card-sub">
-                      Pilih menu untuk lihat alasan angka di kiri.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="demo-menu-list">
-                  {data.recommendations.map((rec) => {
-                    const isSelected =
-                      rec.menuId === selectedRecommendation.menuId;
-                    return (
-                      <button
-                        key={rec.menuId}
-                        type="button"
-                        onClick={() => setSelectedMenuId(rec.menuId)}
-                        aria-pressed={isSelected}
-                        className={`demo-menu-row${isSelected ? " is-selected" : ""}`}
-                      >
-                        <span className="demo-menu-info">
-                          <span className="demo-menu-cat">{rec.category}</span>
-                          <span className="demo-menu-name">{rec.menuName}</span>
-                          <span className="demo-menu-meta">
-                            Terjual {rec.predictedSales} · Aman{" "}
-                            {rec.minProduction}-{rec.maxProduction}
-                          </span>
-                        </span>
-                        <span className="demo-menu-qty">
-                          <strong>{rec.recommendedProduction}</strong>
-                          <span>{rec.unit}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <section
-                className="v2-card demo-mascot-card"
-                aria-labelledby="demo-mascot-title"
-              >
-                <div className="v2-quick-head">
-                  <span className="v2-quick-mascot" aria-hidden="true">
-                    <Image
-                      src="/images/pas-logo.jpg"
-                      alt=""
-                      width={52}
-                      height={52}
-                    />
-                  </span>
-                  <div className="v2-quick-greeting">
-                    <p className="v2-quick-hello">Mode Coba Demo</p>
-                    <h2 id="demo-mascot-title">Siap pakai data usahamu?</h2>
-                  </div>
-                </div>
-
-                <p className="demo-disclaimer-note">
-                  <strong>{data.summary.dataLabel}.</strong> {data.disclaimer}
-                </p>
-
-                <div
-                  className="demo-weather-dist"
-                  aria-label="Distribusi cuaca 180 hari"
-                >
-                  <div className="demo-dist-pill">
-                    <span>Cerah</span>
-                    <strong>{data.weatherCounts.cerah} hr</strong>
-                  </div>
-                  <div className="demo-dist-pill">
-                    <span>Hujan ringan</span>
-                    <strong>{data.weatherCounts.ringan} hr</strong>
-                  </div>
-                  <div className="demo-dist-pill">
-                    <span>Hujan deras</span>
-                    <strong>{data.weatherCounts.deras} hr</strong>
-                  </div>
-                </div>
-
-                <div className="demo-cta-actions">
-                  <Link href="/register" className="pas-btn pas-btn--primary">
-                    Daftar dengan email OTP
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </Link>
-                  <Link href="/login" className="pas-btn pas-btn--ghost">
-                    Sudah punya akun? Masuk
-                  </Link>
-                </div>
-              </section>
-            </aside>
           </div>
         </main>
       </div>

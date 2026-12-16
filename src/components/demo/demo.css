@@ -1,95 +1,440 @@
-/* Demo workspace — native PAS visual system matching shell.css and beranda.css. */
+/* Demo workspace — aligned 1:1 with PAS working pages (pages.css, DemoBanner, shell.css). */
 
-.demo-main {
+.demo-banner {
+  border-bottom: 1px solid #f3e2bd;
+  background: #fff8e8;
+  color: #7a5406;
+}
+
+.demo-banner-inner {
   width: 100%;
   max-width: 1360px;
   margin: 0 auto;
-  padding: 20px 24px 56px;
+  padding: 9px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
-.demo-metric-money {
-  font-size: 24px !important;
+.demo-banner-badge {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fbe6bd;
+  color: #8a5a06;
+  font-family: var(--font-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-/* Weather simulator inside .v2-card */
+.demo-banner-inner p {
+  flex: 1 1 240px;
+  min-width: 0;
+}
 
-.demo-card-sub {
-  margin-top: 4px !important;
+.demo-banner-inner strong {
+  font-weight: 800;
+}
+
+.demo-banner-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.demo-banner-link:hover {
+  text-decoration: underline;
+}
+
+/* Main flow container matching pages.css (.flow.flow--wide) */
+
+.demo-flow {
+  --line-strong: #9ab5a5;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 24px 56px;
+}
+
+/* PageHead pattern (matching PageHead.tsx / pages.css) */
+
+.demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.demo-head-main {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.demo-eyebrow {
+  margin-bottom: 6px !important;
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.demo-head h1 {
+  font-family: var(--font-display), cursive;
+  font-size: clamp(26px, 3.2vw, 34px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.demo-lede {
+  max-width: 62ch;
+  margin-top: 8px !important;
   color: var(--mid);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 13.5px;
+  line-height: 1.6;
 }
 
-.demo-weather-grid {
+.demo-head-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.demo-head-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.demo-head-badge strong {
+  color: var(--ink);
+  font-family: var(--font-mono), monospace;
+  font-size: 12.5px;
+}
+
+/* Stats strip (matching .flow-stats / .flow-stat in pages.css) */
+
+.demo-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 16px;
+  margin-bottom: 16px !important;
 }
 
-.demo-weather-btn {
+.demo-stat {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(12, 41, 24, 0.03);
+}
+
+.demo-stat.is-primary {
+  border-color: #bfe6cd;
+  background: var(--primary-soft);
+}
+
+.demo-stat-label {
+  color: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.demo-stat-value {
+  font-family: var(--font-display), cursive;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-stat.is-primary .demo-stat-value {
+  color: var(--primary-strong);
+}
+
+.demo-stat-note {
+  color: var(--mid);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Flow cards with Concentric Border Radius (--card-radius: 20px -> inner: 10px) */
+
+.demo-card {
+  --card-radius: 20px;
+  --card-padding: 22px;
+  --card-border: 1px;
+  --card-inner-radius: max(
+    var(--card-radius) - var(--card-border) - var(--card-padding),
+    var(--card-radius) / 2
+  );
+  padding: var(--card-padding);
+  border: var(--card-border) solid var(--line);
+  border-radius: var(--card-radius);
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(12, 41, 24, 0.035);
+}
+
+.demo-card--soft {
+  border-color: #cdebd9;
+  background: linear-gradient(180deg, #fbfefc 0%, #f1faf4 100%);
+}
+
+.demo-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.demo-card-head h2 {
+  font-family: var(--font-display), cursive;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.demo-card-sub {
+  margin-top: 3px !important;
+  color: var(--mid);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Weather choices (matching .flow-choice in pages.css & PrediksiProduksi) */
+
+.demo-weather-card {
+  margin-bottom: 16px;
+}
+
+.demo-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.demo-choice {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 52px;
+  padding: 10px 13px;
   border: 1px solid var(--line);
   border-radius: var(--card-inner-radius, 10px);
-  background: var(--paper);
+  background: #ffffff;
   color: var(--ink);
-  font-family: var(--font-body);
+  font-family: var(--font-body), sans-serif;
   font-size: 13px;
-  font-weight: 700;
+  text-align: left;
   cursor: pointer;
   transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease;
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
-.demo-weather-btn:hover {
-  border-color: #b7dcc5;
-  background: #ffffff;
-}
-
-.demo-weather-btn.is-active {
+.demo-choice:hover {
   border-color: var(--primary-strong);
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
-  color: #ffffff;
-  box-shadow: 0 8px 18px rgba(12, 107, 57, 0.18);
+  background: #f8fcf9;
 }
 
-.demo-weather-label {
+.demo-choice.is-selected {
+  border-color: var(--primary-strong);
+  background: var(--primary-soft);
+}
+
+.demo-choice-left {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.demo-choice-left svg {
+  flex: none;
+  color: var(--primary-strong);
+}
+
+.demo-choice-left strong {
+  font-size: 13px;
+  font-weight: 800;
   white-space: nowrap;
 }
 
-.demo-weather-delta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+.demo-choice-delta {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--mid);
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
 }
 
-.demo-weather-btn.is-active .demo-weather-delta {
-  color: rgba(255, 255, 255, 0.9);
+.demo-choice.is-selected .demo-choice-delta {
+  background: #ffffff;
+  color: var(--primary-strong);
 }
 
-/* Detail panel ("Kenapa?" + scenarios + 14-day table) */
+/* Main 2-column workbench (left: 5 menu selector + mascot CTA; right: Kenapa? + 14d table) */
 
-.demo-detail-stack {
+.demo-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.demo-col {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
+/* Menu rows */
+
+.demo-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demo-menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-inner-radius, 10px);
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+  font-family: var(--font-body), sans-serif;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.demo-menu-row:hover {
+  border-color: var(--primary-strong);
+  background: #f8fcf9;
+}
+
+.demo-menu-row.is-selected {
+  border-color: var(--primary-strong);
+  background: var(--primary-soft);
+}
+
+.demo-menu-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.demo-menu-cat {
+  color: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.demo-menu-name {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.demo-menu-meta {
+  color: var(--mid);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-menu-qty {
+  flex: none;
+  text-align: right;
+}
+
+.demo-menu-qty strong {
+  display: block;
+  font-family: var(--font-display), cursive;
+  color: var(--primary-strong);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-menu-qty span {
+  display: block;
+  margin-top: 2px;
+  color: var(--mid);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Detail panel ("Kenapa?" + 3 scenarios + 14d table) */
+
 .demo-explain-text {
-  margin-top: 12px !important;
   color: var(--mid);
   font-size: 13.5px;
   line-height: 1.6;
@@ -98,8 +443,8 @@
 .demo-factor-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 16px !important;
+  gap: 9px;
+  margin-top: 14px !important;
 }
 
 .demo-factor-item {
@@ -119,7 +464,7 @@
 .demo-factor-top strong {
   color: var(--ink);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .demo-factor-impact {
@@ -130,8 +475,8 @@
   border-radius: 6px;
   background: #ffffff;
   color: var(--primary-strong);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -146,12 +491,12 @@
 .demo-scenarios {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 16px;
+  gap: 9px;
+  margin-top: 14px;
 }
 
 .demo-scenario-box {
-  padding: 12px;
+  padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: var(--card-inner-radius, 10px);
   background: var(--paper);
@@ -160,25 +505,28 @@
 
 .demo-scenario-box span {
   display: block;
-  color: var(--mid);
-  font-size: 11.5px;
+  color: var(--muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 9.5px;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .demo-scenario-box strong {
   display: block;
-  margin-top: 4px;
+  margin-top: 3px;
+  font-family: var(--font-display), cursive;
   color: var(--ink);
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 900;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
-/* History table inside .v2-card */
+/* History table */
 
 .demo-table-wrap {
-  margin-top: 14px;
   overflow-x: auto;
 }
 
@@ -193,8 +541,11 @@
   padding: 8px 10px 10px 0;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-align: left;
   white-space: nowrap;
 }
@@ -206,7 +557,7 @@
 }
 
 .demo-table td {
-  padding: 10px 10px 10px 0;
+  padding: 9px 10px 9px 0;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
@@ -216,7 +567,7 @@
 }
 
 .demo-table-date {
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -248,140 +599,61 @@
   font-weight: 600;
 }
 
-/* Right column: Selectable 5-menu production list */
+/* Mascot CTA card (matching Beranda's quick mascot card & flow-card--soft) */
 
-.demo-menu-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.demo-menu-row {
-  width: 100%;
+.demo-mascot-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
+}
+
+.demo-mascot-box {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 4px;
+  border: 1.5px solid #bfe4cd;
   border-radius: var(--card-inner-radius, 10px);
   background: #ffffff;
-  color: var(--ink);
-  text-align: left;
-  font-family: var(--font-body);
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    transform 150ms ease;
+  box-shadow: 0 6px 14px rgba(12, 41, 24, 0.07);
 }
 
-.demo-menu-row:hover {
-  border-color: #b7dcc5;
-  background: var(--paper);
+.demo-mascot-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
-.demo-menu-row.is-selected {
-  border-color: var(--primary-strong);
-  background: var(--primary-soft);
-}
-
-.demo-menu-info {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.demo-menu-cat {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.demo-menu-name {
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.demo-menu-meta {
-  color: var(--mid);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.demo-menu-qty {
-  flex: none;
-  text-align: right;
-}
-
-.demo-menu-qty strong {
-  display: block;
+.demo-mascot-eyebrow {
   color: var(--primary-strong);
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.demo-menu-qty span {
-  display: block;
-  margin-top: 2px;
-  color: var(--mid);
-  font-size: 11px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
   font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-/* Right column: Mascot info & CTA card (mirrors Beranda's quick card) */
-
-.demo-mascot-card {
-  background: linear-gradient(160deg, #effaf3 0%, #ddf4e6 100%) !important;
-  border-color: #c2e5cf !important;
+.demo-mascot-head h2 {
+  margin-top: 2px !important;
+  font-family: var(--font-display), cursive;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink);
 }
 
-.demo-disclaimer-note {
-  margin-top: 14px !important;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+.demo-mascot-note {
+  margin-top: 12px !important;
+  padding: 11px 13px;
+  border: 1px solid #d5ecde;
   border-radius: var(--card-inner-radius, 10px);
-  background: rgba(255, 255, 255, 0.82);
+  background: #ffffff;
   color: var(--mid);
   font-size: 12px;
   line-height: 1.5;
-}
-
-.demo-weather-dist {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.demo-dist-pill {
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: var(--card-inner-radius, 10px);
-  background: #ffffff;
-  text-align: center;
-}
-
-.demo-dist-pill span {
-  display: block;
-  color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
-.demo-dist-pill strong {
-  display: block;
-  margin-top: 2px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 
 .demo-cta-actions {
@@ -391,6 +663,32 @@
   margin-top: 14px;
 }
 
+.demo-btn-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--font-body), sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.demo-btn-dark:hover {
+  transform: translateY(-1px);
+  opacity: 0.93;
+}
+
 .demo-cta-actions .pas-btn {
   width: 100%;
   justify-content: center;
@@ -398,14 +696,26 @@
 
 /* Responsive */
 
-@media (max-width: 1120px) {
-  .demo-weather-grid {
+@media (max-width: 1024px) {
+  .demo-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .demo-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .demo-workbench {
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 720px) {
-  .demo-main {
-    padding: 16px 14px 48px;
+  .demo-flow {
+    padding: 18px 14px 48px;
+  }
+
+  .demo-banner-inner {
+    padding: 9px 14px;
   }
 }
