@@ -32,16 +32,14 @@ export default function UsahaPage() {
           icon: "store",
           title: "Stok",
           description:
-            "Catat stok awal, sisa tutup warung, dan bahan terbuang dalam satu tempat.",
-          tag: "Segera hadir",
+            "Catat stok awal, sisa fisik, dan bahan terbuang. Status layak jual dihitung otomatis.",
         },
         {
           href: "/nota",
           icon: "receipt",
           title: "Nota",
           description:
-            "Unggah foto nota, review hasil baca, lalu simpan sebagai catatan order.",
-          tag: "Segera hadir",
+            "Tulis isi nota secara manual, lampirkan foto sebagai pratinjau, lalu tandai sudah dicatat.",
         },
       ]}
       note="Profil dan menu bisa diubah dari halaman ini. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."

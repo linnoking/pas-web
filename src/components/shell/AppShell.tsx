@@ -127,7 +127,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/beranda"
               className="pas-brand"
-              aria-label="PAS — Beranda"
+              aria-label="PAS, Beranda"
             >
               <span className="pas-brand-mark" aria-hidden="true">
                 <Image

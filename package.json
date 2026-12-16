@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/menu.test.mts src/lib/daily-log.test.mts",
+    "test": "node --test src/lib/menu.test.mts src/lib/daily-log.test.mts src/lib/stock.test.mts src/lib/order.test.mts src/lib/forecast.test.mts src/lib/report.test.mts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

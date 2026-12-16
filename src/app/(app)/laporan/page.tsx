@@ -1,27 +1,12 @@
 import type { Metadata } from "next";
-import ComingSoon from "@/components/shell/ComingSoon";
+import LaporanUsaha from "@/components/laporan/LaporanUsaha";
 
 export const metadata: Metadata = {
-  title: "Laporan — PAS",
-  description: "Evaluasi omzet, order, dan sisa produksi.",
+  title: "Laporan usaha · PAS",
+  description:
+    "Lihat omzet, porsi terjual, sisa produksi, menu terlaris, dan atur target periode.",
 };
 
 export default function LaporanPage() {
-  return (
-    <ComingSoon
-      icon="chart"
-      visual="laporan"
-      eyebrow="Hasil · Laporan"
-      title="Lihat pola, bukan cuma angka."
-      description="Rangkuman omzet, menu terlaris, dan sisa produksi untuk harian dan mingguan. Cepat dibaca, mudah dibandingkan."
-      highlights={[
-        "Ringkasan harian dan mingguan",
-        "Menu terlaris dan sisa produksi",
-        "Perbandingan dengan periode sebelumnya",
-      ]}
-      note="Laporan masih rancangan. Data di Beranda masih contoh dan belum bisa diekspor."
-      secondaryHref="/hasil"
-      secondaryLabel="Lihat Hasil"
-    />
-  );
+  return <LaporanUsaha />;
 }
