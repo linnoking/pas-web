@@ -30,6 +30,8 @@ describe("Security headers configuration", () => {
     expect(csp).toContain("https://xzskrvpmkbrjeslgpqnt.supabase.co");
     expect(csp).toContain("wss://xzskrvpmkbrjeslgpqnt.supabase.co");
     expect(csp).toContain("upgrade-insecure-requests");
+    expect(csp).toContain("'wasm-unsafe-eval'");
+    expect(csp).toContain("connect-src 'self' blob: data:");
     expect(csp).not.toContain("'unsafe-eval'");
     // Must never leak server-only Render ML URL into client CSP
     expect(csp).not.toContain("pas-ml-api.onrender.com");

@@ -34,8 +34,8 @@ export function buildContentSecurityPolicy(
   const supabaseOrigins = resolveSupabaseOrigins(supabaseUrl);
 
   const scriptSrc = isDev
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-    : "script-src 'self' 'unsafe-inline'";
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'";
 
   const directives = [
     "default-src 'self'",
@@ -47,7 +47,7 @@ export function buildContentSecurityPolicy(
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    `connect-src 'self' ${supabaseOrigins.join(" ")}`,
+    `connect-src 'self' blob: data: ${supabaseOrigins.join(" ")} https://api.open-meteo.com`,
     "worker-src 'self' blob:",
   ];
 

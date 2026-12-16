@@ -115,7 +115,6 @@ export default function DotPortionChart({
           <h2 id="v2-chart-title" className="v2-card-title">
             Dibuat vs Terjual
           </h2>
-          <span className="v2-demo-tag">contoh</span>
         </div>
 
         <div className="v2-chart-controls">

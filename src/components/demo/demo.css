@@ -1,0 +1,411 @@
+/* Demo workspace — native PAS visual system matching shell.css and beranda.css. */
+
+.demo-main {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px 24px 56px;
+}
+
+.demo-metric-money {
+  font-size: 24px !important;
+}
+
+/* Weather simulator inside .v2-card */
+
+.demo-card-sub {
+  margin-top: 4px !important;
+  color: var(--mid);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.demo-weather-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.demo-weather-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-inner-radius, 10px);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.demo-weather-btn:hover {
+  border-color: #b7dcc5;
+  background: #ffffff;
+}
+
+.demo-weather-btn.is-active {
+  border-color: var(--primary-strong);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-strong) 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(12, 107, 57, 0.18);
+}
+
+.demo-weather-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.demo-weather-delta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.demo-weather-btn.is-active .demo-weather-delta {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Detail panel ("Kenapa?" + scenarios + 14-day table) */
+
+.demo-detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.demo-explain-text {
+  margin-top: 12px !important;
+  color: var(--mid);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.demo-factor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px !important;
+}
+
+.demo-factor-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-inner-radius, 10px);
+  background: var(--paper);
+}
+
+.demo-factor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.demo-factor-top strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.demo-factor-impact {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--primary-strong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-factor-evidence {
+  margin-top: 4px !important;
+  color: var(--mid);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.demo-scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.demo-scenario-box {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-inner-radius, 10px);
+  background: var(--paper);
+  text-align: center;
+}
+
+.demo-scenario-box span {
+  display: block;
+  color: var(--mid);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.demo-scenario-box strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* History table inside .v2-card */
+
+.demo-table-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.demo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-table th {
+  padding: 8px 10px 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.demo-table th.is-right,
+.demo-table td.is-right {
+  text-align: right;
+  padding-right: 14px;
+}
+
+.demo-table td {
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.demo-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.demo-table-date {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-table-weather {
+  color: var(--mid);
+  text-transform: capitalize;
+}
+
+.demo-status-stockout {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.demo-status-ok {
+  color: var(--positive);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.demo-status-reason {
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Right column: Selectable 5-menu production list */
+
+.demo-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.demo-menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-inner-radius, 10px);
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.demo-menu-row:hover {
+  border-color: #b7dcc5;
+  background: var(--paper);
+}
+
+.demo-menu-row.is-selected {
+  border-color: var(--primary-strong);
+  background: var(--primary-soft);
+}
+
+.demo-menu-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.demo-menu-cat {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.demo-menu-name {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.demo-menu-meta {
+  color: var(--mid);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-menu-qty {
+  flex: none;
+  text-align: right;
+}
+
+.demo-menu-qty strong {
+  display: block;
+  color: var(--primary-strong);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-menu-qty span {
+  display: block;
+  margin-top: 2px;
+  color: var(--mid);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Right column: Mascot info & CTA card (mirrors Beranda's quick card) */
+
+.demo-mascot-card {
+  background: linear-gradient(160deg, #effaf3 0%, #ddf4e6 100%) !important;
+  border-color: #c2e5cf !important;
+}
+
+.demo-disclaimer-note {
+  margin-top: 14px !important;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--card-inner-radius, 10px);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--mid);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.demo-weather-dist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.demo-dist-pill {
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--card-inner-radius, 10px);
+  background: #ffffff;
+  text-align: center;
+}
+
+.demo-dist-pill span {
+  display: block;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.demo-dist-pill strong {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.demo-cta-actions .pas-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Responsive */
+
+@media (max-width: 1120px) {
+  .demo-weather-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .demo-main {
+    padding: 16px 14px 48px;
+  }
+}
