@@ -52,8 +52,21 @@ function parseAchievements(
   fallback: HasilAchievement[],
 ): HasilAchievement[] {
   try {
-    const parsed = JSON.parse(raw) as HasilAchievement[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return fallback;
+    }
+    const valid = parsed.filter(
+      (item): item is HasilAchievement =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as HasilAchievement).id === "string" &&
+        typeof (item as HasilAchievement).title === "string" &&
+        typeof (item as HasilAchievement).desc === "string",
+    );
+    return valid.length > 0
+      ? valid.map((item) => ({ ...item, unlocked: item.unlocked === true }))
+      : fallback;
   } catch {
     return fallback;
   }
@@ -62,6 +75,7 @@ function parseAchievements(
 export default function HasilUsaha() {
   const [period, setPeriod] = useState<HasilPeriod>(7);
   const [emptyMode, setEmptyMode] = useState(false);
+  const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
 
   const snapshot = buildDemoHasilSnapshot(period);
 
@@ -79,7 +93,9 @@ export default function HasilUsaha() {
 
   const costOverrides = parseCostOverrides(costJson);
   const menuCosts: HasilMenuCost[] = snapshot.menuCosts.map((item) =>
-    typeof costOverrides[item.id] === "number" && costOverrides[item.id] >= 0
+    typeof costOverrides[item.id] === "number" &&
+    Number.isFinite(costOverrides[item.id]) &&
+    costOverrides[item.id] >= 0
       ? { ...item, unitCost: costOverrides[item.id] }
       : item,
   );
@@ -89,7 +105,17 @@ export default function HasilUsaha() {
   );
 
   const handleCostChange = (menuId: string, rawValue: string) => {
-    const parsed = Math.max(0, Number.parseInt(rawValue || "0", 10) || 0);
+    const digits = rawValue.replace(/[^0-9]/g, "");
+    setCostDrafts((prev) => ({ ...prev, [menuId]: digits }));
+    // Nilai belum jelas (kolom dikosongkan) tidak dianggap nol. Estimasi
+    // tetap memakai biaya terakhir yang valid sampai pengguna mengisi angka.
+    if (digits === "") {
+      return;
+    }
+    const parsed = Number.parseInt(digits, 10);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return;
+    }
     try {
       const nextMap: Record<string, number> = {};
       for (const item of menuCosts) {
@@ -100,6 +126,17 @@ export default function HasilUsaha() {
     } catch {
       // Ignore storage errors in demo mode.
     }
+  };
+
+  const handleCostBlur = (menuId: string) => {
+    setCostDrafts((prev) => {
+      if (!(menuId in prev)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[menuId];
+      return next;
+    });
   };
 
   if (emptyMode) {
@@ -153,6 +190,27 @@ export default function HasilUsaha() {
     1,
     ...snapshot.dailySales.map((d) => Math.max(d.sold ?? 0, d.made ?? 0)),
   );
+  const maxWasted = Math.max(
+    1,
+    comparison.previousWasted,
+    comparison.currentWasted,
+  );
+  const comparePercentText =
+    comparison.deltaPercent !== null
+      ? ` (${Math.abs(comparison.deltaPercent)}%)`
+      : "";
+  const compareBadgeText =
+    comparison.deltaPortions > 0
+      ? `Terbuang turun ${comparison.deltaPortions} porsi${comparePercentText}`
+      : comparison.deltaPortions < 0
+        ? `Terbuang naik ${Math.abs(comparison.deltaPortions)} porsi${comparePercentText}`
+        : `Terbuang tetap ${comparison.currentWasted} porsi`;
+  const compareBadgeIcon =
+    comparison.deltaPortions > 0
+      ? "arrow-down-right"
+      : comparison.deltaPortions < 0
+        ? "arrow-up-right"
+        : "minus";
 
   return (
     <div className="pas-hasil-wrap">
@@ -228,14 +286,16 @@ export default function HasilUsaha() {
             <span className="pas-hasil-demo-tag">contoh</span>
           </div>
 
-          {comparison.canCompare && comparison.deltaPortions > 0 ? (
+          {comparison.canCompare ? (
             <div className="pas-hasil-compare">
-              <div className="pas-hasil-compare-badge">
-                <Icon name="arrow-down-right" size={16} />
-                <span>
-                  Terbuang turun {comparison.deltaPortions} porsi (
-                  {comparison.deltaPercent}%)
-                </span>
+              <div
+                className={cn(
+                  "pas-hasil-compare-badge",
+                  comparison.deltaPortions < 0 && "is-up",
+                )}
+              >
+                <Icon name={compareBadgeIcon} size={16} />
+                <span>{compareBadgeText}</span>
               </div>
               <div className="pas-compare-bars">
                 <div className="pas-compare-row">
@@ -243,7 +303,11 @@ export default function HasilUsaha() {
                   <div className="pas-compare-track">
                     <div
                       className="pas-compare-fill is-prev"
-                      style={{ width: "100%" }}
+                      style={{
+                        width: `${Math.round(
+                          (comparison.previousWasted / maxWasted) * 100,
+                        )}%`,
+                      }}
                     />
                   </div>
                   <strong>{comparison.previousWasted} porsi</strong>
@@ -255,9 +319,7 @@ export default function HasilUsaha() {
                       className="pas-compare-fill is-curr"
                       style={{
                         width: `${Math.round(
-                          (comparison.currentWasted /
-                            Math.max(1, comparison.previousWasted)) *
-                            100,
+                          (comparison.currentWasted / maxWasted) * 100,
                         )}%`,
                       }}
                     />
@@ -281,15 +343,21 @@ export default function HasilUsaha() {
       <section className="pas-hasil-card" aria-labelledby="hasil-reducible-title">
         <div className="pas-hasil-card-head">
           <div>
-            <h2 id="hasil-reducible-title">Yang masih bisa dikurangi</h2>
+            <div className="pas-hasil-title-row">
+              <h2 id="hasil-reducible-title">Yang masih bisa dikurangi</h2>
+              <span className="pas-hasil-demo-tag">contoh</span>
+            </div>
             <p className="pas-hasil-desc">
               Estimasi biaya terbuang dihitung dari biaya menu saat ini. Ubah
               biaya per satuan di bawah untuk memperbarui estimasi, sementara
-              jumlah makanan tercatat tetap sama.
+              jumlah makanan tercatat tetap sama. Nilai ini adalah estimasi
+              biaya makanan yang terbuang, bukan penghematan aktual.
             </p>
           </div>
           <div className="pas-hasil-wasted-total">
-            <span>{snapshot.utilization.wasted} porsi terbuang</span>
+            <span>
+              Estimasi biaya untuk {snapshot.utilization.wasted} porsi terbuang
+            </span>
             <strong>{formatRupiahId(wastedCost)}</strong>
           </div>
         </div>
@@ -304,11 +372,13 @@ export default function HasilUsaha() {
               <label className="pas-cost-input-wrap">
                 <span>Biaya/satuan (Rp)</span>
                 <input
-                  type="number"
-                  min={0}
-                  step={500}
-                  value={item.unitCost}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  aria-label={`Biaya per satuan ${item.name} dalam rupiah`}
+                  value={costDrafts[item.id] ?? item.unitCost}
                   onChange={(e) => handleCostChange(item.id, e.target.value)}
+                  onBlur={() => handleCostBlur(item.id)}
                 />
               </label>
               <div className="pas-cost-subtotal">
@@ -322,9 +392,12 @@ export default function HasilUsaha() {
       <section className="pas-hasil-card" aria-labelledby="hasil-sales-title">
         <div className="pas-hasil-card-head">
           <div>
-            <h2 id="hasil-sales-title">
-              Penjualan harian &amp; kelengkapan catatan
-            </h2>
+            <div className="pas-hasil-title-row">
+              <h2 id="hasil-sales-title">
+                Penjualan harian &amp; kelengkapan catatan
+              </h2>
+              <span className="pas-hasil-demo-tag">contoh</span>
+            </div>
             <p className="pas-hasil-desc">
               {salesSummary.recordedDays} dari {salesSummary.totalDays} hari
               tercatat ({salesSummary.earlySellOutCount} kali habis lebih awal).
@@ -352,7 +425,18 @@ export default function HasilUsaha() {
               ? 0
               : Math.max(12, Math.round(((day.sold ?? 0) / maxBar) * 100));
             return (
-              <div key={day.id} className="pas-sales-col" role="listitem">
+              <div
+                key={day.id}
+                className="pas-sales-col"
+                role="listitem"
+                aria-label={
+                  unrecorded
+                    ? `${day.label}: belum dicatat`
+                    : `${day.label}: ${day.sold} terjual${
+                        day.soldOutEarly ? ", habis lebih awal" : ""
+                      }`
+                }
+              >
                 <div className="pas-sales-bar-area">
                   {unrecorded ? (
                     <span
@@ -375,33 +459,74 @@ export default function HasilUsaha() {
                   )}
                 </div>
                 <span className="pas-sales-val">
-                  {unrecorded ? "Kosong" : `${day.sold}`}
+                  {unrecorded
+                    ? "Belum"
+                    : `${day.sold}${day.soldOutEarly ? " *" : ""}`}
                 </span>
                 <span className="pas-sales-lbl">{day.label}</span>
               </div>
             );
           })}
         </div>
+        <div className="pas-sales-legend" aria-label="Keterangan grafik penjualan">
+          <span className="pas-sales-legend-item">
+            <span className="pas-sales-swatch" aria-hidden="true" />
+            Terjual dalam satu hari
+          </span>
+          <span className="pas-sales-legend-item">
+            <span
+              className="pas-sales-swatch is-early"
+              aria-hidden="true"
+            />
+            Bertanda * : habis lebih awal
+          </span>
+          <span className="pas-sales-legend-item">
+            <span className="pas-sales-swatch is-missing" aria-hidden="true">
+              -
+            </span>
+            Belum dicatat, tidak dihitung sebagai nol
+          </span>
+        </div>
       </section>
 
       <section className="pas-hasil-grid" aria-label="Streak dan tautan lanjutan">
         <article className="pas-hasil-card">
           <div className="pas-hasil-card-head">
-            <h2>Streak &amp; pencapaian</h2>
+            <div className="pas-hasil-title-row">
+              <h2>Streak &amp; pencapaian</h2>
+              <span className="pas-hasil-demo-tag">contoh</span>
+            </div>
             <span className="pas-streak-pill">
               <Icon name="streak" size={16} />
               {snapshot.streakDays} hari konsisten
             </span>
           </div>
+          <p className="pas-hasil-desc">
+            Data contoh. Streak dan pencapaian di halaman ini belum tersimpan
+            ke tabel achievements, jadi angka ini tidak dianggap tersimpan
+            permanen.
+          </p>
           <ul className="pas-achievement-list">
             {achievements.map((item) => (
-              <li key={item.id} className="pas-achievement-item">
+              <li
+                key={item.id}
+                className={cn(
+                  "pas-achievement-item",
+                  !item.unlocked && "is-locked",
+                )}
+              >
                 <span className="pas-achievement-icon" aria-hidden="true">
-                  <Icon name="trophy" size={16} />
+                  <Icon
+                    name={item.unlocked ? "trophy" : "clock"}
+                    size={16}
+                  />
                 </span>
                 <div>
                   <strong>{item.title}</strong>
                   <p>{item.desc}</p>
+                  <span className="pas-achievement-status">
+                    {item.unlocked ? "Tercapai" : "Belum tercapai"}
+                  </span>
                 </div>
               </li>
             ))}

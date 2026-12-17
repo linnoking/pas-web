@@ -33,6 +33,31 @@ describe("LOM-22 Hasil calculation helpers", () => {
     expect(incomplete.deltaPercent).toBeNull();
   });
 
+  it("perbandingan tetap tersedia dengan delta negatif saat terbuang naik", () => {
+    const base = buildDemoHasilSnapshot(7);
+    const comparison = computePeriodComparison({
+      ...base,
+      utilization: { ...base.utilization, wasted: 30 },
+    });
+
+    expect(comparison.canCompare).toBe(true);
+    expect(comparison.deltaPortions).toBe(-8);
+    expect(comparison.deltaPercent).toBe(-36);
+  });
+
+  it("persentase perbandingan null saat periode sebelumnya nol terbuang", () => {
+    const base = buildDemoHasilSnapshot(7);
+    const comparison = computePeriodComparison({
+      ...base,
+      previousWasted: 0,
+      utilization: { ...base.utilization, wasted: 5 },
+    });
+
+    expect(comparison.canCompare).toBe(true);
+    expect(comparison.deltaPortions).toBe(-5);
+    expect(comparison.deltaPercent).toBeNull();
+  });
+
   it("hari kosong tidak dianggap penjualan nol saat menghitung rata-rata harian", () => {
     const snapshot14 = buildDemoHasilSnapshot(14);
     const summary = summarizeDailySales(snapshot14.dailySales);
