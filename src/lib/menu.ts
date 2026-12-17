@@ -52,7 +52,6 @@ export function menuToApiPayload(menu: Omit<Menu, "id">): MenuApiPayload {
     is_active: menu.active,
   };
 }
-
 export type MenuFormValues = {
   name: string;
   price: string;

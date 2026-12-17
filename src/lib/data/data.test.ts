@@ -9,6 +9,8 @@ import {
   validateSaveDailyLogsInput,
 } from "@/lib/data/validation";
 import { mapLiveDashboardToBerandaData } from "@/lib/data/dashboard-mapper";
+import { buildBerandaData } from "@/components/beranda/beranda-data";
+import type { Tables } from "@/types/database";
 
 const MENU_ID_1 = "11111111-1111-4111-8111-111111111111";
 const MENU_ID_2 = "22222222-2222-4222-8222-222222222222";
@@ -392,6 +394,9 @@ describe("Live Supabase dashboard mapper", () => {
     });
 
     expect(data.businessName).toBe("D.ONYAM Kitchen");
+    expect(data.businessId).toBe(BIZ_ID);
+    expect(data.targetDate).toBe("2026-12-13");
+    expect(data.hasCurrentRecommendation).toBe(true);
     expect(data.ownerName).toBe("Fahmi");
     expect(data.metrics.planToday.value).toBe(122); // 72 forecast + 50 demand_prior
     expect(data.metrics.leftover7d.value).toBe(14);
@@ -402,6 +407,17 @@ describe("Live Supabase dashboard mapper", () => {
     expect(data.chart.insights["Semua menu"]).toContain("Ayam Geprek");
     expect(data.planStockRows).toHaveLength(2);
     expect(data.tasks).toHaveLength(4);
+    expect(data.streakDays).toBe(1);
+    expect(data.recordedDaysCount).toBe(1);
+    expect(data.isExampleData).toBe(false);
+    expect(data.recommendationNotice).toBeNull();
+    expect(data.heroPlan.menuName).toBe("Ayam Geprek");
+    expect(data.heroPlan.portions).toBe(72);
+    expect(data.heroPlan.context).toBe("12 porsi lebih banyak dari kemarin");
+    expect(data.heroPlan.otherMenus).toHaveLength(1);
+    expect(data.heroPlan.otherMenus[0]?.name).toBe("Es Teh");
+    expect(data.heroPlan.otherMenus[0]?.portions).toBe(50);
+    expect(data.weather.summary).toBe("Cuaca belum diperhitungkan");
   });
 
   it("handles brand-new empty business safely without NaN or undefined series", () => {
@@ -436,5 +452,146 @@ describe("Live Supabase dashboard mapper", () => {
     expect(data.chart.series7d["Semua menu"]).toHaveLength(7);
     expect(data.chart.series7d["Es Teh"]).toHaveLength(7);
     expect(data.planStockRows).toHaveLength(0);
+    expect(data.streakDays).toBe(0);
+    expect(data.recordedDaysCount).toBe(0);
+    expect(data.heroPlan.portions).toBe(0);
+    expect(data.recommendationNotice).toContain(
+      "Belum ada rekomendasi tersimpan hari ini",
+    );
+  });
+
+  it("counts only consecutive recorded days and picks the largest plan as hero", () => {
+    const baseMenu: Tables<"menus"> = {
+      id: MENU_ID_1,
+      business_id: BIZ_ID,
+      name: "Ayam Geprek",
+      category: "Makanan",
+      selling_price: 20000,
+      price: 20000,
+      estimated_cost: 9000,
+      shelf_life: 24,
+      carry_days: 2,
+      batch_min: 10,
+      capacity: 150,
+      capacity_max: 150,
+      demand_prior: 40,
+      opening_stock: 0,
+      inventory: null,
+      is_active: true,
+      photo_url: null,
+      stock_updated_at: null,
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+    };
+    const makeLog = (
+      overrides: Partial<Tables<"daily_logs">>,
+    ): Tables<"daily_logs"> => ({
+      id: "log-x",
+      business_id: BIZ_ID,
+      menu_id: MENU_ID_1,
+      log_date: "2026-12-12",
+      opening_stock_qty: 0,
+      produced_qty: 50,
+      sold_qty: 45,
+      leftover_qty: 5,
+      portion_made: 50,
+      portion_sold: 45,
+      portion_wasted: 5,
+      kept_qty: 5,
+      removed_qty: 0,
+      removal_reason: "other",
+      waste_reason: null,
+      stockout: false,
+      recommended_qty: null,
+      plan_snapshot: null,
+      inventory_before: null,
+      inventory_after: null,
+      production_sell_through: "2026-12-13",
+      created_at: "2026-12-12T12:00:00Z",
+      updated_at: "2026-12-12T12:00:00Z",
+      ...overrides,
+    });
+
+    const data = mapLiveDashboardToBerandaData({
+      todayDate: "2026-12-13",
+      ownerName: "Fahmi",
+      business: {
+        id: BIZ_ID,
+        name: "D.ONYAM Kitchen",
+        owner_id: "user-1",
+        category: "Makanan",
+        address: "Surabaya",
+        latitude: -7.2575,
+        longitude: 112.7521,
+        open_time: "08:00",
+        close_time: "21:00",
+        timezone: "Asia/Jakarta",
+        usage_purpose: null,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      },
+      menus: [
+        baseMenu,
+        {
+          ...baseMenu,
+          id: MENU_ID_2,
+          name: "Es Teh",
+          category: "Minuman",
+          demand_prior: 90,
+        },
+      ],
+      dailyLogs: [
+        makeLog({ id: "log-1", log_date: "2026-12-10" }),
+        makeLog({
+          id: "log-2",
+          log_date: "2026-12-12",
+          produced_qty: 80,
+          portion_made: 80,
+        }),
+        makeLog({
+          id: "log-3",
+          menu_id: MENU_ID_2,
+          log_date: "2026-12-12",
+          produced_qty: 80,
+          portion_made: 80,
+        }),
+      ],
+      forecasts: [
+        {
+          id: "fc-1",
+          business_id: BIZ_ID,
+          menu_id: MENU_ID_1,
+          forecast_date: "2026-12-13",
+          predicted_sales: 30,
+          recommended_production: 30,
+          min_production: 10,
+          max_production: 150,
+          uncertainty_lower: 20,
+          uncertainty_upper: 40,
+          waste_risk_percentage: 8,
+          estimated_money_saved: 0,
+          model_metadata: null,
+          created_at: "2026-12-13T00:00:00Z",
+        },
+      ],
+      summary7d: null,
+      wasteFingerprint: null,
+    });
+
+    expect(data.recordedDaysCount).toBe(2);
+    expect(data.streakDays).toBe(1);
+    expect(data.heroPlan.menuName).toBe("Es Teh");
+    expect(data.heroPlan.portions).toBe(90);
+    expect(data.heroPlan.context).toBe("10 porsi lebih banyak dari kemarin");
+    expect(data.heroPlan.otherMenus).toHaveLength(1);
+    expect(data.heroPlan.otherMenus[0]?.name).toBe("Ayam Geprek");
+  });
+
+  it("labels fallback demo data as example data", () => {
+    const data = buildBerandaData();
+    expect(data.isExampleData).toBe(true);
+    expect(data.recommendationNotice).toContain("Data contoh");
+    expect(data.recordedDaysCount).toBe(28);
+    expect(data.streakDays).toBe(3);
   });
 });

@@ -1,4 +1,4 @@
-/* Beranda v2 — layout & visual system matching the reference + PAS green & white tokens. */
+/* Beranda v2 - layout & visual system matching the reference + PAS green & white tokens. */
 
 .v2-layout {
   display: grid;
@@ -128,7 +128,7 @@
 .v2-chip-link {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: 44px;
   padding: 0 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -193,7 +193,7 @@
 }
 
 .v2-select {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -210,8 +210,8 @@
 }
 
 .v2-icon-square {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: inline-grid;
   place-items: center;
   border: 1px solid var(--line);
@@ -558,7 +558,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -590,7 +590,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -821,8 +821,8 @@
 }
 
 .v2-dots-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: inline-grid;
   place-items: center;
   border: 0;
@@ -857,7 +857,7 @@
 .v2-row-menu a {
   display: flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 9px;
@@ -886,7 +886,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
   color: var(--primary-strong);
   font-size: 12.5px;
   font-weight: 700;
@@ -1275,7 +1275,7 @@
   .v2-mobile-actions button,
   .v2-mobile-actions a {
     flex: 1 1 auto;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 10px;
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -1297,5 +1297,262 @@
   .v2-dot-stack,
   .v2-col-tooltip {
     animation: none !important;
+  }
+
+  .v2-task-row,
+  .v2-quick-tile,
+  .v2-tab-pill,
+  .v2-icon-square,
+  .v2-cook-btn,
+  .v2-table tbody tr {
+    transition: none !important;
+  }
+}
+
+
+/* LOM-19: Header strip + Hero Rencana Hari Ini */
+
+.v2-top-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.v2-top-greet h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.v2-top-greet p {
+  margin: 2px 0 0;
+  color: var(--mid);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.v2-top-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.v2-weather-chip,
+.v2-streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.v2-streak-chip {
+  border-color: #cdecd9;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-weight: 700;
+}
+
+.v2-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.v2-hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.v2-hero-eyebrow {
+  margin: 0;
+  color: var(--mid);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.v2-hero-main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.v2-hero-qty {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.v2-hero-unit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.v2-hero-unit {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.v2-hero-context {
+  color: var(--primary-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.v2-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.v2-learning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #f4d8a8;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.v2-learning-banner p {
+  margin: 0;
+}
+
+.v2-data-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.v2-data-notice p {
+  margin: 0;
+}
+
+.v2-hero-checklist {
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.v2-hero-checklist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.v2-hero-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.v2-hero-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.v2-hero-menu-item.is-started {
+  border-color: #b7e6c9;
+  background: var(--primary-soft);
+}
+
+.v2-hero-menu-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.v2-hero-menu-info strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v2-hero-menu-info span {
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.v2-hero-menu-note {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.v2-cook-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.v2-cook-btn.is-started {
+  border-color: var(--primary-strong);
+  background: var(--primary-strong);
+  color: #ffffff;
+}
+
+@media (max-width: 699px) {
+  .v2-hero-menu-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -2,12 +2,24 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import gsap from "gsap";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "@/components/icons";
 import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import { cn } from "@/lib/cn";
+import {
+  applyForecastRecommendations,
+  applyStoredRecommendation,
+} from "@/lib/data/beranda-recommendations";
+import { forecastResponseSchema } from "@/lib/ml/schemas";
 import type {
   BerandaData,
   PlanStockRow,
@@ -15,6 +27,14 @@ import type {
   PlanStockTab,
 } from "./beranda-data";
 import DotPortionChart from "./DotPortionChart";
+
+type RecommendationStatus =
+  | "idle"
+  | "loading"
+  | "ready"
+  | "fallback"
+  | "error"
+  | "stored";
 
 function useCountUp(target: number, duration = 650) {
   const [value, setValue] = useState(target);
@@ -41,6 +61,89 @@ function useCountUp(target: number, duration = 650) {
   }, [target, duration]);
 
   return value;
+}
+
+const BERANDA_STARTED_EVENT = "pas:beranda-started-changed";
+
+function parseStartedMenus(raw: string | null): Record<string, boolean> {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function isHeroPlan(value: unknown): value is BerandaData["heroPlan"] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  if (
+    typeof candidate.menuName !== "string" ||
+    typeof candidate.portions !== "number" ||
+    !Number.isFinite(candidate.portions) ||
+    candidate.portions <= 0 ||
+    typeof candidate.unit !== "string" ||
+    typeof candidate.context !== "string" ||
+    !Array.isArray(candidate.otherMenus)
+  ) {
+    return false;
+  }
+  return candidate.otherMenus.every((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    const menu = item as Record<string, unknown>;
+    return (
+      typeof menu.id === "string" &&
+      typeof menu.name === "string" &&
+      typeof menu.portions === "number" &&
+      Number.isFinite(menu.portions) &&
+      typeof menu.unit === "string" &&
+      typeof menu.note === "string"
+    );
+  });
+}
+
+function parseStoredPlan(raw: string | null): {
+  savedAt: string;
+  heroPlan: BerandaData["heroPlan"];
+  totalRecommended?: number;
+} | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    const candidate = parsed as {
+      savedAt?: unknown;
+      heroPlan?: unknown;
+      totalRecommended?: unknown;
+    };
+    if (
+      typeof candidate.savedAt === "string" &&
+      isHeroPlan(candidate.heroPlan) &&
+      (candidate.totalRecommended === undefined ||
+        (typeof candidate.totalRecommended === "number" &&
+          Number.isFinite(candidate.totalRecommended) &&
+          candidate.totalRecommended >= 0))
+    ) {
+      return {
+        savedAt: candidate.savedAt,
+        heroPlan: candidate.heroPlan,
+        totalRecommended: candidate.totalRecommended,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function MoreDotsIcon() {
@@ -124,7 +227,30 @@ function statusMeta(status: PlanStockStatus): {
 }
 
 export default function BerandaDashboard({ data }: { data: BerandaData }) {
-  const { metrics, chart, planStockTabs, planStockRows, tasks } = data;
+  const [dashboardData, setDashboardData] = useState(data);
+  const [recommendationStatus, setRecommendationStatus] =
+    useState<RecommendationStatus>(
+      data.isExampleData || !data.businessId ? "idle" : "loading",
+    );
+  const [recommendationError, setRecommendationError] = useState<string | null>(
+    null,
+  );
+  const [recommendationRetry, setRecommendationRetry] = useState(0);
+  const {
+    metrics,
+    chart,
+    planStockTabs,
+    planStockRows,
+    tasks,
+    heroPlan,
+    weather,
+    streakDays,
+    recordedDaysCount,
+    greeting,
+    dateLabel,
+    isExampleData = false,
+    recommendationNotice = null,
+  } = dashboardData;
 
   const planVal = useCountUp(metrics.planToday.value);
   const leftoverVal = useCountUp(metrics.leftover7d.value);
@@ -137,6 +263,207 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
+  const isLearningMode = recordedDaysCount < 7;
+  const startedKey = `pas:beranda-started:${dateLabel}`;
+  const planStorageKey = data.businessId
+    ? `pas:beranda-last-plan:${data.businessId}`
+    : "pas:beranda-last-plan";
+  const activeRecommendationStatus =
+    data.isExampleData || !data.businessId || !data.targetDate
+      ? "idle"
+      : recommendationStatus;
+  const subscribeStorage = useCallback((onStoreChange: () => void) => {
+    const handler = () => onStoreChange();
+    window.addEventListener("storage", handler);
+    window.addEventListener(BERANDA_STARTED_EVENT, handler);
+    return () => {
+      window.removeEventListener("storage", handler);
+      window.removeEventListener(BERANDA_STARTED_EVENT, handler);
+    };
+  }, []);
+  const getStartedSnapshot = useCallback(() => {
+    try {
+      return window.localStorage.getItem(startedKey) ?? "";
+    } catch {
+      return "";
+    }
+  }, [startedKey]);
+  const getStoredSnapshot = useCallback(() => {
+    try {
+      return window.localStorage.getItem(planStorageKey) ?? "";
+    } catch {
+      return "";
+    }
+  }, [planStorageKey]);
+  const startedRaw = useSyncExternalStore(
+    subscribeStorage,
+    getStartedSnapshot,
+    () => "",
+  );
+  const storedRaw = useSyncExternalStore(
+    subscribeStorage,
+    getStoredSnapshot,
+    () => "",
+  );
+  const startedMenus = useMemo(
+    () => parseStartedMenus(startedRaw || null),
+    [startedRaw],
+  );
+  const storedPlan = useMemo(
+    () => parseStoredPlan(storedRaw || null),
+    [storedRaw],
+  );
+
+  useEffect(() => {
+    if (data.isExampleData || !data.businessId || !data.targetDate) {
+      return;
+    }
+
+    let active = true;
+    const controller = new AbortController();
+    const loadRecommendation = async () => {
+      setRecommendationStatus("loading");
+      setRecommendationError(null);
+      try {
+        let response: Response;
+        try {
+          response = await fetch("/api/forecast/recommend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              businessId: data.businessId,
+              targetDate: data.targetDate,
+            }),
+            signal: controller.signal,
+          });
+        } catch {
+          throw new Error("Koneksi ke saran produksi terganggu. Coba lagi.");
+        }
+        let rawBody: unknown;
+        try {
+          rawBody = await response.json();
+        } catch {
+          throw new Error("Saran produksi belum bisa dibaca. Coba lagi.");
+        }
+        if (
+          !rawBody ||
+          typeof rawBody !== "object" ||
+          Array.isArray(rawBody)
+        ) {
+          throw new Error("Saran produksi belum bisa dibaca. Coba lagi.");
+        }
+        const body = rawBody as Record<string, unknown>;
+        if (!response.ok) {
+          throw new Error(
+            typeof body.error === "string"
+              ? body.error
+              : "Saran produksi gagal dimuat.",
+          );
+        }
+        const forecast = forecastResponseSchema.safeParse(body.data);
+        if (
+          !forecast.success ||
+          forecast.data.menu_recommendations.length === 0
+        ) {
+          throw new Error("Saran produksi belum tersedia untuk menu aktif.");
+        }
+
+        if (!active) return;
+        const nextData = applyForecastRecommendations(data, forecast.data);
+        if (body.isTemporaryFallback === true) {
+          nextData.recommendationNotice =
+            typeof body.fallbackNotice === "string"
+              ? body.fallbackNotice
+              : "Layanan prediksi belum tersedia. Ini perkiraan lokal sementara.";
+          setRecommendationStatus("fallback");
+        } else {
+          setRecommendationStatus("ready");
+        }
+        setDashboardData(nextData);
+        setRows(nextData.planStockRows);
+        try {
+          window.localStorage.setItem(
+            planStorageKey,
+            JSON.stringify({
+              savedAt: data.dateLabel,
+              heroPlan: nextData.heroPlan,
+              totalRecommended: nextData.metrics.planToday.value,
+            }),
+          );
+        } catch {
+          setRecommendationError(
+            "Saran dimuat, tetapi tidak dapat disimpan di perangkat ini.",
+          );
+        }
+        window.dispatchEvent(new Event("storage"));
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Saran produksi gagal dimuat.";
+        setRecommendationError(message);
+        if (data.hasCurrentRecommendation) {
+          try {
+            window.localStorage.setItem(
+              planStorageKey,
+              JSON.stringify({
+                savedAt: data.dateLabel,
+                heroPlan: data.heroPlan,
+                totalRecommended: data.metrics.planToday.value,
+              }),
+            );
+          } catch {
+            setRecommendationError(
+              `${message} Rekomendasi tersedia, tetapi tidak dapat disimpan di perangkat ini.`,
+            );
+          }
+          setRecommendationStatus("error");
+          return;
+        }
+        try {
+          const previous = parseStoredPlan(
+            window.localStorage.getItem(planStorageKey),
+          );
+          if (previous && !data.hasCurrentRecommendation) {
+            const storedData = applyStoredRecommendation(
+              data,
+              previous.heroPlan,
+              previous.totalRecommended,
+            );
+            setDashboardData(storedData);
+            setRows(storedData.planStockRows);
+            setRecommendationStatus("stored");
+            return;
+          }
+        } catch {
+          setRecommendationError(
+            `${message} Rekomendasi tersimpan tidak dapat dibaca.`,
+          );
+        }
+        setRecommendationStatus("error");
+      }
+    };
+
+    void loadRecommendation();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [data, planStorageKey, recommendationRetry]);
+
+  const toggleStartCooking = (menuId: string) => {
+    const next = {
+      ...startedMenus,
+      [menuId]: !startedMenus[menuId],
+    };
+    try {
+      window.localStorage.setItem(startedKey, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors when browser storage is unavailable.
+    }
+    window.dispatchEvent(new Event(BERANDA_STARTED_EVENT));
+  };
 
   const prefersReducedMotion = useReducedMotion();
   const layoutRef = useRef<HTMLDivElement>(null);
@@ -239,6 +566,189 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
     <SmoothScrollProvider>
     <div className="v2-layout" ref={layoutRef}>
         <div className="v2-left">
+          <header className="v2-top-strip" aria-label="Sapaan dan cuaca hari ini">
+            <div className="v2-top-greet">
+              <h1>{greeting}</h1>
+              <p>{dateLabel}</p>
+            </div>
+            <div className="v2-top-chips">
+              <span className="v2-weather-chip">
+                <Icon name="cloud-rain" size={16} />
+                <span>
+                  {[weather.summary, weather.tempLabel, weather.note]
+                    .filter(Boolean)
+                    .join(" - ")}
+                </span>
+              </span>
+              <span className="v2-streak-chip">
+                <Icon name="streak" size={16} />
+                <span>{streakDays} hari konsisten</span>
+              </span>
+            </div>
+          </header>
+
+          <section className="v2-card v2-hero-card" aria-labelledby="v2-hero-title">
+            <div className="v2-hero-head">
+              <div>
+                <p id="v2-hero-title" className="v2-hero-eyebrow">
+                  Hari ini sebaiknya bikin
+                </p>
+                <div className="v2-hero-main">
+                  <strong className="v2-hero-qty">{heroPlan.portions}</strong>
+                  <div className="v2-hero-unit-wrap">
+                    <span className="v2-hero-unit">
+                      {heroPlan.unit} {heroPlan.menuName}
+                    </span>
+                    <span className="v2-hero-context">{heroPlan.context}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="v2-hero-actions">
+                <Link href="/prediksi" className="pas-btn pas-btn--primary">
+                  Kenapa?
+                </Link>
+                <Link href="/order" className="pas-btn pas-btn--ghost">
+                  Rencanakan hari ini
+                </Link>
+              </div>
+            </div>
+
+            {activeRecommendationStatus === "loading" &&
+            !dashboardData.hasCurrentRecommendation ? (
+              <div className="v2-data-notice" role="status">
+                <Icon name="clock" size={16} />
+                <p>Memuat saran produksi hari ini.</p>
+              </div>
+            ) : null}
+
+            {activeRecommendationStatus === "fallback" ? (
+              <div className="v2-data-notice" role="status">
+                <Icon name="alert" size={16} />
+                <p>{recommendationNotice}</p>
+              </div>
+            ) : null}
+
+            {activeRecommendationStatus === "error" ||
+            activeRecommendationStatus === "stored" ||
+            recommendationError ? (
+              <div
+                className="v2-data-notice"
+                role={activeRecommendationStatus === "error" ? "alert" : "status"}
+              >
+                <Icon name="alert" size={16} />
+                <p>
+                  {activeRecommendationStatus === "stored"
+                    ? `${recommendationError ?? "Saran terbaru gagal dimuat."} ${recommendationNotice ?? ""}`
+                    : recommendationError ??
+                      recommendationNotice ??
+                      "Saran terbaru belum dapat dimuat."}
+                </p>
+                <button
+                  type="button"
+                  className="pas-btn pas-btn--ghost"
+                  onClick={() =>
+                    setRecommendationRetry((attempt) => attempt + 1)
+                  }
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ) : null}
+
+            {isExampleData ||
+            (recommendationNotice &&
+              recommendationStatus !== "fallback" &&
+              recommendationStatus !== "stored") ? (
+              <div className="v2-data-notice" role="status">
+                <Icon name="bulb" size={16} />
+                <p>
+                  {isExampleData ? (
+                    <>
+                      <strong>Data contoh.</strong>{" "}
+                      {recommendationNotice ?? "Tampilan ini memakai data contoh."}
+                    </>
+                  ) : (
+                    recommendationNotice
+                  )}
+                </p>
+              </div>
+            ) : null}
+
+            {storedPlan && heroPlan.portions <= 0 ? (
+              <div className="v2-data-notice" role="status">
+                <Icon name="clock" size={16} />
+                <p>
+                  <strong>Rekomendasi tersimpan terakhir di perangkat ini.</strong>{" "}
+                  {storedPlan.heroPlan.portions} {storedPlan.heroPlan.unit}{" "}
+                  {storedPlan.heroPlan.menuName} ({storedPlan.savedAt}).
+                </p>
+              </div>
+            ) : null}
+
+            {isLearningMode ? (
+              <div className="v2-learning-banner" role="status">
+                <Icon name="bulb" size={16} />
+                <p>
+                  <strong>PAS masih belajar pola usahamu.</strong> Catatan
+                  penjualan masih di bawah 7 hari, jadi saran hari ini disusun
+                  dari data awal tanpa klaim akurasi.
+                </p>
+              </div>
+            ) : null}
+
+            <div className="v2-hero-checklist" aria-label="Daftar menu rekomendasi hari ini">
+              <div className="v2-hero-checklist-head">
+                <span>Menu lain &amp; checklist produksi</span>
+              </div>
+              <div className="v2-hero-menu-grid">
+                {[
+                  {
+                    id: "ayam-geprek-hero",
+                    name: heroPlan.menuName,
+                    portions: heroPlan.portions,
+                    unit: heroPlan.unit,
+                    note: heroPlan.context,
+                  },
+                  ...heroPlan.otherMenus,
+                ].map((item, index) => {
+                  const started = Boolean(startedMenus[item.id]);
+                  return (
+                    <div
+                      key={item.id}
+                      className={cn(
+                        "v2-hero-menu-item",
+                        started && "is-started",
+                      )}
+                    >
+                      <div className="v2-hero-menu-info">
+                        <strong>{item.name}</strong>
+                        <span>
+                          {item.portions} {item.unit}
+                        </span>
+                        {index > 0 && item.note ? (
+                          <span className="v2-hero-menu-note">{item.note}</span>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        className={cn(
+                          "v2-cook-btn",
+                          started && "is-started",
+                        )}
+                        aria-pressed={started}
+                        onClick={() => toggleStartCooking(item.id)}
+                      >
+                        <Icon name={started ? "check" : "plus"} size={16} />
+                        <span>{started ? "Sedang dimasak" : "Mulai masak"}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
           <section
             className="v2-metrics"
             aria-label="Ringkasan metrik utama"

@@ -1,0 +1,621 @@
+.pas-hasil-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pas-hasil-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.pas-hasil-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pas-hasil-eyebrow {
+  margin: 0;
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pas-hasil-demo-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--mid);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pas-hasil-head h1 {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pas-hasil-sub {
+  margin: 6px 0 0;
+  color: var(--mid);
+  font-size: 13.5px;
+  max-width: 640px;
+}
+
+.pas-hasil-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pas-hasil-period {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.pas-period-btn {
+  border: 0;
+  background: transparent;
+  color: var(--mid);
+  min-height: 44px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pas-period-btn.is-active {
+  background: var(--primary-strong);
+  color: #ffffff;
+}
+
+.pas-hasil-empty {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 36px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pas-hasil-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  display: grid;
+  place-items: center;
+}
+
+.pas-hasil-empty h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.pas-hasil-empty p {
+  margin: 0;
+  max-width: 460px;
+  color: var(--mid);
+  font-size: 13.5px;
+}
+
+.pas-hasil-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pas-hasil-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pas-hasil-card.is-primary {
+  background: linear-gradient(155deg, #ffffff 0%, #eefaf3 100%);
+  border-color: #cbead7;
+}
+
+.pas-hasil-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pas-hasil-card-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.pas-hasil-desc {
+  margin: 4px 0 0;
+  color: var(--mid);
+  font-size: 12.5px;
+  line-height: 1.45;
+  max-width: 620px;
+}
+
+.pas-hasil-big {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pas-hasil-big strong {
+  color: var(--primary-strong);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pas-hasil-big span {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.pas-hasil-breakdown {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pas-hasil-breakdown li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pas-hasil-breakdown span {
+  color: var(--mid);
+  font-size: 11.5px;
+}
+
+.pas-hasil-breakdown strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.pas-hasil-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pas-hasil-compare-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.pas-hasil-compare-badge.is-up {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+
+.pas-compare-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pas-compare-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.pas-compare-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.pas-compare-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.pas-compare-fill.is-prev {
+  background: #9fb4a8;
+}
+
+.pas-compare-fill.is-curr {
+  background: var(--primary);
+}
+
+.pas-hasil-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: 13px;
+}
+
+.pas-hasil-wait p {
+  margin: 0;
+}
+
+.pas-hasil-wasted-total {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+
+.pas-hasil-wasted-total span {
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pas-hasil-wasted-total strong {
+  color: var(--warning-ink);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.pas-cost-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pas-cost-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px 120px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.pas-cost-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pas-cost-info strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.pas-cost-info span {
+  color: var(--mid);
+  font-size: 12px;
+}
+
+.pas-cost-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mid);
+}
+
+.pas-cost-input-wrap input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pas-cost-subtotal {
+  text-align: right;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.pas-hasil-sales-meta {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+
+.pas-hasil-sales-meta span {
+  color: var(--mid);
+  font-size: 11.5px;
+}
+
+.pas-hasil-sales-meta strong {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.pas-sales-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));
+  gap: 8px;
+  align-items: end;
+  padding-top: 8px;
+}
+
+.pas-sales-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pas-sales-bar-area {
+  width: 100%;
+  height: 110px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.pas-sales-bar {
+  width: 22px;
+  border-radius: 8px 8px 4px 4px;
+  background: var(--primary);
+}
+
+.pas-sales-bar.is-early {
+  background: var(--primary-strong);
+}
+
+.pas-sales-missing {
+  color: var(--muted);
+  font-size: 14px;
+  padding-bottom: 6px;
+}
+
+.pas-sales-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 11.5px;
+  color: var(--mid);
+}
+
+.pas-sales-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pas-sales-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--primary);
+  flex: none;
+}
+
+.pas-sales-swatch.is-early {
+  background: var(--primary-strong);
+}
+
+.pas-sales-swatch.is-missing {
+  background: transparent;
+  border: 1px dashed var(--muted);
+  color: var(--mid);
+  font-size: 10px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.pas-sales-val {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pas-sales-lbl {
+  color: var(--mid);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.pas-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pas-achievement-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pas-achievement-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.pas-achievement-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.pas-achievement-item strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.pas-achievement-item p {
+  margin: 2px 0 0;
+  color: var(--mid);
+  font-size: 12px;
+}
+
+.pas-achievement-item.is-locked {
+  opacity: 0.65;
+}
+
+.pas-achievement-status {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--primary-strong);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pas-achievement-item.is-locked .pas-achievement-status {
+  color: var(--mid);
+}
+
+.pas-hasil-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pas-hasil-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pas-hasil-link-row:hover {
+  border-color: #b7dcc5;
+  background: var(--primary-soft);
+}
+
+@media (max-width: 899px) {
+  .pas-hasil-grid,
+  .pas-hasil-breakdown,
+  .pas-cost-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pas-cost-subtotal,
+  .pas-hasil-wasted-total,
+  .pas-hasil-sales-meta {
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .pas-compare-row {
+    grid-template-columns: 78px minmax(0, 1fr) 62px;
+  }
+
+  .pas-hasil-big {
+    flex-wrap: wrap;
+  }
+
+  .pas-sales-lbl {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+.pas-hasil-wrap a:focus-visible,
+.pas-hasil-wrap button:focus-visible,
+.pas-hasil-wrap input:focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 2px;
+}
+
+.pas-cost-input-wrap input:focus-visible {
+  border-color: var(--primary-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pas-hasil-wrap *,
+  .pas-hasil-wrap *::before,
+  .pas-hasil-wrap *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

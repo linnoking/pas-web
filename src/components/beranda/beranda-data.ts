@@ -41,10 +41,38 @@ export type TodayTask = {
   highlight?: boolean;
 };
 
+export type HeroMenuItem = {
+  id: string;
+  name: string;
+  portions: number;
+  unit: string;
+  note: string;
+};
+
 export type BerandaData = {
   dateLabel: string;
+  greeting: string;
   ownerName: string;
   businessName: string;
+  weather: {
+    summary: string;
+    tempLabel: string;
+    note: string;
+  };
+  streakDays: number;
+  recordedDaysCount: number;
+  businessId?: string | null;
+  targetDate?: string;
+  hasCurrentRecommendation?: boolean;
+  isExampleData?: boolean;
+  recommendationNotice?: string | null;
+  heroPlan: {
+    menuName: string;
+    portions: number;
+    unit: string;
+    context: string;
+    otherMenus: HeroMenuItem[];
+  };
   metrics: {
     planToday: {
       value: number;
@@ -128,8 +156,48 @@ function scaleSeries(days: PortionDay[], factor: number): PortionDay[] {
 export function buildBerandaData(): BerandaData {
   return {
     dateLabel: "Minggu, 6 Desember",
+    greeting: "Selamat pagi, Bu Sari",
     ownerName: "Bu Sari",
     businessName: "Warung Bu Sari",
+    weather: {
+      summary: "Berawan",
+      tempLabel: "27°C",
+      note: "Kemungkinan hujan sore",
+    },
+    streakDays: 3,
+    recordedDaysCount: 28,
+    isExampleData: true,
+    recommendationNotice:
+      "Data contoh Warung Bu Sari. Catat penjualan usahamu untuk melihat saran berdasarkan datamu sendiri.",
+    heroPlan: {
+      menuName: "Ayam Geprek",
+      portions: 86,
+      unit: "porsi",
+      context: "6 porsi lebih sedikit dari biasanya",
+      otherMenus: [
+        {
+          id: "nasi-goreng",
+          name: "Nasi Goreng",
+          portions: 42,
+          unit: "porsi",
+          note: "Stabil seperti akhir pekan lalu",
+        },
+        {
+          id: "es-teh",
+          name: "Es Teh",
+          portions: 60,
+          unit: "porsi",
+          note: "Dikurangi 6 porsi karena potensi hujan sore",
+        },
+        {
+          id: "tempe-mendoan",
+          name: "Tempe Mendoan",
+          portions: 45,
+          unit: "porsi",
+          note: "Stok kemarin masih layak jual",
+        },
+      ],
+    },
     metrics: {
       planToday: {
         value: 188,
@@ -149,13 +217,13 @@ export function buildBerandaData(): BerandaData {
     chart: {
       insights: {
         "Semua menu":
-          "Saat hujan, sisa Es Teh cenderung naik. Coba kurangi 5–8 porsi.",
+          "Saat hujan, sisa Es Teh cenderung naik. Coba kurangi 5 sampai 8 porsi.",
         "Ayam Geprek":
-          "Menjelang akhir pekan, penjualan Ayam Geprek cenderung stabil di 80–88 porsi.",
+          "Menjelang akhir pekan, penjualan Ayam Geprek cenderung stabil di 80 sampai 88 porsi.",
         "Nasi Goreng":
-          "Saat sore hujan, pesan antar Nasi Goreng cenderung naik 4–6 porsi.",
+          "Saat sore hujan, pesan antar Nasi Goreng cenderung naik 4 sampai 6 porsi.",
         "Es Teh":
-          "Saat cuaca mendung atau hujan, sisa Es Teh cenderung naik. Kurangi 5–8 porsi.",
+          "Saat cuaca mendung atau hujan, sisa Es Teh cenderung naik. Kurangi 5 sampai 8 porsi.",
       },
       series7d: {
         "Semua menu": SERIES_7D_ALL,

@@ -1,41 +1,13 @@
 import type { Metadata } from "next";
-import HubPage from "@/components/shell/HubPage";
+import UsahaWorkspace from "@/components/usaha/UsahaWorkspace";
+import "@/components/usaha/usaha.css";
 
 export const metadata: Metadata = {
-  title: "Usaha — PAS",
-  description: "Profil usaha, menu, stok, nota, dan pengaturan Warung Bu Sari.",
+  title: "Usaha - PAS",
+  description:
+    "Profil usaha, daftar menu, biaya per satuan, lokasi cuaca, dan akun.",
 };
 
 export default function UsahaPage() {
-  return (
-    <HubPage
-      eyebrow="Usaha"
-      title="Atur usaha kamu"
-      description="Semua yang berkaitan dengan usaha: profil, menu, stok, dan nota yang dipakai PAS."
-      cards={[
-        {
-          href: "/usaha/menu",
-          icon: "menu",
-          title: "Menu",
-          description:
-            "Atur harga, modal, masa jual, dan kapasitas tiap menu yang dijual.",
-        },
-        {
-          href: "/stok",
-          icon: "store",
-          title: "Stok",
-          description:
-            "Catat stok awal, sisa fisik, dan bahan terbuang. Status layak jual dihitung otomatis.",
-        },
-        {
-          href: "/nota",
-          icon: "receipt",
-          title: "Nota",
-          description:
-            "Tulis isi nota secara manual, lampirkan foto sebagai pratinjau, lalu tandai sudah dicatat.",
-        },
-      ]}
-      note="Daftar menu bisa diubah di halaman Menu. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."
-    />
-  );
+  return <UsahaWorkspace />;
 }
