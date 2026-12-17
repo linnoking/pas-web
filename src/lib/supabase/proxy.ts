@@ -10,6 +10,11 @@ export interface SessionUpdateResult {
   claims: Record<string, unknown> | null;
 }
 
+/** Cookie penanda mode demo (LOM-10/LOM-15), diset saat membuka /demo. */
+export const DEMO_COOKIE_NAME = "pas-demo";
+const DEMO_COOKIE_VALUE = "1";
+const DEMO_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
+
 function copyCookiesAndCacheHeaders(
   from: NextResponse,
   to: NextResponse,
@@ -57,6 +62,9 @@ export async function updateSession(
   const { data } = await supabase.auth.getClaims();
   const claims = (data?.claims as Record<string, unknown> | undefined) ?? null;
   const { pathname } = request.nextUrl;
+  const isDemoVisit = pathname === "/demo" || pathname.startsWith("/demo/");
+  const hasDemoCookie =
+    request.cookies.get(DEMO_COOKIE_NAME)?.value === DEMO_COOKIE_VALUE;
 
   if (!claims && !isPublicRoute(pathname)) {
     if (isApiRoute(pathname)) {
@@ -70,14 +78,17 @@ export async function updateSession(
       };
     }
 
-    const welcomeUrl = request.nextUrl.clone();
-    welcomeUrl.pathname = "/";
-    welcomeUrl.search = "";
-    const redirectResponse = NextResponse.redirect(welcomeUrl);
-    return {
-      response: copyCookiesAndCacheHeaders(supabaseResponse, redirectResponse),
-      claims: null,
-    };
+    if (!hasDemoCookie) {
+      const welcomeUrl = request.nextUrl.clone();
+      welcomeUrl.pathname = "/";
+      welcomeUrl.search = "";
+      const redirectResponse = NextResponse.redirect(welcomeUrl);
+      return {
+        response: copyCookiesAndCacheHeaders(supabaseResponse, redirectResponse),
+        claims: null,
+      };
+    }
+    // Mode demo: halaman app boleh dibuka, API dan data asli tetap wajib login.
   }
 
   if (claims && isLoginRoute(pathname)) {
@@ -91,6 +102,15 @@ export async function updateSession(
       response: copyCookiesAndCacheHeaders(supabaseResponse, redirectResponse),
       claims,
     };
+  }
+
+  if (isDemoVisit && !claims) {
+    supabaseResponse.cookies.set(DEMO_COOKIE_NAME, DEMO_COOKIE_VALUE, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: DEMO_COOKIE_MAX_AGE,
+    });
   }
 
   return {
