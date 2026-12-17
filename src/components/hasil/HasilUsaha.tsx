@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import {
   buildDemoHasilSnapshot,
+  buildLiveHasilSnapshot,
   computePeriodComparison,
   computeWastedCostEstimate,
   formatRupiahId,
@@ -14,11 +15,41 @@ import {
   type HasilMenuCost,
   type HasilPeriod,
 } from "@/lib/hasil";
+import type { Tables } from "@/types/database";
 
 const COST_STORAGE_KEY = "pas:menu-costs";
 const ACHIEVEMENT_STORAGE_KEY = "pas:achievements";
 const EMPTY_COST_JSON = "{}";
 const EMPTY_ACHIEVEMENTS_JSON = "[]";
+
+type HasilDataMode = "loading" | "demo" | "live" | "error";
+type DailyLogsResponse = {
+  businessId: string | null;
+  tradingDate: string | null;
+  menus: Tables<"menus">[];
+  logs: Tables<"daily_logs">[];
+  error?: string;
+};
+type StoredAchievement = {
+  metric_type: string | null;
+  unlocked_at: string | null;
+};
+type AchievementsResponse = {
+  achievements: StoredAchievement[];
+  error?: string;
+};
+
+function todayInJakarta() {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
 
 function subscribeLocalStorage(onStoreChange: () => void) {
   const onStorage = () => onStoreChange();
@@ -76,8 +107,14 @@ export default function HasilUsaha() {
   const [period, setPeriod] = useState<HasilPeriod>(7);
   const [emptyMode, setEmptyMode] = useState(false);
   const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
-
-  const snapshot = buildDemoHasilSnapshot(period);
+  const [dataMode, setDataMode] = useState<HasilDataMode>("loading");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [liveMenus, setLiveMenus] = useState<Tables<"menus">[]>([]);
+  const [liveLogs, setLiveLogs] = useState<Tables<"daily_logs">[]>([]);
+  const [hasBusiness, setHasBusiness] = useState(false);
+  const [tradingDate, setTradingDate] = useState<string | null>(null);
+  const [storedAchievements, setStoredAchievements] = useState<string[]>([]);
 
   const costJson = useSyncExternalStore(
     subscribeLocalStorage,
@@ -91,8 +128,59 @@ export default function HasilUsaha() {
     () => EMPTY_ACHIEVEMENTS_JSON,
   );
 
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const response = await fetch("/api/daily-logs?days=180", {
+          cache: "no-store",
+        });
+        if (response.status === 401) {
+          if (active) setDataMode("demo");
+          return;
+        }
+        const body = (await response.json()) as DailyLogsResponse;
+        if (!response.ok) {
+          throw new Error(body.error ?? "Gagal memuat hasil usaha.");
+        }
+        if (!Array.isArray(body.menus) || !Array.isArray(body.logs)) {
+          throw new Error("Respons hasil usaha tidak valid.");
+        }
+        if (!active) return;
+        setLiveMenus(body.menus);
+        setLiveLogs(body.logs);
+        setHasBusiness(body.businessId !== null);
+        setTradingDate(body.tradingDate);
+        setDataMode("live");
+      } catch (error) {
+        if (!active) return;
+        setLoadError(
+          error instanceof Error ? error.message : "Gagal memuat hasil usaha.",
+        );
+        setDataMode("error");
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const effectiveTradingDate =
+    tradingDate ?? todayInJakarta();
+  const snapshot =
+    dataMode === "live"
+      ? buildLiveHasilSnapshot(
+          period,
+          effectiveTradingDate,
+          liveLogs,
+          liveMenus,
+        )
+      : buildDemoHasilSnapshot(period);
+
   const costOverrides = parseCostOverrides(costJson);
   const menuCosts: HasilMenuCost[] = snapshot.menuCosts.map((item) =>
+    dataMode === "demo" &&
     typeof costOverrides[item.id] === "number" &&
     Number.isFinite(costOverrides[item.id]) &&
     costOverrides[item.id] >= 0
@@ -103,6 +191,76 @@ export default function HasilUsaha() {
     achievementsJson,
     snapshot.achievements,
   );
+  const visibleAchievements =
+    dataMode === "live"
+      ? snapshot.achievements.map((item) => ({
+          ...item,
+          unlocked: storedAchievements.includes(item.id),
+        }))
+      : achievements;
+
+  useEffect(() => {
+    if (dataMode !== "live" || !hasBusiness) return;
+    let active = true;
+    const sync = async () => {
+      try {
+        const current = buildLiveHasilSnapshot(
+          7,
+          effectiveTradingDate,
+          liveLogs,
+          [],
+        );
+        const response = await fetch("/api/achievements", {
+          cache: "no-store",
+        });
+        const existing = (await response.json()) as AchievementsResponse;
+        if (!response.ok || !Array.isArray(existing.achievements)) {
+          throw new Error(existing.error ?? "Gagal memuat pencapaian.");
+        }
+        if (active) {
+          setStoredAchievements(
+            existing.achievements
+              .filter((item) => item.unlocked_at !== null)
+              .map((item) => item.metric_type)
+              .filter((id): id is string => typeof id === "string"),
+          );
+        }
+
+        const unlockedIds = current.achievements
+          .filter((item) => item.unlocked)
+          .map((item) => item.id);
+        const savedResponse = await fetch("/api/achievements", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ unlockedIds }),
+        });
+        const saved = (await savedResponse.json()) as AchievementsResponse;
+        if (!savedResponse.ok || !Array.isArray(saved.achievements)) {
+          throw new Error(saved.error ?? "Gagal menyimpan pencapaian.");
+        }
+        if (active) {
+          setStoredAchievements(
+            saved.achievements
+              .filter((item) => item.unlocked_at !== null)
+              .map((item) => item.metric_type)
+              .filter((id): id is string => typeof id === "string"),
+          );
+        }
+      } catch (error) {
+        if (active) {
+          setSaveError(
+            error instanceof Error
+              ? error.message
+              : "Pencapaian gagal disinkronkan.",
+          );
+        }
+      }
+    };
+    void sync();
+    return () => {
+      active = false;
+    };
+  }, [dataMode, effectiveTradingDate, hasBusiness, liveLogs]);
 
   const handleCostChange = (menuId: string, rawValue: string) => {
     const digits = rawValue.replace(/[^0-9]/g, "");
@@ -112,6 +270,7 @@ export default function HasilUsaha() {
     if (digits === "") {
       return;
     }
+    if (dataMode === "live") return;
     const parsed = Number.parseInt(digits, 10);
     if (!Number.isFinite(parsed) || parsed < 0) {
       return;
@@ -123,12 +282,51 @@ export default function HasilUsaha() {
       }
       window.localStorage.setItem(COST_STORAGE_KEY, JSON.stringify(nextMap));
       window.dispatchEvent(new Event("pas:storage"));
-    } catch {
-      // Ignore storage errors in demo mode.
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Biaya menu gagal disimpan di perangkat ini.",
+      );
     }
   };
 
-  const handleCostBlur = (menuId: string) => {
+  const handleCostBlur = async (menuId: string) => {
+    const raw = costDrafts[menuId];
+    if (dataMode === "live" && raw !== undefined && raw !== "") {
+      const cost = Number.parseInt(raw, 10);
+      if (!Number.isSafeInteger(cost) || cost < 0) {
+        setSaveError("Biaya per satuan harus berupa angka nol atau lebih.");
+        return;
+      }
+      try {
+        const response = await fetch(`/api/menus/${menuId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estimated_cost: cost }),
+        });
+        const result = (await response.json()) as {
+          menu?: Tables<"menus">;
+          error?: string;
+        };
+        if (!response.ok || !result.menu) {
+          throw new Error(result.error ?? "Biaya menu gagal disimpan.");
+        }
+        const savedMenu = result.menu;
+        setLiveMenus((current) =>
+          current.map((menu) =>
+            menu.id === savedMenu.id ? savedMenu : menu,
+          ),
+        );
+        setSaveError(null);
+      } catch (error) {
+        setSaveError(
+          error instanceof Error ? error.message : "Biaya menu gagal disimpan.",
+        );
+        return;
+      }
+    }
+
     setCostDrafts((prev) => {
       if (!(menuId in prev)) {
         return prev;
@@ -139,7 +337,35 @@ export default function HasilUsaha() {
     });
   };
 
-  if (emptyMode) {
+  if (dataMode === "loading") {
+    return (
+      <div className="pas-hasil-wrap" aria-live="polite">
+        <p className="pas-hasil-sub">Memuat catatan dan hasil usaha…</p>
+      </div>
+    );
+  }
+
+  if (dataMode === "error") {
+    return (
+      <div className="pas-hasil-wrap" aria-live="polite">
+        <p className="pas-hasil-empty" role="alert">
+          {loadError ?? "Hasil usaha gagal dimuat."}
+        </p>
+        <button
+          type="button"
+          className="pas-btn pas-btn--primary"
+          onClick={() => window.location.reload()}
+        >
+          Coba lagi
+        </button>
+      </div>
+    );
+  }
+
+  if (
+    emptyMode ||
+    (dataMode === "live" && snapshot.recordedDays === 0)
+  ) {
     return (
       <div className="pas-hasil-wrap">
         <div className="pas-hasil-head">
@@ -147,16 +373,23 @@ export default function HasilUsaha() {
             <p className="pas-hasil-eyebrow">Hasil usaha</p>
             <h1>Dampak &amp; pencatatan harian</h1>
           </div>
-          <button
-            type="button"
-            className="pas-btn pas-btn--ghost"
-            onClick={() => setEmptyMode(false)}
-          >
-            Kembali ke data contoh
-          </button>
+          {dataMode === "demo" ? (
+            <button
+              type="button"
+              className="pas-btn pas-btn--ghost"
+              onClick={() => setEmptyMode(false)}
+            >
+              Kembali ke data contoh
+            </button>
+          ) : null}
         </div>
 
         <section className="pas-hasil-empty" aria-label="Belum ada cukup catatan">
+          {saveError ? (
+            <p className="pas-hasil-desc" role="alert">
+              {saveError}
+            </p>
+          ) : null}
           <span className="pas-hasil-empty-icon" aria-hidden="true">
             <Icon name="calendar" size={32} />
           </span>
@@ -165,7 +398,7 @@ export default function HasilUsaha() {
             Kita mulai pelan-pelan. Catat beberapa hari dulu agar pemanfaatan
             sisa dan tren penjualanmu terlihat tanpa tebakan.
           </p>
-          <Link href="/order" className="pas-btn pas-btn--primary">
+          <Link href="/catat" className="pas-btn pas-btn--primary">
             <Icon name="plus" size={16} />
             Catat hari ini
           </Link>
@@ -214,11 +447,18 @@ export default function HasilUsaha() {
 
   return (
     <div className="pas-hasil-wrap">
+      {saveError ? (
+        <p className="pas-hasil-desc" role="alert">
+          {saveError}
+        </p>
+      ) : null}
       <header className="pas-hasil-head">
         <div>
           <div className="pas-hasil-title-row">
             <p className="pas-hasil-eyebrow">Hasil</p>
-            <span className="pas-hasil-demo-tag">contoh</span>
+            {dataMode === "demo" ? (
+              <span className="pas-hasil-demo-tag">contoh</span>
+            ) : null}
           </div>
           <h1>Pemanfaatan sisa &amp; hasil usaha</h1>
           <p className="pas-hasil-sub">
@@ -244,13 +484,15 @@ export default function HasilUsaha() {
               14 hari
             </button>
           </div>
-          <button
-            type="button"
-            className="pas-btn pas-btn--ghost"
-            onClick={() => setEmptyMode(true)}
-          >
-            Lihat empty state
-          </button>
+          {dataMode === "demo" ? (
+            <button
+              type="button"
+              className="pas-btn pas-btn--ghost"
+              onClick={() => setEmptyMode(true)}
+            >
+              Lihat empty state
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -258,7 +500,9 @@ export default function HasilUsaha() {
         <article className="pas-hasil-card is-primary">
           <div className="pas-hasil-card-head">
             <h2>Pemanfaatan sisa tercatat</h2>
-            <span className="pas-hasil-demo-tag">contoh</span>
+            {dataMode === "demo" ? (
+              <span className="pas-hasil-demo-tag">contoh</span>
+            ) : null}
           </div>
           <div className="pas-hasil-big">
             <strong>{utilizedCount}</strong>
@@ -283,7 +527,9 @@ export default function HasilUsaha() {
         <article className="pas-hasil-card">
           <div className="pas-hasil-card-head">
             <h2>Perbandingan dua periode</h2>
-            <span className="pas-hasil-demo-tag">contoh</span>
+            {dataMode === "demo" ? (
+              <span className="pas-hasil-demo-tag">contoh</span>
+            ) : null}
           </div>
 
           {comparison.canCompare ? (
@@ -345,7 +591,9 @@ export default function HasilUsaha() {
           <div>
             <div className="pas-hasil-title-row">
               <h2 id="hasil-reducible-title">Yang masih bisa dikurangi</h2>
-              <span className="pas-hasil-demo-tag">contoh</span>
+              {dataMode === "demo" ? (
+                <span className="pas-hasil-demo-tag">contoh</span>
+              ) : null}
             </div>
             <p className="pas-hasil-desc">
               Estimasi biaya terbuang dihitung dari biaya menu saat ini. Ubah
@@ -396,7 +644,9 @@ export default function HasilUsaha() {
               <h2 id="hasil-sales-title">
                 Penjualan harian &amp; kelengkapan catatan
               </h2>
-              <span className="pas-hasil-demo-tag">contoh</span>
+              {dataMode === "demo" ? (
+                <span className="pas-hasil-demo-tag">contoh</span>
+              ) : null}
             </div>
             <p className="pas-hasil-desc">
               {salesSummary.recordedDays} dari {salesSummary.totalDays} hari
@@ -494,7 +744,9 @@ export default function HasilUsaha() {
           <div className="pas-hasil-card-head">
             <div className="pas-hasil-title-row">
               <h2>Streak &amp; pencapaian</h2>
-              <span className="pas-hasil-demo-tag">contoh</span>
+              {dataMode === "demo" ? (
+                <span className="pas-hasil-demo-tag">contoh</span>
+              ) : null}
             </div>
             <span className="pas-streak-pill">
               <Icon name="streak" size={16} />
@@ -502,12 +754,12 @@ export default function HasilUsaha() {
             </span>
           </div>
           <p className="pas-hasil-desc">
-            Data contoh. Streak dan pencapaian di halaman ini belum tersimpan
-            ke tabel achievements, jadi angka ini tidak dianggap tersimpan
-            permanen.
+            {dataMode === "demo"
+              ? "Data contoh. Streak dan pencapaian hanya tersimpan di perangkat ini."
+              : "Pencapaian yang sudah diraih disimpan pada profil usahamu."}
           </p>
           <ul className="pas-achievement-list">
-            {achievements.map((item) => (
+            {visibleAchievements.map((item) => (
               <li
                 key={item.id}
                 className={cn(

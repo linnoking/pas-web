@@ -1,4 +1,28 @@
+import type { Tables } from "@/types/database";
+
 export type HasilPeriod = 7 | 14;
+
+export type HasilLiveMenu = Pick<
+  Tables<"menus">,
+  "id" | "name" | "estimated_cost"
+>;
+
+export type HasilLiveDailyLog = Pick<
+  Tables<"daily_logs">,
+  | "log_date"
+  | "menu_id"
+  | "opening_stock_qty"
+  | "portion_made"
+  | "portion_sold"
+  | "portion_wasted"
+  | "produced_qty"
+  | "sold_qty"
+  | "leftover_qty"
+  | "kept_qty"
+  | "removed_qty"
+  | "removal_reason"
+  | "stockout"
+>;
 
 export type HasilMenuCost = {
   id: string;
@@ -123,6 +147,162 @@ export function summarizeDailySales(days: HasilDaySale[]): SalesSummary {
 
 export function formatRupiahId(value: number): string {
   return `Rp${Math.round(value).toLocaleString("id-ID")}`;
+}
+
+function dateWindow(endDate: string, days: number): string[] {
+  const end = new Date(`${endDate}T00:00:00.000Z`);
+  return Array.from({ length: days }, (_, index) => {
+    const date = new Date(end);
+    date.setUTCDate(end.getUTCDate() - (days - index - 1));
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+function logRemoved(log: HasilLiveDailyLog): number {
+  return Math.max(
+    0,
+    log.removed_qty ?? log.leftover_qty - (log.kept_qty ?? 0),
+  );
+}
+
+function logWasted(log: HasilLiveDailyLog): number {
+  const reason = log.removal_reason?.toLowerCase();
+  if (reason === "donated" || reason === "personal") return 0;
+  if (log.removed_qty !== null) return Math.max(0, log.removed_qty);
+  if (log.portion_wasted > 0) return log.portion_wasted;
+  return logRemoved(log);
+}
+
+export function buildLiveHasilSnapshot(
+  period: HasilPeriod,
+  tradingDate: string,
+  logs: HasilLiveDailyLog[],
+  menus: HasilLiveMenu[],
+): HasilSnapshot {
+  const currentDates = dateWindow(tradingDate, period);
+  const previousDates = dateWindow(
+    new Date(
+      new Date(`${tradingDate}T00:00:00.000Z`).getTime() -
+        period * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10),
+    period,
+  );
+  const byDate = new Map<string, HasilLiveDailyLog[]>();
+  for (const log of logs) {
+    const day = byDate.get(log.log_date) ?? [];
+    day.push(log);
+    byDate.set(log.log_date, day);
+  }
+  const currentLogs = currentDates.flatMap((date) => byDate.get(date) ?? []);
+  const previousLogs = previousDates.flatMap((date) => byDate.get(date) ?? []);
+  const recordedDays = currentDates.filter((date) => byDate.has(date)).length;
+  const previousRecordedDays = previousDates.filter((date) =>
+    byDate.has(date),
+  ).length;
+  const datesWithLogs = new Set(logs.map((log) => log.log_date));
+  let streakDays = 0;
+  const streakDate = new Date(`${tradingDate}T00:00:00.000Z`);
+  while (datesWithLogs.has(streakDate.toISOString().slice(0, 10))) {
+    streakDays += 1;
+    streakDate.setUTCDate(streakDate.getUTCDate() - 1);
+  }
+
+  const utilization = currentLogs.reduce(
+    (total, log) => {
+      const reason = log.removal_reason?.toLowerCase();
+      const removed = logRemoved(log);
+      total.stored += Math.max(0, log.kept_qty ?? 0);
+      if (reason === "donated") total.shared += removed;
+      else if (reason === "personal") total.self += removed;
+      else total.wasted += logWasted(log);
+      return total;
+    },
+    { shared: 0, self: 0, stored: 0, wasted: 0 },
+  );
+
+  const dailySales = currentDates.map((date) => {
+    const dayLogs = byDate.get(date) ?? [];
+    const label = new Date(`${date}T00:00:00.000Z`).toLocaleDateString(
+      "id-ID",
+      { day: "numeric", month: "short", timeZone: "UTC" },
+    );
+    if (dayLogs.length === 0) {
+      return { id: date, label, sold: null, made: null, soldOutEarly: false };
+    }
+    return {
+      id: date,
+      label,
+      sold: dayLogs.reduce(
+        (sum, log) => sum + (log.sold_qty ?? log.portion_sold),
+        0,
+      ),
+      made: dayLogs.reduce(
+        (sum, log) => sum + (log.produced_qty ?? log.portion_made),
+        0,
+      ),
+      soldOutEarly: dayLogs.some((log) => log.stockout),
+    };
+  });
+  const wastedByMenu = new Map<string, number>();
+  for (const log of currentLogs) {
+    wastedByMenu.set(
+      log.menu_id,
+      (wastedByMenu.get(log.menu_id) ?? 0) + logWasted(log),
+    );
+  }
+
+  const consecutiveFullWeek = dateWindow(tradingDate, 7).every((date) =>
+    datesWithLogs.has(date),
+  );
+  const allLeftoversAccounted =
+    currentLogs.length > 0 &&
+    currentLogs.every(
+      (log) =>
+        (log.kept_qty ?? 0) + logRemoved(log) === Math.max(0, log.leftover_qty),
+    );
+
+  return {
+    period,
+    currentComplete: recordedDays === period,
+    previousComplete: previousRecordedDays === period,
+    recordedDays,
+    totalDays: period,
+    utilization,
+    previousWasted: previousLogs.reduce(
+      (sum, log) => sum + logWasted(log),
+      0,
+    ),
+    menuCosts: menus.map((menu) => ({
+      id: menu.id,
+      name: menu.name,
+      unitCost: Math.max(0, menu.estimated_cost ?? 0),
+      wastedPortions: wastedByMenu.get(menu.id) ?? 0,
+    })),
+    dailySales,
+    streakDays,
+    achievements: [
+      {
+        id: "streak-3",
+        title: "3 hari konsisten",
+        desc: "Mencatat produksi dan sisa 3 hari berturut-turut.",
+        unlocked: streakDays >= 3,
+      },
+      {
+        id: "sisa-tercatat",
+        title: "Sisa terkelola",
+        desc: "Semua sisa tercatat penggunaannya (dibagikan, disimpan, atau dipakai sendiri).",
+        unlocked: allLeftoversAccounted,
+      },
+      {
+        id: "lengkap-7",
+        title: "Catatan 7 hari penuh",
+        desc: "Seluruh hari dalam 1 minggu tercatat tanpa bolong.",
+        unlocked: consecutiveFullWeek,
+      },
+    ],
+  };
 }
 
 export const DEFAULT_MENU_COSTS: HasilMenuCost[] = [
