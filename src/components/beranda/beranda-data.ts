@@ -61,6 +61,9 @@ export type BerandaData = {
   };
   streakDays: number;
   recordedDaysCount: number;
+  businessId?: string | null;
+  targetDate?: string;
+  hasCurrentRecommendation?: boolean;
   isExampleData?: boolean;
   recommendationNotice?: string | null;
   heroPlan: {

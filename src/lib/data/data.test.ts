@@ -394,6 +394,9 @@ describe("Live Supabase dashboard mapper", () => {
     });
 
     expect(data.businessName).toBe("D.ONYAM Kitchen");
+    expect(data.businessId).toBe(BIZ_ID);
+    expect(data.targetDate).toBe("2026-12-13");
+    expect(data.hasCurrentRecommendation).toBe(true);
     expect(data.ownerName).toBe("Fahmi");
     expect(data.metrics.planToday.value).toBe(122); // 72 forecast + 50 demand_prior
     expect(data.metrics.leftover7d.value).toBe(14);

@@ -508,6 +508,9 @@ export function mapLiveDashboardToBerandaData(
     greeting: `Selamat pagi, ${input.ownerName}`,
     ownerName: input.ownerName,
     businessName: input.business.name,
+    businessId: input.business.id,
+    targetDate: input.todayDate,
+    hasCurrentRecommendation: hasTodayPlan,
     weather: input.weather ?? {
       summary: "Cuaca belum diperhitungkan",
       tempLabel: "",
