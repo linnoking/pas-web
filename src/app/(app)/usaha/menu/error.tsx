@@ -2,6 +2,6 @@
 
 import SegmentError from "@/components/states/SegmentError";
 
-export default function MenuError({ reset }: { reset: () => void }) {
-  return <SegmentError reset={reset} />;
+export default function MenuError({ retry }: { retry: () => void }) {
+  return <SegmentError retry={retry} />;
 }
