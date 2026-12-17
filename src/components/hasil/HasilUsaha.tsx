@@ -150,7 +150,7 @@ export default function HasilUsaha() {
         setLiveMenus(body.menus);
         setLiveLogs(body.logs);
         setHasBusiness(body.businessId !== null);
-        setTradingDate(body.tradingDate);
+        setTradingDate(body.tradingDate || todayInJakarta());
         setDataMode("live");
       } catch (error) {
         if (!active) return;
@@ -166,8 +166,7 @@ export default function HasilUsaha() {
     };
   }, []);
 
-  const effectiveTradingDate =
-    tradingDate ?? todayInJakarta();
+  const effectiveTradingDate = tradingDate ?? "";
   const snapshot =
     dataMode === "live"
       ? buildLiveHasilSnapshot(
