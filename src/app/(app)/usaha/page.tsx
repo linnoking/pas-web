@@ -21,6 +21,13 @@ export default function UsahaPage() {
             "Nama, kategori, lokasi, dan jam buka yang dipakai PAS untuk menyusun saran.",
         },
         {
+          href: "/usaha/menu",
+          icon: "menu",
+          title: "Menu",
+          description:
+            "Atur harga, modal, masa jual, dan kapasitas tiap menu yang dijual.",
+        },
+        {
           href: "/stok",
           icon: "store",
           title: "Stok",
@@ -35,7 +42,7 @@ export default function UsahaPage() {
             "Tulis isi nota secara manual, lampirkan foto sebagai pratinjau, lalu tandai sudah dicatat.",
         },
       ]}
-      note="Daftar menu menyusul. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan profil belum tersimpan di server."
+      note="Profil dan menu bisa diubah dari halaman ini. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."
     />
   );
 }
