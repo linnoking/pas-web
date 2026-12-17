@@ -87,7 +87,7 @@ export default function LandingPage() {
             <a className="nav-pill nav-pill--cream pill-cream" href="#s2">
               Cara kerja
             </a>
-            <a className="nav-pill nav-pill--dark pill-ink" href="/beranda">
+            <a className="nav-pill nav-pill--dark pill-ink" href="/demo">
               Demo
             </a>
           </div>
@@ -115,7 +115,7 @@ export default function LandingPage() {
             <a className="pill-btn pill-ink" href="/login">
               Mulai usaha saya
             </a>
-            <a className="pill-btn pill-cream" href="/beranda">
+            <a className="pill-btn pill-cream" href="/demo">
               Coba demo
             </a>
           </div>
@@ -248,7 +248,7 @@ export default function LandingPage() {
             <a className="pill-btn pill-ink" href="/login">
               Mulai usaha saya
             </a>
-            <a className="pill-btn pill-cream" href="/beranda">
+            <a className="pill-btn pill-cream" href="/demo">
               Coba demo
             </a>
           </div>

@@ -1,4 +1,4 @@
-/* PAS app shell v2 — top pill navigation + responsive bottom bar, PAS green tokens. */
+/* PAS app shell v2 - top pill navigation + responsive bottom bar, PAS green tokens. */
 
 .pas-app {
   --paper: #f5faf7;
@@ -144,7 +144,7 @@
   align-items: center;
   gap: 7px;
   max-width: 100%;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -243,7 +243,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 10px;
   color: var(--ink);
@@ -271,7 +271,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -305,7 +305,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 42px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -348,8 +348,8 @@
 
 .pas-circle-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   display: inline-grid;
   place-items: center;
   border: 1px solid var(--line);
@@ -847,7 +847,7 @@
   }
 
   .pas-reload {
-    width: 42px;
+    width: 44px;
     padding: 0;
   }
 
