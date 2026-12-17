@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
-import AppPlaceholder from "@/components/shell/AppPlaceholder";
+import PrediksiProduksi from "@/components/prediksi/PrediksiProduksi";
 
 export const metadata: Metadata = {
-  title: "Prediksi — PAS",
-  description: "Atur mode risiko dan lihat faktor rekomendasi produksi.",
+  title: "Prediksi produksi · PAS",
+  description:
+    "Atur bahan pertimbangan dan mode risiko, lalu lihat saran produksi beserta alasannya.",
 };
 
 export default function PrediksiPage() {
-  return (
-    <AppPlaceholder
-      icon="bulb"
-      title="Prediksi"
-      description="Atur mode hemat, seimbang, atau aman, lalu lihat faktor yang membentuk rekomendasi."
-      note="Rekomendasi asli menunggu endpoint dan kontrak model dari LOM-17. Angka rekomendasi di Beranda masih data demo, bukan model ML."
-    />
-  );
+  return <PrediksiProduksi />;
 }

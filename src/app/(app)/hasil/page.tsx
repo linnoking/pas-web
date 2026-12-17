@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import HubPage from "@/components/shell/HubPage";
 
 export const metadata: Metadata = {
-  title: "Hasil - PAS",
+  title: "Hasil — PAS",
   description: "Ringkasan hasil usaha: laporan dan prediksi produksi.",
 };
 
@@ -18,8 +18,7 @@ export default function HasilPage() {
           icon: "chart",
           title: "Laporan",
           description:
-            "Omzet, menu terlaris, dan sisa produksi dalam satu ringkasan harian dan mingguan.",
-          tag: "Segera hadir",
+            "Omzet, menu terlaris, dan sisa produksi dalam satu ringkasan. Atur target dan catatan evaluasi.",
         },
         {
           href: "/prediksi",
@@ -27,10 +26,16 @@ export default function HasilPage() {
           title: "Prediksi",
           description:
             "Atur mode hemat, seimbang, atau aman, lalu lihat faktor yang membentuk saran produksi.",
-          tag: "Segera hadir",
+        },
+        {
+          href: "/order",
+          icon: "bag",
+          title: "Order",
+          description:
+            "Pesanan baru, pre-order, dan riwayat order dengan status yang jelas.",
         },
       ]}
-      note="Angka contoh dari akun demo Warung Bu Sari ada di Beranda. Halaman ini akan terisi setelah catatan harian terkumpul."
+      note="Halaman laporan, prediksi, dan order memakai data contoh Warung Bu Sari yang sama dengan Beranda. Perubahan di halamannya hanya bertahan selama tab terbuka."
     />
   );
 }
