@@ -281,7 +281,7 @@
   gap: 9px;
   padding: 12px;
   border: 1px solid #ccebd8;
-  border-radius: 12px;
+  border-radius: var(--card-inner-radius, 10px);
   background: var(--primary-soft);
   color: var(--ink);
   font-size: 12px;
@@ -294,7 +294,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 6px;
   background: #ffffff;
   color: var(--primary-strong);
 }
@@ -640,7 +640,7 @@
   margin-top: 12px !important;
   padding: 9px 12px;
   border: 1px solid #ccebd8;
-  border-radius: 12px;
+  border-radius: var(--card-inner-radius, 10px);
   background: var(--primary-soft);
   color: var(--primary-strong);
   font-size: 12px;
@@ -919,7 +919,7 @@
   min-height: 62px;
   padding: 10px 12px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: var(--card-inner-radius, 10px);
   color: var(--ink);
   text-decoration: none;
   transition:
