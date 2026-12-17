@@ -2,6 +2,8 @@ import { it } from "vitest";
 import assert from "node:assert/strict";
 import {
   formatRupiah,
+  menuFromApi,
+  menuToApiPayload,
   validateMenu,
   type Menu,
   type MenuFormValues,
@@ -105,4 +107,43 @@ it("format rupiah memakai pemisah ribuan Indonesia", () => {
   const text = formatRupiah(15000);
   assert.match(text, /15\.000/);
   assert.match(text, /^Rp/);
+});
+
+it("memetakan record API ke bentuk menu dan kembali tanpa kehilangan parameter", () => {
+  const menu = menuFromApi({
+    id: "menu-id",
+    name: "Ayam Geprek",
+    selling_price: 15000,
+    price: 15000,
+    estimated_cost: 8000,
+    carry_days: 2,
+    shelf_life: 48,
+    capacity_max: 120,
+    capacity: 120,
+    batch_min: 10,
+    is_active: false,
+  });
+
+  assert.deepEqual(menu, {
+    id: "menu-id",
+    name: "Ayam Geprek",
+    price: 15000,
+    cost: 8000,
+    shelfLifeDays: 2,
+    capacity: 120,
+    minBatch: 10,
+    active: false,
+  });
+  assert.deepEqual(menuToApiPayload(menu), {
+    name: "Ayam Geprek",
+    selling_price: 15000,
+    price: 15000,
+    estimated_cost: 8000,
+    carry_days: 2,
+    shelf_life: 48,
+    capacity_max: 120,
+    capacity: 120,
+    batch_min: 10,
+    is_active: false,
+  });
 });

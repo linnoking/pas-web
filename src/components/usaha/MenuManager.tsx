@@ -6,9 +6,12 @@ import {
   DEMO_MENUS,
   EMPTY_MENU_FORM,
   formatRupiah,
+  menuFromApi,
   menuToForm,
+  menuToApiPayload,
   validateMenu,
   type Menu,
+  type MenuApiRecord,
   type MenuErrors,
   type MenuField,
   type MenuFormValues,
@@ -31,7 +34,7 @@ function MenuForm({
   mode: FormMode;
   menus: Menu[];
   onCancel: () => void;
-  onSave: (value: Omit<Menu, "id">, id?: string) => Promise<void>;
+  onSave: (value: Omit<Menu, "id">, id?: string) => Promise<boolean>;
 }) {
   const baseId = useId();
   const editing = mode.type === "edit" ? menus.find((m) => m.id === mode.id) : null;
@@ -67,8 +70,11 @@ function MenuForm({
       return;
     }
     setSaving(true);
-    await onSave(result.value, editing?.id);
-    setSaving(false);
+    try {
+      await onSave(result.value, editing?.id);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -271,10 +277,65 @@ function MenuForm({
 }
 
 export default function MenuManager() {
-  const [menus, setMenus] = useState<Menu[]>(DEMO_MENUS);
+  const [menus, setMenus] = useState<Menu[]>([]);
+  const [dataMode, setDataMode] = useState<
+    "loading" | "demo" | "live" | "error"
+  >("loading");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [loadVersion, setLoadVersion] = useState(0);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [mode, setMode] = useState<FormMode | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadMenus = async () => {
+      setDataMode("loading");
+      setLoadError(null);
+      setActionError(null);
+      try {
+        const response = await fetch("/api/menus?includeInactive=true", {
+          cache: "no-store",
+        });
+        if (response.status === 401) {
+          if (!active) return;
+          setMenus(DEMO_MENUS);
+          setDataMode("demo");
+          return;
+        }
+
+        const body = (await response.json()) as {
+          menus?: MenuApiRecord[];
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(body.error ?? "Gagal memuat daftar menu.");
+        }
+        if (!Array.isArray(body.menus)) {
+          throw new Error("Respons daftar menu tidak valid.");
+        }
+        if (!active) return;
+        setMenus(body.menus.map(menuFromApi));
+        setDataMode("live");
+      } catch (error) {
+        if (!active) return;
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "Gagal memuat daftar menu. Coba lagi.",
+        );
+        setDataMode("error");
+      }
+    };
+
+    void loadMenus();
+    return () => {
+      active = false;
+    };
+  }, [loadVersion]);
 
   useEffect(() => {
     if (!toast) return;
@@ -283,6 +344,44 @@ export default function MenuManager() {
   }, [toast]);
 
   const save = async (value: Omit<Menu, "id">, id?: string) => {
+    setActionError(null);
+    if (dataMode === "live") {
+      try {
+        const response = await fetch(id ? `/api/menus/${id}` : "/api/menus", {
+          method: id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(menuToApiPayload(value)),
+        });
+        const body = (await response.json()) as {
+          menu?: MenuApiRecord;
+          error?: string;
+        };
+        if (!response.ok || !body.menu) {
+          throw new Error(body.error ?? "Menu belum berhasil disimpan.");
+        }
+        const savedMenu = menuFromApi(body.menu);
+        setMenus((prev) =>
+          id
+            ? prev.map((menu) => (menu.id === id ? savedMenu : menu))
+            : [...prev, savedMenu],
+        );
+        setToast(
+          id
+            ? `${savedMenu.name} berhasil diubah.`
+            : `${savedMenu.name} ditambahkan ke daftar menu.`,
+        );
+        setMode(null);
+        return true;
+      } catch (error) {
+        setActionError(
+          error instanceof Error
+            ? error.message
+            : "Menu belum berhasil disimpan. Coba lagi.",
+        );
+        return false;
+      }
+    }
+
     await new Promise((resolve) => window.setTimeout(resolve, 420));
     if (id) {
       setMenus((prev) =>
@@ -290,29 +389,86 @@ export default function MenuManager() {
       );
       setToast(`${value.name} berhasil diubah.`);
     } else {
-      const newMenu: Menu = {
-        ...value,
-        id: `menu-${Date.now().toString(36)}`,
-      };
-      setMenus((prev) => [...prev, newMenu]);
+      setMenus((prev) => [
+        ...prev,
+        { ...value, id: `menu-${Date.now().toString(36)}` },
+      ]);
       setToast(`${value.name} ditambahkan ke daftar menu.`);
     }
     setMode(null);
+    return true;
   };
 
-  const toggleActive = (id: string) => {
-    setMenus((prev) =>
-      prev.map((menu) =>
-        menu.id === id ? { ...menu, active: !menu.active } : menu,
-      ),
-    );
-  };
-
-  const remove = (id: string) => {
+  const toggleActive = async (id: string) => {
     const target = menus.find((menu) => menu.id === id);
-    setMenus((prev) => prev.filter((menu) => menu.id !== id));
-    setConfirmId(null);
-    if (target) setToast(`${target.name} dihapus dari daftar.`);
+    if (!target || pendingAction) return;
+    const active = !target.active;
+    setActionError(null);
+    setPendingAction(id);
+    try {
+      if (dataMode === "live") {
+        const response = await fetch(`/api/menus/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ is_active: active }),
+        });
+        const body = (await response.json()) as {
+          menu?: MenuApiRecord;
+          error?: string;
+        };
+        if (!response.ok || !body.menu) {
+          throw new Error(body.error ?? "Status menu belum berhasil diubah.");
+        }
+        const updatedMenu = menuFromApi(body.menu);
+        setMenus((prev) =>
+          prev.map((menu) => (menu.id === id ? updatedMenu : menu)),
+        );
+      } else {
+        setMenus((prev) =>
+          prev.map((menu) => (menu.id === id ? { ...menu, active } : menu)),
+        );
+      }
+      setToast(
+        `${target.name} ${active ? "diaktifkan" : "dinonaktifkan"}.`,
+      );
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Status menu belum berhasil diubah. Coba lagi.",
+      );
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  const remove = async (id: string) => {
+    const target = menus.find((menu) => menu.id === id);
+    if (!target || pendingAction) return;
+    setActionError(null);
+    setPendingAction(id);
+    try {
+      if (dataMode === "live") {
+        const response = await fetch(`/api/menus/${id}?hard=true`, {
+          method: "DELETE",
+        });
+        const body = (await response.json()) as { error?: string };
+        if (!response.ok) {
+          throw new Error(body.error ?? "Menu belum berhasil dihapus.");
+        }
+      }
+      setMenus((prev) => prev.filter((menu) => menu.id !== id));
+      setConfirmId(null);
+      setToast(`${target.name} dihapus dari daftar menu.`);
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Menu belum berhasil dihapus. Coba lagi.",
+      );
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   const activeCount = menus.filter((menu) => menu.active).length;
@@ -336,6 +492,7 @@ export default function MenuManager() {
             type="button"
             className="menu-btn menu-btn--primary"
             onClick={() => setMode({ type: "add" })}
+            disabled={dataMode === "loading" || dataMode === "error"}
           >
             <Icon name="plus" size={16} />
             Tambah menu
@@ -343,10 +500,37 @@ export default function MenuManager() {
         </div>
       </header>
 
-      <p className="menu-demo-note" role="note">
-        Mode demo: perubahan menu hanya tersimpan selama halaman ini terbuka,
-        belum dikirim ke server.
-      </p>
+      {dataMode === "demo" ? (
+        <p className="menu-demo-note" role="note">
+          Mode demo: perubahan menu hanya tersimpan selama halaman ini terbuka,
+          belum dikirim ke server.
+        </p>
+      ) : null}
+
+      {dataMode === "loading" ? (
+        <p aria-live="polite" aria-busy="true">
+          Memuat daftar menu…
+        </p>
+      ) : null}
+
+      {dataMode === "error" ? (
+        <div className="menu-error" role="alert">
+          <p>{loadError ?? "Gagal memuat daftar menu."}</p>
+          <button
+            type="button"
+            className="menu-btn menu-btn--ghost is-small"
+            onClick={() => setLoadVersion((value) => value + 1)}
+          >
+            Coba lagi
+          </button>
+        </div>
+      ) : null}
+
+      {actionError ? (
+        <p className="menu-error" role="alert">
+          {actionError}
+        </p>
+      ) : null}
 
       {toast ? (
         <p className="menu-toast" role="status" aria-live="polite">
@@ -355,7 +539,7 @@ export default function MenuManager() {
         </p>
       ) : null}
 
-      {mode ? (
+      {mode && dataMode !== "loading" && dataMode !== "error" ? (
         <MenuForm
           key={mode.type === "edit" ? mode.id : "add"}
           mode={mode}
@@ -374,7 +558,8 @@ export default function MenuManager() {
         </p>
       </div>
 
-      {menus.length === 0 ? (
+      {dataMode === "loading" || dataMode === "error" ? null : menus.length ===
+        0 ? (
         <div className="menu-empty">
           <span className="menu-empty-icon">
             <Icon name="menu" size={32} />
@@ -450,6 +635,7 @@ export default function MenuManager() {
                     type="button"
                     className="menu-btn menu-btn--ghost is-small"
                     onClick={() => toggleActive(menu.id)}
+                    disabled={pendingAction !== null}
                   >
                     {menu.active ? "Nonaktifkan" : "Aktifkan"}
                   </button>
@@ -457,6 +643,7 @@ export default function MenuManager() {
                     type="button"
                     className="menu-btn menu-btn--danger is-small"
                     onClick={() => setConfirmId(menu.id)}
+                    disabled={pendingAction !== null}
                   >
                     <Icon name="close" size={16} />
                     Hapus
@@ -473,8 +660,9 @@ export default function MenuManager() {
                         type="button"
                         className="menu-btn menu-btn--danger is-small"
                         onClick={() => remove(menu.id)}
+                        disabled={pendingAction !== null}
                       >
-                        Ya, hapus
+                        {pendingAction === menu.id ? "Menghapus…" : "Ya, hapus"}
                       </button>
                       <button
                         type="button"
