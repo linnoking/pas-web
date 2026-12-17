@@ -339,7 +339,7 @@ export function buildBerandaData(): BerandaData {
         meta: "3/5 menu",
         desc: "3 dari 5 menu sudah dicatat",
         percent: 60,
-        href: "/order",
+        href: "/catat",
         highlight: true,
       },
       {
@@ -356,7 +356,7 @@ export function buildBerandaData(): BerandaData {
         meta: "1/3 menu",
         desc: "1 dari 3 menu sudah diisi",
         percent: 33,
-        href: "/pengaturan",
+        href: "/usaha",
       },
       {
         id: "t4",
