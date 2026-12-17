@@ -2,6 +2,6 @@
 
 import { ErrorState } from "@/components/states/States";
 
-export default function SegmentError({ reset }: { reset: () => void }) {
-  return <ErrorState onRetry={reset} />;
+export default function SegmentError({ retry }: { retry: () => void }) {
+  return <ErrorState onRetry={retry} />;
 }

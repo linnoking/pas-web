@@ -2,6 +2,6 @@
 
 import SegmentError from "@/components/states/SegmentError";
 
-export default function HasilError({ reset }: { reset: () => void }) {
-  return <SegmentError reset={reset} />;
+export default function HasilError({ retry }: { retry: () => void }) {
+  return <SegmentError retry={retry} />;
 }
