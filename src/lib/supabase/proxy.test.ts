@@ -97,6 +97,58 @@ describe("updateSession", () => {
     );
   });
 
+  it("sets the demo cookie when an unauthenticated visitor opens /demo", async () => {
+    getClaimsMock.mockResolvedValue({ data: null, error: null });
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getClaims: getClaimsMock,
+      },
+    });
+
+    const request = new NextRequest("http://localhost:3000/demo");
+    const result = await updateSession(request);
+
+    expect(result.claims).toBeNull();
+    expect(result.response.status).toBe(200);
+    expect(result.response.cookies.get("pas-demo")?.value).toBe("1");
+  });
+
+  it("allows protected app routes in demo mode (pas-demo cookie) without redirecting", async () => {
+    getClaimsMock.mockResolvedValue({ data: null, error: null });
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getClaims: getClaimsMock,
+      },
+    });
+
+    for (const path of ["/beranda", "/catat", "/hasil", "/usaha", "/stok"]) {
+      const request = new NextRequest(`http://localhost:3000${path}`, {
+        headers: { cookie: "pas-demo=1" },
+      });
+      const result = await updateSession(request);
+
+      expect(result.claims).toBeNull();
+      expect(result.response.status).toBe(200);
+      expect(result.response.headers.get("location")).toBeNull();
+    }
+  });
+
+  it("demo cookie does not unlock protected API routes", async () => {
+    getClaimsMock.mockResolvedValue({ data: null, error: null });
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getClaims: getClaimsMock,
+      },
+    });
+
+    const request = new NextRequest("http://localhost:3000/api/menus", {
+      headers: { cookie: "pas-demo=1" },
+    });
+    const result = await updateSession(request);
+
+    expect(result.response.status).toBe(401);
+  });
+
   it("returns 401 JSON for unauthenticated requests to protected API routes", async () => {
     getClaimsMock.mockResolvedValue({ data: null, error: null });
     createServerClientMock.mockReturnValue({
