@@ -3,7 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "@/components/icons";
+import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import { cn } from "@/lib/cn";
 import type {
   BerandaData,
@@ -135,7 +138,30 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
 
+  const prefersReducedMotion = useReducedMotion();
+  const layoutRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion || !layoutRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".v2-card",
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.42,
+          stagger: 0.055,
+          ease: "power2.out",
+          clearProps: "transform",
+        },
+      );
+    }, layoutRef);
+
+    return () => ctx.revert();
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     if (!openMenuId) return;
@@ -210,7 +236,8 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
   ];
 
   return (
-    <div className="v2-layout">
+    <SmoothScrollProvider>
+    <div className="v2-layout" ref={layoutRef}>
         <div className="v2-left">
           <section
             className="v2-metrics"
@@ -231,7 +258,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
                 </p>
                 <div className="v2-metric-compare">
                   <span>{metrics.planToday.compare}</span>
-                  <span className="v2-demo-tag">contoh</span>
                 </div>
               </div>
             </article>
@@ -251,7 +277,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
                 </p>
                 <div className="v2-metric-compare">
                   <span>{metrics.leftover7d.compare}</span>
-                  <span className="v2-demo-tag">contoh</span>
                 </div>
               </div>
             </article>
@@ -270,7 +295,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
                 </p>
                 <div className="v2-metric-compare">
                   <span>{metrics.stockCheck.compare}</span>
-                  <span className="v2-demo-tag">contoh</span>
                 </div>
               </div>
             </article>
@@ -297,7 +321,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
                 >
                   Rencana &amp; Stok
                 </h2>
-                <span className="v2-demo-tag">contoh</span>
               </div>
 
               <div className="v2-table-tools">
@@ -354,11 +377,22 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               })}
             </div>
 
-            {actionFeedback ? (
-              <p className="v2-action-toast" role="status" aria-live="polite">
-                {actionFeedback}
-              </p>
-            ) : null}
+            <AnimatePresence>
+              {actionFeedback ? (
+                <motion.p
+                  key={actionFeedback}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                  className="v2-action-toast"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {actionFeedback}
+                </motion.p>
+              ) : null}
+            </AnimatePresence>
 
             {/* Desktop & tablet table */}
             <div className="v2-table-wrap">
@@ -673,5 +707,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
           </section>
         </aside>
       </div>
+    </SmoothScrollProvider>
   );
 }

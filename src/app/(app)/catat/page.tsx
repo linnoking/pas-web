@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { EmptyState } from "@/components/states/States";
 
 export const metadata: Metadata = {
-  title: "Catat hari ini — PAS",
+  title: "Catat hari ini - PAS",
   description:
     "Catat produksi, porsi terjual, dan sisa hari ini dalam satu layar.",
 };

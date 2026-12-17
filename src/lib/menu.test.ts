@@ -1,11 +1,11 @@
-import test from "node:test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import {
   formatRupiah,
   validateMenu,
   type Menu,
   type MenuFormValues,
-} from "./menu.ts";
+} from "./menu";
 
 function form(overrides: Partial<MenuFormValues> = {}): MenuFormValues {
   return {
@@ -33,7 +33,7 @@ const EXISTING: Menu[] = [
   },
 ];
 
-test("menerima menu yang valid dan mengubah angka menjadi number", () => {
+it("menerima menu yang valid dan mengubah angka menjadi number", () => {
   const result = validateMenu(form());
   assert.equal(result.ok, true);
   if (!result.ok) return;
@@ -47,7 +47,7 @@ test("menerima menu yang valid dan mengubah angka menjadi number", () => {
   assert.equal(result.value.active, true);
 });
 
-test("menolak harga dan modal nol atau negatif", () => {
+it("menolak harga dan modal nol atau negatif", () => {
   const zero = validateMenu(form({ price: "0", cost: "0" }));
   assert.equal(zero.ok, false);
   if (!zero.ok) {
@@ -59,7 +59,7 @@ test("menolak harga dan modal nol atau negatif", () => {
   assert.equal(negative.ok, false);
 });
 
-test("menolak masa jual di luar 1 sampai 7 hari", () => {
+it("menolak masa jual di luar 1 sampai 7 hari", () => {
   const zero = validateMenu(form({ shelfLifeDays: "0" }));
   assert.equal(zero.ok, false);
   if (!zero.ok) {
@@ -70,7 +70,7 @@ test("menolak masa jual di luar 1 sampai 7 hari", () => {
   assert.equal(tooLong.ok, false);
 });
 
-test("batch minimum tidak boleh melebihi kapasitas", () => {
+it("batch minimum tidak boleh melebihi kapasitas", () => {
   const result = validateMenu(form({ capacity: "20", minBatch: "25" }));
   assert.equal(result.ok, false);
   if (!result.ok) {
@@ -81,7 +81,7 @@ test("batch minimum tidak boleh melebihi kapasitas", () => {
   }
 });
 
-test("menolak nama menu kosong dan nama yang sudah dipakai", () => {
+it("menolak nama menu kosong dan nama yang sudah dipakai", () => {
   const empty = validateMenu(form({ name: "   " }));
   assert.equal(empty.ok, false);
   if (!empty.ok) assert.equal(empty.errors.name, "Isi nama menu.");
@@ -93,7 +93,7 @@ test("menolak nama menu kosong dan nama yang sudah dipakai", () => {
   if (!duplicate.ok) assert.equal(duplicate.errors.name, "Nama menu ini sudah ada.");
 });
 
-test("menu yang sedang diedit boleh memakai namanya sendiri", () => {
+it("menu yang sedang diedit boleh memakai namanya sendiri", () => {
   const result = validateMenu(form({ name: "Ayam Geprek" }), {
     menus: EXISTING,
     editingId: "ayam-geprek",
@@ -101,7 +101,7 @@ test("menu yang sedang diedit boleh memakai namanya sendiri", () => {
   assert.equal(result.ok, true);
 });
 
-test("format rupiah memakai pemisah ribuan Indonesia", () => {
+it("format rupiah memakai pemisah ribuan Indonesia", () => {
   const text = formatRupiah(15000);
   assert.match(text, /15\.000/);
   assert.match(text, /^Rp/);
