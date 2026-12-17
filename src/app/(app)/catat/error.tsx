@@ -2,6 +2,6 @@
 
 import SegmentError from "@/components/states/SegmentError";
 
-export default function CatatError({ reset }: { reset: () => void }) {
-  return <SegmentError reset={reset} />;
+export default function CatatError({ retry }: { retry: () => void }) {
+  return <SegmentError retry={retry} />;
 }

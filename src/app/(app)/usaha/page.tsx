@@ -14,13 +14,6 @@ export default function UsahaPage() {
       description="Semua yang berkaitan dengan usaha: profil, menu, stok, dan nota yang dipakai PAS."
       cards={[
         {
-          href: "/onboarding",
-          icon: "user",
-          title: "Profil usaha",
-          description:
-            "Nama, kategori, lokasi, dan jam buka yang dipakai PAS untuk menyusun saran.",
-        },
-        {
           href: "/usaha/menu",
           icon: "menu",
           title: "Menu",
@@ -42,7 +35,7 @@ export default function UsahaPage() {
             "Tulis isi nota secara manual, lampirkan foto sebagai pratinjau, lalu tandai sudah dicatat.",
         },
       ]}
-      note="Profil dan menu bisa diubah dari halaman ini. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."
+      note="Daftar menu bisa diubah di halaman Menu. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi, jadi perubahan belum tersimpan di server."
     />
   );
 }
