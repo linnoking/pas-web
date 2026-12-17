@@ -5,10 +5,10 @@ import { Icon } from "@/components/icons";
 import "@/components/onboarding/onboarding.css";
 
 export default function OnboardingError({
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <main className="onb">
@@ -29,7 +29,7 @@ export default function OnboardingError({
           <button
             type="button"
             className="onb-btn onb-btn--primary"
-            onClick={reset}
+            onClick={retry}
           >
             <Icon name="refresh" size={16} />
             Coba lagi
