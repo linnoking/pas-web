@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import HubPage from "@/components/shell/HubPage";
 
 export const metadata: Metadata = {
-  title: "Usaha — PAS",
+  title: "Usaha - PAS",
   description: "Profil usaha, stok, nota, dan pengaturan Warung Bu Sari.",
 };
 
@@ -25,10 +25,10 @@ export default function UsahaPage() {
           icon: "receipt",
           title: "Nota",
           description:
-            "Unggah foto nota, review hasil baca, lalu simpan sebagai catatan order.",
+            "Unggah foto nota, periksa hasil bacanya, lalu simpan sebagai catatan order.",
         },
       ]}
-      note="Profil usaha dan daftar menu menyusul. Saat ini shell memakai akun demo Warung Bu Sari tanpa autentikasi."
+      note="Profil usaha dan daftar menu menyusul. Saat ini kamu memakai akun contoh Warung Bu Sari."
     />
   );
 }

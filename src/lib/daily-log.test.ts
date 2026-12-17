@@ -1,4 +1,4 @@
-import test from "node:test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import {
   cancelRecord,
@@ -10,7 +10,7 @@ import {
   type EntryForm,
   type SavedRecord,
   type StockLot,
-} from "./daily-log.ts";
+} from "./daily-log";
 
 function entry(overrides: Partial<EntryForm> = {}): EntryForm {
   return {
@@ -33,7 +33,7 @@ function lots(): StockLot[] {
   ];
 }
 
-test("sisa dihitung dari produksi hari ini setelah stok lama terpakai", () => {
+it("sisa dihitung dari produksi hari ini setelah stok lama terpakai", () => {
   const result = validateEntry(entry(), { initialStock: 7, shelfLifeDays: 2 });
   assert.equal(result.ok, true);
   if (!result.ok) return;
@@ -47,7 +47,7 @@ test("sisa dihitung dari produksi hari ini setelah stok lama terpakai", () => {
   assert.equal(result.value.notStored, 0);
 });
 
-test("stok lama yang belum terjual tidak menambah sisa produksi", () => {
+it("stok lama yang belum terjual tidak menambah sisa produksi", () => {
   const result = validateEntry(entry({ made: "5", sold: "3" }), {
     initialStock: 7,
     shelfLifeDays: 2,
@@ -62,7 +62,7 @@ test("stok lama yang belum terjual tidak menambah sisa produksi", () => {
   assert.equal(result.value.keep, 5);
 });
 
-test("menolak terjual lebih besar dari stok tersedia", () => {
+it("menolak terjual lebih besar dari stok tersedia", () => {
   const result = validateEntry(entry({ sold: "28" }), { initialStock: 7, shelfLifeDays: 2 });
   assert.equal(result.ok, false);
   if (!result.ok) {
@@ -70,7 +70,7 @@ test("menolak terjual lebih besar dari stok tersedia", () => {
   }
 });
 
-test("menolak sisa yang disimpan melebihi sisa", () => {
+it("menolak sisa yang disimpan melebihi sisa", () => {
   const result = validateEntry(entry({ keep: "13" }), { initialStock: 7, shelfLifeDays: 2 });
   assert.equal(result.ok, false);
   if (!result.ok) {
@@ -81,7 +81,7 @@ test("menolak sisa yang disimpan melebihi sisa", () => {
   }
 });
 
-test("campuran tidak dianggap semuanya dibuang", () => {
+it("campuran tidak dianggap semuanya dibuang", () => {
   const result = validateEntry(
     entry({
       made: "10",
@@ -102,7 +102,7 @@ test("campuran tidak dianggap semuanya dibuang", () => {
   assert.equal(breakdown.shared, 7);
 });
 
-test("campuran yang jumlahnya tidak pas ditolak", () => {
+it("campuran yang jumlahnya tidak pas ditolak", () => {
   const result = validateEntry(
     entry({
       made: "10",
@@ -123,7 +123,7 @@ test("campuran yang jumlahnya tidak pas ditolak", () => {
   }
 });
 
-test("menu bermasa jual 1 hari tidak menyimpan sisa", () => {
+it("menu bermasa jual 1 hari tidak menyimpan sisa", () => {
   const result = validateEntry(
     entry({ made: "10", sold: "5", keep: "" }),
     { initialStock: 0, shelfLifeDays: 1 },
@@ -148,7 +148,7 @@ test("menu bermasa jual 1 hari tidak menyimpan sisa", () => {
   }
 });
 
-test("FEFO memakai stok yang paling dekat batas jual lebih dulu", () => {
+it("FEFO memakai stok yang paling dekat batas jual lebih dulu", () => {
   const sorted = sortLotsFefo(lots());
   assert.deepEqual(
     sorted.map((lot) => lot.id),
@@ -169,14 +169,14 @@ test("FEFO memakai stok yang paling dekat batas jual lebih dulu", () => {
   assert.equal(short.unfulfilled, 1);
 });
 
-test("membatalkan catatan hanya terjadi setelah dikonfirmasi", () => {
+it("membatalkan catatan hanya terjadi setelah dikonfirmasi", () => {
   const record: SavedRecord = { savedAt: 1, entries: [], streak: 4 };
   assert.equal(cancelRecord(record, false), record);
   assert.equal(cancelRecord(record, true), null);
   assert.equal(cancelRecord(null, true), null);
 });
 
-test("ringkasan memisahkan sisa yang disimpan dan tidak disimpan", () => {
+it("ringkasan memisahkan sisa yang disimpan dan tidak disimpan", () => {
   const first = validateEntry(
     entry({
       made: "10",

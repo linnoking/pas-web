@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import HubPage from "@/components/shell/HubPage";
 
 export const metadata: Metadata = {
-  title: "Hasil — PAS",
+  title: "Hasil - PAS",
   description: "Ringkasan hasil usaha: laporan dan prediksi produksi.",
 };
 

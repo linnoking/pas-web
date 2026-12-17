@@ -24,7 +24,7 @@ const NAV_TABS: NavTab[] = [
     href: "/catat",
     label: "Catat",
     icon: "edit",
-    match: ["/catat", "/order"],
+    match: ["/catat", "/order", "/nota"],
   },
   {
     href: "/hasil",
@@ -36,7 +36,7 @@ const NAV_TABS: NavTab[] = [
     href: "/usaha",
     label: "Usaha",
     icon: "store",
-    match: ["/usaha", "/pengaturan", "/stok", "/nota"],
+    match: ["/usaha", "/pengaturan", "/stok"],
   },
 ];
 
@@ -126,7 +126,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/beranda"
               className="pas-brand"
-              aria-label="PAS — Beranda"
+              aria-label="PAS - Beranda"
             >
               <span className="pas-brand-mark" aria-hidden="true">
                 <Image
@@ -214,6 +214,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="pas-topbar-right">
+            <Link
+              href="/pengaturan"
+              className="pas-circle-btn pas-desktop-only"
+              aria-label="Pengaturan"
+              title="Pengaturan"
+            >
+              <Icon name="settings" size={20} />
+            </Link>
+
             <button
               type="button"
               className="pas-reload"
