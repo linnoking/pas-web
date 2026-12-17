@@ -7,13 +7,33 @@ import {
 } from "./usaha";
 
 describe("LOM-23 Usaha validation helpers", () => {
-  it("menerima profil usaha yang valid", () => {
-    expect(validateUsahaProfile(DEFAULT_USAHA_PROFILE)).toBeNull();
+  it("menerima profil usaha yang valid dengan lokasi pilihan", () => {
+    expect(
+      validateUsahaProfile({
+        ...DEFAULT_USAHA_PROFILE,
+        location: WEATHER_LOCATION_PRESETS[1],
+      }),
+    ).toBeNull();
+  });
+
+  it("menolak lokasi contoh sebagai lokasi usaha", () => {
+    expect(DEFAULT_USAHA_PROFILE.location.isSample).toBe(true);
+    const err = validateUsahaProfile(DEFAULT_USAHA_PROFILE);
+    expect(err).toBeTruthy();
+  });
+
+  it("menolak koordinat cuaca di luar rentang valid", () => {
+    const err = validateUsahaProfile({
+      ...DEFAULT_USAHA_PROFILE,
+      location: { ...WEATHER_LOCATION_PRESETS[1], lat: 999 },
+    });
+    expect(err).toBeTruthy();
   });
 
   it("menolak jam tutup lebih awal atau sama dengan jam buka", () => {
     const err = validateUsahaProfile({
       ...DEFAULT_USAHA_PROFILE,
+      location: WEATHER_LOCATION_PRESETS[1],
       openTime: "20:00",
       closeTime: "07:00",
     });

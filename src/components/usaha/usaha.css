@@ -116,7 +116,7 @@
 .pas-field input,
 .pas-field select {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -180,10 +180,22 @@
 }
 
 .pas-link-inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
   color: var(--primary-strong);
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.pas-usaha-wrap a:focus-visible,
+.pas-usaha-wrap button:focus-visible,
+.pas-usaha-wrap input:focus-visible,
+.pas-usaha-wrap select:focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 2px;
 }
 
 .pas-usaha-costs {
@@ -194,6 +206,7 @@
 
 .pas-usaha-cost-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -201,6 +214,10 @@
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--paper);
+}
+
+.pas-usaha-cost-label {
+  min-width: 0;
 }
 
 .pas-usaha-cost-row strong {
@@ -215,8 +232,10 @@
 }
 
 .pas-usaha-cost-row input {
-  width: 120px;
-  min-height: 36px;
+  flex: 1 1 120px;
+  max-width: 170px;
+  min-width: 0;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -237,6 +256,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 44px;
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -260,7 +280,8 @@
 
 .pas-email-form input {
   flex: 1 1 200px;
-  min-height: 40px;
+  min-width: 0;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -279,7 +300,7 @@
 }
 
 .pas-btn-danger-outline {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid #f0b9b9;
@@ -291,7 +312,7 @@
 }
 
 .pas-btn-danger {
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   border: 0;
@@ -319,6 +340,24 @@
   .pas-usaha-grid,
   .pas-usaha-sublinks {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 559px) {
+  .pas-field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pas-usaha-cost-row input {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pas-usaha-wrap .pas-btn:hover,
+  .pas-usaha-wrap .pas-sublink:hover {
+    transform: none;
   }
 }
 

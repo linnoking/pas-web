@@ -94,8 +94,21 @@ export function validateUsahaProfile(profile: UsahaProfile): string | null {
   if (profile.openTime >= profile.closeTime) {
     return "Jam tutup harus lebih akhir dari jam buka.";
   }
+  if (profile.location.isSample) {
+    return "Pilih lokasi usaha sebenarnya. Lokasi contoh saja belum bisa disimpan sebagai lokasi usaha.";
+  }
   if (!profile.location.adm4.trim()) {
     return "Lokasi cuaca harus dipilih.";
+  }
+  if (
+    !Number.isFinite(profile.location.lat) ||
+    !Number.isFinite(profile.location.lon) ||
+    profile.location.lat < -90 ||
+    profile.location.lat > 90 ||
+    profile.location.lon < -180 ||
+    profile.location.lon > 180
+  ) {
+    return "Koordinat lokasi cuaca tidak valid.";
   }
   return null;
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
+import { createClient } from "@/lib/supabase/client";
 import {
   DEFAULT_USAHA_MENU_COSTS,
   DEFAULT_USAHA_PROFILE,
@@ -60,6 +61,11 @@ export default function UsahaWorkspace() {
     tone: "ok" | "err";
     text: string;
   } | null>(null);
+  const [costStatus, setCostStatus] = useState<{
+    tone: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [accountBusy, setAccountBusy] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   const savedProfileJson = useSyncExternalStore(
@@ -75,14 +81,46 @@ export default function UsahaWorkspace() {
 
   let storedProfile: UsahaProfile = DEFAULT_USAHA_PROFILE;
   try {
-    const parsed = JSON.parse(savedProfileJson) as UsahaProfile | null;
+    const parsed = JSON.parse(savedProfileJson) as Partial<UsahaProfile> | null;
     if (parsed && typeof parsed.name === "string") {
-      storedProfile = parsed;
+      const loc = parsed.location;
+      const hasLocation =
+        loc != null &&
+        typeof loc.id === "string" &&
+        typeof loc.adm4 === "string" &&
+        typeof loc.lat === "number" &&
+        Number.isFinite(loc.lat) &&
+        typeof loc.lon === "number" &&
+        Number.isFinite(loc.lon);
+      storedProfile = {
+        ...DEFAULT_USAHA_PROFILE,
+        ...parsed,
+        name: parsed.name,
+        category: CATEGORIES.includes(
+          parsed.category as UsahaCategory,
+        )
+          ? (parsed.category as UsahaCategory)
+          : DEFAULT_USAHA_PROFILE.category,
+        openTime:
+          typeof parsed.openTime === "string" && parsed.openTime
+            ? parsed.openTime
+            : DEFAULT_USAHA_PROFILE.openTime,
+        closeTime:
+          typeof parsed.closeTime === "string" && parsed.closeTime
+            ? parsed.closeTime
+            : DEFAULT_USAHA_PROFILE.closeTime,
+        guestEmail:
+          typeof parsed.guestEmail === "string" ? parsed.guestEmail : null,
+        location: hasLocation
+          ? (loc as UsahaProfile["location"])
+          : DEFAULT_USAHA_PROFILE.location,
+      };
     }
   } catch {
     storedProfile = DEFAULT_USAHA_PROFILE;
   }
   const profile = draftProfile ?? storedProfile;
+  const hasUnsavedProfile = draftProfile !== null;
 
   let costOverrides: Record<string, number> = {};
   try {
@@ -116,12 +154,12 @@ export default function UsahaWorkspace() {
       setDraftProfile(null);
       setProfileStatus({
         tone: "ok",
-        text: "Profil usaha dan koordinat cuaca tersimpan.",
+        text: "Profil usaha dan koordinat cuaca tersimpan di browser ini (mode demo). Belum tersinkron ke server.",
       });
     } catch {
       setProfileStatus({
         tone: "err",
-        text: "Gagal menyimpan perubahan di penyimpanan browser.",
+        text: "Gagal menyimpan perubahan di penyimpanan browser. Perubahan belum tersimpan.",
       });
     }
   };
@@ -145,8 +183,15 @@ export default function UsahaWorkspace() {
       }
       window.localStorage.setItem(COST_STORAGE_KEY, JSON.stringify(map));
       window.dispatchEvent(new Event("pas:storage"));
+      setCostStatus({
+        tone: "ok",
+        text: "Biaya per satuan tersimpan di browser ini (mode demo).",
+      });
     } catch {
-      // Ignore storage errors in demo mode.
+      setCostStatus({
+        tone: "err",
+        text: "Gagal menyimpan biaya di penyimpanan browser. Biaya belum berubah.",
+      });
     }
   };
 
@@ -158,7 +203,7 @@ export default function UsahaWorkspace() {
       return;
     }
     const nextProfile: UsahaProfile = {
-      ...profile,
+      ...storedProfile,
       guestEmail: emailInput.trim(),
     };
     try {
@@ -167,19 +212,40 @@ export default function UsahaWorkspace() {
         JSON.stringify(nextProfile),
       );
       window.dispatchEvent(new Event("pas:storage"));
-      setDraftProfile(null);
+      // Draft profil yang belum disimpan tetap dipertahankan apa adanya.
+      // Hanya emailnya yang diselaraskan agar tidak hilang saat profil
+      // disimpan kemudian.
+      setDraftProfile((prev) =>
+        prev ? { ...prev, guestEmail: nextProfile.guestEmail } : prev,
+      );
     } catch {
-      // Ignore storage errors.
+      setAccountStatus({
+        tone: "err",
+        text: "Gagal menyimpan email di penyimpanan browser. Email belum tersimpan.",
+      });
+      return;
     }
     setEmailInput("");
     setAccountStatus({
       tone: "ok",
-      text: `Email ${nextProfile.guestEmail} terhubung. Data mode tamu siap dipindahkan.`,
+      text: `Email ${nextProfile.guestEmail} disimpan hanya di browser ini (demo). Email belum diverifikasi, belum terhubung ke akun, dan data belum dipindahkan atau tersinkron.`,
     });
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (accountBusy) return;
+    setAccountBusy(true);
+    setAccountStatus(null);
+    try {
+      // Akhiri sesi server bila ada. Di mode demo tanpa sesi atau tanpa
+      // konfigurasi Supabase, langkah ini dilewati dan pengguna tetap
+      // diarahkan ke halaman masuk.
+      await createClient().auth.signOut();
+    } catch {
+      // Tidak ada sesi yang bisa diakhiri di mode demo.
+    }
     router.push("/login");
+    router.refresh();
   };
 
   const handleDeleteAccount = () => {
@@ -188,15 +254,21 @@ export default function UsahaWorkspace() {
       window.localStorage.removeItem(COST_STORAGE_KEY);
       window.dispatchEvent(new Event("pas:storage"));
     } catch {
-      // Ignore storage errors.
+      setAccountStatus({
+        tone: "err",
+        text: "Gagal menghapus data demo di penyimpanan browser. Data belum terhapus.",
+      });
+      return;
     }
     setDeleteConfirm(false);
     setDraftProfile(null);
+    setEmailInput("");
+    setCostStatus(null);
+    setProfileStatus(null);
     setAccountStatus({
       tone: "ok",
-      text: "Data sesi lokal dihapus. Mengarahkan ke halaman awal...",
+      text: "Data demo di browser ini terhapus. Akun server bila ada tidak terhapus dari halaman ini.",
     });
-    router.push("/");
   };
 
   return (
@@ -206,20 +278,25 @@ export default function UsahaWorkspace() {
           <div className="pas-usaha-title-row">
             <p className="pas-usaha-eyebrow">Usaha</p>
             <span className="pas-usaha-tag">
-              {profile.location.isSample ? "lokasi contoh" : "lokasi tersimpan"}
+              {profile.location.isSample
+                ? "lokasi contoh"
+                : hasUnsavedProfile
+                  ? "lokasi dipilih, belum tersimpan"
+                  : "lokasi usaha tersimpan lokal"}
             </span>
           </div>
           <h1>Pengaturan usaha, lokasi cuaca &amp; akun</h1>
           <p className="pas-usaha-sub">
-            Semua pengaturan usaha dalam satu tempat. Lokasi yang dipilih di
-            sini dipakai untuk prakiraan cuaca, bukan lokasi contoh.
+            Semua pengaturan di halaman ini disimpan hanya di browser ini
+            (mode demo), bukan di server. Pilih lokasi usaha sebenarnya
+            untuk cuaca. Lokasi contoh tidak dianggap lokasi usaha.
           </p>
         </div>
 
         <div className="pas-usaha-quick">
           <Link href="/pengaturan" className="pas-btn pas-btn--primary">
             <Icon name="menu" size={16} />
-            Kelola menu
+            Kelola menu (Pengaturan demo)
           </Link>
           <Link href="/stok" className="pas-btn pas-btn--ghost">
             Stok harian
@@ -301,8 +378,14 @@ export default function UsahaWorkspace() {
             <h2>Lokasi untuk cuaca</h2>
             {profile.location.isSample ? (
               <span className="pas-usaha-warn-badge">Masih lokasi contoh</span>
+            ) : hasUnsavedProfile ? (
+              <span className="pas-usaha-warn-badge">
+                Dipilih, belum tersimpan
+              </span>
             ) : (
-              <span className="pas-usaha-ok-badge">Lokasi usaha aktif</span>
+              <span className="pas-usaha-ok-badge">
+                Lokasi usaha tersimpan lokal
+              </span>
             )}
           </div>
 
@@ -321,15 +404,28 @@ export default function UsahaWorkspace() {
           </label>
 
           <p className="pas-coord-note">
-            Koordinat aktif:{" "}
+            Koordinat pilihan:{" "}
             <strong>
               {profile.location.lat.toFixed(4)}, {profile.location.lon.toFixed(4)}
             </strong>{" "}
-            - Kode wilayah <strong>{profile.location.adm4}</strong>
+            - Kode wilayah <strong>{profile.location.adm4}</strong>.
+            {profile.location.isSample
+              ? " Ini masih lokasi contoh, pilih lokasi usaha sebenarnya sebelum menyimpan."
+              : hasUnsavedProfile
+                ? " Koordinat baru berlaku setelah profil disimpan."
+                : " Mode demo menyimpan koordinat ini hanya di browser ini. Cuaca server memakai lokasi usaha pada akun server bila sudah masuk."}
           </p>
+
+          {hasUnsavedProfile ? (
+            <p className="pas-coord-note">
+              Perubahan profil dan lokasi belum tersimpan. Tekan tombol
+              simpan di bawah.
+            </p>
+          ) : null}
 
           {profileStatus ? (
             <p
+              id="usaha-profile-feedback"
               className={
                 profileStatus.tone === "ok"
                   ? "pas-feedback is-ok"
@@ -353,26 +449,32 @@ export default function UsahaWorkspace() {
           >
             <div className="pas-usaha-card-head">
               <div>
-                <h2 id="usaha-menu-cost-title">Menu &amp; biaya per satuan</h2>
+                <h2 id="usaha-menu-cost-title">
+                  Menu contoh &amp; biaya per satuan
+                </h2>
                 <p className="pas-usaha-desc">
-                  Biaya per satuan dipakai untuk menghitung estimasi biaya
-                  terbuang di halaman Hasil.
+                  Ubah biaya per satuan menu contoh di daftar ini. Nilai
+                  tersimpan di browser ini (mode demo) dan belum terbaca di
+                  halaman Hasil mode demo untuk estimasi biaya terbuang.
+                  Kelola menu lengkap belum tersedia. Halaman Pengaturan
+                  masih berupa contoh.
                 </p>
               </div>
               <Link href="/pengaturan" className="pas-link-inline">
-                Semua menu
+                Pengaturan demo
               </Link>
             </div>
 
             <div className="pas-usaha-costs">
               {menuCosts.map((item) => (
                 <div key={item.id} className="pas-usaha-cost-row">
-                  <div>
+                  <div className="pas-usaha-cost-label">
                     <strong>{item.name}</strong>
                     <span>Saat ini: {formatRupiahId(item.unitCost)}</span>
                   </div>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={0}
                     step={500}
                     aria-label={`Biaya per satuan ${item.name}`}
@@ -382,6 +484,19 @@ export default function UsahaWorkspace() {
                 </div>
               ))}
             </div>
+
+            {costStatus ? (
+              <p
+                className={
+                  costStatus.tone === "ok"
+                    ? "pas-feedback is-ok"
+                    : "pas-feedback is-err"
+                }
+                role="status"
+              >
+                {costStatus.text}
+              </p>
+            ) : null}
 
             <div className="pas-usaha-sublinks">
               <Link href="/stok" className="pas-sublink">
@@ -402,29 +517,47 @@ export default function UsahaWorkspace() {
             <div className="pas-usaha-card-head">
               <h2 id="usaha-account-title">Akun &amp; sinkronisasi</h2>
               <span className="pas-usaha-tag">
-                {profile.guestEmail ? "email terhubung" : "mode tamu"}
+                {profile.guestEmail ? "email tersimpan lokal" : "mode demo"}
               </span>
             </div>
 
-            <p className="pas-usaha-desc">
-              {profile.guestEmail
-                ? `Terhubung dengan ${profile.guestEmail}. Catatan usahamu siap disinkronkan.`
-                : "Hubungkan email untuk memindahkan catatan dari mode tamu agar tidak hilang saat berganti perangkat."}
+            <p className="pas-usaha-desc" id="usaha-account-hint">
+              Halaman demo ini tidak menghubungkan email ke akun server dan
+              tidak memindahkan data tamu secara otomatis. Email berikut
+              hanya dicatat di browser ini, belum diverifikasi dan belum
+              tersinkron. Untuk akun sungguhan, masuk atau daftar dengan
+              email lewat halaman masuk (kode OTP). Data demo di browser
+              ini tetap hanya ada di perangkat ini.
             </p>
+
+            {profile.guestEmail ? (
+              <p className="pas-coord-note">
+                Email tersimpan lokal sebelumnya:{" "}
+                <strong>{profile.guestEmail}</strong> (belum terverifikasi
+                dan tidak tersinkron).
+              </p>
+            ) : null}
 
             <form className="pas-email-form" onSubmit={handleLinkEmail}>
               <input
                 type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={254}
                 value={emailInput}
                 onChange={(e) => {
                   setEmailInput(e.target.value);
                   setAccountStatus(null);
                 }}
                 placeholder="email@usahaanda.id"
-                aria-label="Email untuk menghubungkan akun"
+                aria-label="Email untuk dicatat di perangkat ini (mode demo)"
+                aria-describedby="usaha-account-hint"
               />
               <button type="submit" className="pas-btn pas-btn--primary">
-                Hubungkan email
+                Simpan email di perangkat ini
               </button>
             </form>
 
@@ -442,13 +575,17 @@ export default function UsahaWorkspace() {
             ) : null}
 
             <div className="pas-account-actions">
+              <Link href="/login" className="pas-btn pas-btn--primary">
+                Masuk / daftar dengan email
+              </Link>
               <button
                 type="button"
                 className="pas-btn pas-btn--ghost"
-                onClick={handleLogout}
+                onClick={() => void handleLogout()}
+                disabled={accountBusy}
               >
                 <Icon name="logout" size={16} />
-                Keluar
+                {accountBusy ? "Keluar..." : "Keluar"}
               </button>
 
               {!deleteConfirm ? (
@@ -457,17 +594,20 @@ export default function UsahaWorkspace() {
                   className="pas-btn-danger-outline"
                   onClick={() => setDeleteConfirm(true)}
                 >
-                  Hapus akun
+                  Hapus data demo
                 </button>
               ) : (
                 <div className="pas-delete-confirm" role="alert">
-                  <span>Yakin hapus akun dan data sesi ini?</span>
+                  <span>
+                    Hapus profil dan biaya demo yang tersimpan di browser
+                    ini? Akun server bila ada tidak terhapus dari sini.
+                  </span>
                   <button
                     type="button"
                     className="pas-btn-danger"
                     onClick={handleDeleteAccount}
                   >
-                    Ya, hapus
+                    Ya, hapus data lokal
                   </button>
                   <button
                     type="button"
@@ -479,6 +619,11 @@ export default function UsahaWorkspace() {
                 </div>
               )}
             </div>
+            <p className="pas-coord-note">
+              Keluar mengakhiri sesi server bila ada, lalu kembali ke
+              halaman masuk. Data demo di browser ini tidak terhapus saat
+              keluar.
+            </p>
           </section>
         </div>
       </div>
