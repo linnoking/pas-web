@@ -1,0 +1,142 @@
+/* Reusable loading, empty, and error states for the PAS app shell. */
+
+.pas-state {
+  width: 100%;
+  max-width: 560px;
+  margin: clamp(20px, 6vh, 64px) auto 0;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid var(--line, #e0ede5);
+  border-radius: 24px;
+  background: var(--card, #ffffff);
+  box-shadow: 0 18px 40px rgba(12, 41, 24, 0.06);
+  text-align: center;
+}
+
+.pas-state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  border-radius: 20px;
+  background: var(--primary-soft, #e5f7ec);
+  color: var(--primary-strong, #0c6b39);
+}
+
+.pas-state-icon.is-error {
+  background: var(--danger-soft, #fdece7);
+  color: var(--danger, #c04628);
+}
+
+.pas-state-eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted, #7b9585);
+}
+
+.pas-state-title {
+  margin: 0 auto;
+  max-width: 34ch;
+  font-family: var(--font-display, cursive);
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--ink, #0c2918);
+  text-wrap: balance;
+}
+
+.pas-state-body {
+  margin: 10px auto 0;
+  max-width: 42ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--mid, #4a6655);
+}
+
+.pas-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* Skeleton */
+
+.pas-state--loading {
+  max-width: 1080px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+.pas-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.pas-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line, #e0ede5);
+  border-radius: 20px;
+  background: var(--card, #ffffff);
+}
+
+.pas-skeleton {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #ecf6f0 0%,
+    #f7fcf9 45%,
+    #ecf6f0 100%
+  );
+  background-size: 220% 100%;
+  animation: pas-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.pas-skeleton.is-eyebrow {
+  width: 38%;
+  height: 9px;
+}
+
+.pas-skeleton.is-title {
+  width: 62%;
+  height: 24px;
+  border-radius: 8px;
+}
+
+.pas-skeleton.is-line {
+  width: 100%;
+}
+
+.pas-skeleton.is-short {
+  width: 72%;
+}
+
+@keyframes pas-skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pas-skeleton {
+    animation: none;
+  }
+}

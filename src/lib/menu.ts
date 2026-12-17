@@ -9,6 +9,49 @@ export type Menu = {
   active: boolean;
 };
 
+export type MenuApiRecord = {
+  id: string;
+  name: string;
+  selling_price: number;
+  price: number;
+  estimated_cost: number | null;
+  carry_days: number | null;
+  shelf_life: number | null;
+  capacity_max: number | null;
+  capacity: number | null;
+  batch_min: number | null;
+  is_active: boolean;
+};
+
+export type MenuApiPayload = Omit<MenuApiRecord, "id">;
+
+export function menuFromApi(record: MenuApiRecord): Menu {
+  return {
+    id: record.id,
+    name: record.name,
+    price: record.selling_price ?? record.price,
+    cost: record.estimated_cost ?? 0,
+    shelfLifeDays: record.carry_days ?? 1,
+    capacity: record.capacity_max ?? record.capacity ?? 100,
+    minBatch: record.batch_min ?? 1,
+    active: record.is_active,
+  };
+}
+
+export function menuToApiPayload(menu: Omit<Menu, "id">): MenuApiPayload {
+  return {
+    name: menu.name,
+    selling_price: menu.price,
+    price: menu.price,
+    estimated_cost: menu.cost,
+    carry_days: menu.shelfLifeDays,
+    shelf_life: menu.shelfLifeDays * 24,
+    capacity_max: menu.capacity,
+    capacity: menu.capacity,
+    batch_min: menu.minBatch,
+    is_active: menu.active,
+  };
+}
 export type MenuFormValues = {
   name: string;
   price: string;
