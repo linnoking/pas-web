@@ -457,10 +457,38 @@ export function mapLiveDashboardToBerandaData(
     },
   ];
 
+  const primaryRow = planStockRows[0];
+  const otherMenus = planStockRows.slice(1, 4).map((row) => ({
+    id: row.id,
+    name: row.menu,
+    portions: row.planQty,
+    unit: "porsi",
+    note: row.status === "Layak jual" ? "Stok masih layak jual" : "Siap diproduksi",
+  }));
+  const recordedDaysSet = new Set(input.dailyLogs.map((l) => l.log_date));
+
   return {
     dateLabel: formatLongIndonesianDate(input.todayDate),
+    greeting: `Selamat pagi, ${input.ownerName}`,
     ownerName: input.ownerName,
     businessName: input.business.name,
+    weather: {
+      summary: "Berawan",
+      tempLabel: "27°C",
+      note: "Prakiraan lokasi usaha",
+    },
+    streakDays: Math.min(recordedDaysSet.size, 7),
+    recordedDaysCount: recordedDaysSet.size,
+    heroPlan: {
+      menuName: primaryRow ? primaryRow.menu : "Menu utama",
+      portions: primaryRow ? primaryRow.planQty : planTodayTotal,
+      unit: "porsi",
+      context:
+        yesterdayPlanTotal > 0
+          ? `Kemarin ${yesterdayPlanTotal} porsi total`
+          : "Rekomendasi awal hari ini",
+      otherMenus,
+    },
     metrics: {
       planToday: {
         value: planTodayTotal,

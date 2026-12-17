@@ -41,10 +41,33 @@ export type TodayTask = {
   highlight?: boolean;
 };
 
+export type HeroMenuItem = {
+  id: string;
+  name: string;
+  portions: number;
+  unit: string;
+  note: string;
+};
+
 export type BerandaData = {
   dateLabel: string;
+  greeting: string;
   ownerName: string;
   businessName: string;
+  weather: {
+    summary: string;
+    tempLabel: string;
+    note: string;
+  };
+  streakDays: number;
+  recordedDaysCount: number;
+  heroPlan: {
+    menuName: string;
+    portions: number;
+    unit: string;
+    context: string;
+    otherMenus: HeroMenuItem[];
+  };
   metrics: {
     planToday: {
       value: number;
@@ -127,8 +150,45 @@ function scaleSeries(days: PortionDay[], factor: number): PortionDay[] {
 export function buildBerandaData(): BerandaData {
   return {
     dateLabel: "Minggu, 6 Desember",
+    greeting: "Selamat pagi, Bu Sari",
     ownerName: "Bu Sari",
     businessName: "Warung Bu Sari",
+    weather: {
+      summary: "Berawan",
+      tempLabel: "27°C",
+      note: "Kemungkinan hujan sore",
+    },
+    streakDays: 3,
+    recordedDaysCount: 28,
+    heroPlan: {
+      menuName: "Ayam Geprek",
+      portions: 86,
+      unit: "porsi",
+      context: "6 porsi lebih sedikit dari biasanya",
+      otherMenus: [
+        {
+          id: "nasi-goreng",
+          name: "Nasi Goreng",
+          portions: 42,
+          unit: "porsi",
+          note: "Stabil seperti akhir pekan lalu",
+        },
+        {
+          id: "es-teh",
+          name: "Es Teh",
+          portions: 60,
+          unit: "porsi",
+          note: "Dikurangi 6 porsi karena potensi hujan sore",
+        },
+        {
+          id: "tempe-mendoan",
+          name: "Tempe Mendoan",
+          portions: 45,
+          unit: "porsi",
+          note: "Stok kemarin masih layak jual",
+        },
+      ],
+    },
     metrics: {
       planToday: {
         value: 188,
