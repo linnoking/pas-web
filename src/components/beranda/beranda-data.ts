@@ -61,6 +61,8 @@ export type BerandaData = {
   };
   streakDays: number;
   recordedDaysCount: number;
+  isExampleData?: boolean;
+  recommendationNotice?: string | null;
   heroPlan: {
     menuName: string;
     portions: number;
@@ -160,6 +162,9 @@ export function buildBerandaData(): BerandaData {
     },
     streakDays: 3,
     recordedDaysCount: 28,
+    isExampleData: true,
+    recommendationNotice:
+      "Data contoh Warung Bu Sari. Catat penjualan usahamu untuk melihat saran berdasarkan datamu sendiri.",
     heroPlan: {
       menuName: "Ayam Geprek",
       portions: 86,
@@ -208,13 +213,13 @@ export function buildBerandaData(): BerandaData {
     chart: {
       insights: {
         "Semua menu":
-          "Saat hujan, sisa Es Teh cenderung naik. Coba kurangi 5–8 porsi.",
+          "Saat hujan, sisa Es Teh cenderung naik. Coba kurangi 5 sampai 8 porsi.",
         "Ayam Geprek":
-          "Menjelang akhir pekan, penjualan Ayam Geprek cenderung stabil di 80–88 porsi.",
+          "Menjelang akhir pekan, penjualan Ayam Geprek cenderung stabil di 80 sampai 88 porsi.",
         "Nasi Goreng":
-          "Saat sore hujan, pesan antar Nasi Goreng cenderung naik 4–6 porsi.",
+          "Saat sore hujan, pesan antar Nasi Goreng cenderung naik 4 sampai 6 porsi.",
         "Es Teh":
-          "Saat cuaca mendung atau hujan, sisa Es Teh cenderung naik. Kurangi 5–8 porsi.",
+          "Saat cuaca mendung atau hujan, sisa Es Teh cenderung naik. Kurangi 5 sampai 8 porsi.",
       },
       series7d: {
         "Semua menu": SERIES_7D_ALL,

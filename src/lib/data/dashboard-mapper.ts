@@ -74,6 +74,7 @@ export interface LiveDashboardInput {
   forecasts: Tables<"forecasts">[];
   summary7d?: Record<string, unknown> | null;
   wasteFingerprint?: Record<string, unknown> | null;
+  weather?: { summary: string; tempLabel: string; note: string } | null;
 }
 
 function parseIsoUtc(dateStr: string): Date {
@@ -203,11 +204,17 @@ export function mapLiveDashboardToBerandaData(
 
   const todayLogByMenu = new Map<string, Tables<"daily_logs">>();
   let yesterdayProducedTotal = 0;
+  const yesterdayProducedByMenu = new Map<string, number>();
   for (const log of input.dailyLogs) {
     if (log.log_date === input.todayDate) {
       todayLogByMenu.set(log.menu_id, log);
     } else if (log.log_date === yesterdayDate) {
-      yesterdayProducedTotal += log.produced_qty ?? log.portion_made ?? 0;
+      const produced = log.produced_qty ?? log.portion_made ?? 0;
+      yesterdayProducedTotal += produced;
+      yesterdayProducedByMenu.set(
+        log.menu_id,
+        (yesterdayProducedByMenu.get(log.menu_id) ?? 0) + produced,
+      );
     }
   }
 
@@ -457,36 +464,67 @@ export function mapLiveDashboardToBerandaData(
     },
   ];
 
-  const primaryRow = planStockRows[0];
-  const otherMenus = planStockRows.slice(1, 4).map((row) => ({
-    id: row.id,
-    name: row.menu,
-    portions: row.planQty,
-    unit: "porsi",
-    note: row.status === "Layak jual" ? "Stok masih layak jual" : "Siap diproduksi",
-  }));
+  const primaryRow = planStockRows.reduce<PlanStockRow | undefined>(
+    (best, row) => (!best || row.planQty > best.planQty ? row : best),
+    undefined,
+  );
+  const otherMenus = planStockRows
+    .filter((row) => row.id !== primaryRow?.id)
+    .slice(0, 3)
+    .map((row) => ({
+      id: row.id,
+      name: row.menu,
+      portions: row.planQty,
+      unit: "porsi",
+      note:
+        row.status === "Layak jual" ? "Stok masih layak jual" : "Siap diproduksi",
+    }));
   const recordedDaysSet = new Set(input.dailyLogs.map((l) => l.log_date));
+  let streakCursor = recordedDaysSet.has(input.todayDate)
+    ? input.todayDate
+    : yesterdayDate;
+  let streakDays = 0;
+  while (recordedDaysSet.has(streakCursor)) {
+    streakDays += 1;
+    streakCursor = addDaysIso(streakCursor, -1);
+  }
+  const yesterdayHeroQty = primaryRow
+    ? (yesterdayForecastByMenu.get(primaryRow.id)?.recommended_production ??
+      yesterdayProducedByMenu.get(primaryRow.id) ??
+      0)
+    : 0;
+  const heroDelta = (primaryRow?.planQty ?? 0) - yesterdayHeroQty;
+  const heroContext =
+    primaryRow && yesterdayHeroQty > 0
+      ? heroDelta < 0
+        ? `${Math.abs(heroDelta)} porsi lebih sedikit dari kemarin`
+        : heroDelta > 0
+          ? `${heroDelta} porsi lebih banyak dari kemarin`
+          : "Sama seperti kemarin"
+      : "Rekomendasi awal hari ini";
 
   return {
     dateLabel: formatLongIndonesianDate(input.todayDate),
     greeting: `Selamat pagi, ${input.ownerName}`,
     ownerName: input.ownerName,
     businessName: input.business.name,
-    weather: {
-      summary: "Berawan",
-      tempLabel: "27°C",
-      note: "Prakiraan lokasi usaha",
+    weather: input.weather ?? {
+      summary: "Cuaca belum diperhitungkan",
+      tempLabel: "",
+      note: "Prakiraan lokasi usaha belum tersedia",
     },
-    streakDays: Math.min(recordedDaysSet.size, 7),
+    streakDays,
     recordedDaysCount: recordedDaysSet.size,
+    isExampleData: false,
+    recommendationNotice:
+      todayForecastByMenu.size > 0
+        ? null
+        : "Belum ada rekomendasi tersimpan hari ini. Angka memakai perkiraan awal menu, bukan hasil prediksi terbaru.",
     heroPlan: {
       menuName: primaryRow ? primaryRow.menu : "Menu utama",
       portions: primaryRow ? primaryRow.planQty : planTodayTotal,
       unit: "porsi",
-      context:
-        yesterdayPlanTotal > 0
-          ? `Kemarin ${yesterdayPlanTotal} porsi total`
-          : "Rekomendasi awal hari ini",
+      context: heroContext,
       otherMenus,
     },
     metrics: {

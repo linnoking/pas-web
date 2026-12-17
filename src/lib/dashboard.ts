@@ -9,6 +9,7 @@ import {
   getPrimaryBusiness,
 } from "@/lib/data/context";
 import { mapLiveDashboardToBerandaData } from "@/lib/data/dashboard-mapper";
+import { fetchTodayWeatherWithRecovery } from "@/lib/weather/service";
 
 function shiftIsoDate(dateStr: string, deltaDays: number): string {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -71,10 +72,43 @@ export async function loadDashboardData(): Promise<BerandaData> {
         .lte("forecast_date", tradingDate),
     ]);
 
+    let weather: {
+      summary: string;
+      tempLabel: string;
+      note: string;
+    } | null = null;
+    if (
+      typeof business.latitude === "number" &&
+      Number.isFinite(business.latitude) &&
+      typeof business.longitude === "number" &&
+      Number.isFinite(business.longitude)
+    ) {
+      try {
+        const result = await fetchTodayWeatherWithRecovery(
+          { latitude: business.latitude, longitude: business.longitude },
+          { businessId: business.id, targetDate: tradingDate },
+        );
+        weather = {
+          summary: result.chipLabel,
+          tempLabel:
+            result.weather?.temperature != null
+              ? `${Math.round(result.weather.temperature)}°C`
+              : "",
+          note:
+            result.status === "ok"
+              ? "Prakiraan lokasi usaha"
+              : "Prakiraan belum tersedia",
+        };
+      } catch {
+        weather = null;
+      }
+    }
+
     return mapLiveDashboardToBerandaData({
       todayDate: tradingDate,
       ownerName: ctx.ownerName,
       business,
+      weather,
       menus: menus ?? [],
       dailyLogs: dailyLogs ?? [],
       forecasts: forecasts ?? [],

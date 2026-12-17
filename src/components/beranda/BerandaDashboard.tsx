@@ -2,7 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import gsap from "gsap";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "@/components/icons";
@@ -41,6 +48,54 @@ function useCountUp(target: number, duration = 650) {
   }, [target, duration]);
 
   return value;
+}
+
+const BERANDA_STARTED_EVENT = "pas:beranda-started-changed";
+
+function parseStartedMenus(raw: string | null): Record<string, boolean> {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function parseStoredPlan(raw: string | null): {
+  savedAt: string;
+  heroPlan: BerandaData["heroPlan"];
+} | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    const candidate = parsed as {
+      savedAt?: unknown;
+      heroPlan?: BerandaData["heroPlan"];
+    };
+    if (
+      typeof candidate.savedAt === "string" &&
+      candidate.heroPlan &&
+      typeof candidate.heroPlan.menuName === "string" &&
+      typeof candidate.heroPlan.portions === "number" &&
+      candidate.heroPlan.portions > 0
+    ) {
+      return { savedAt: candidate.savedAt, heroPlan: candidate.heroPlan };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function MoreDotsIcon() {
@@ -136,6 +191,8 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
     recordedDaysCount,
     greeting,
     dateLabel,
+    isExampleData = false,
+    recommendationNotice = null,
   } = data;
 
   const planVal = useCountUp(metrics.planToday.value);
@@ -149,12 +206,52 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
-  const [learningPreview, setLearningPreview] = useState(
-    recordedDaysCount < 7,
+  const isLearningMode = recordedDaysCount < 7;
+  const startedKey = `pas:beranda-started:${dateLabel}`;
+  const subscribeStorage = useCallback((onStoreChange: () => void) => {
+    const handler = () => onStoreChange();
+    window.addEventListener("storage", handler);
+    window.addEventListener(BERANDA_STARTED_EVENT, handler);
+    return () => {
+      window.removeEventListener("storage", handler);
+      window.removeEventListener(BERANDA_STARTED_EVENT, handler);
+    };
+  }, []);
+  const getStartedSnapshot = useCallback(() => {
+    try {
+      return window.localStorage.getItem(startedKey) ?? "";
+    } catch {
+      return "";
+    }
+  }, [startedKey]);
+  const getStoredSnapshot = useCallback(() => {
+    try {
+      return window.localStorage.getItem("pas:beranda-last-plan") ?? "";
+    } catch {
+      return "";
+    }
+  }, []);
+  const startedRaw = useSyncExternalStore(
+    subscribeStorage,
+    getStartedSnapshot,
+    () => "",
   );
-  const [startedMenus, setStartedMenus] = useState<Record<string, boolean>>({});
+  const storedRaw = useSyncExternalStore(
+    subscribeStorage,
+    getStoredSnapshot,
+    () => "",
+  );
+  const startedMenus = useMemo(
+    () => parseStartedMenus(startedRaw || null),
+    [startedRaw],
+  );
+  const storedPlan = useMemo(
+    () => parseStoredPlan(storedRaw || null),
+    [storedRaw],
+  );
 
   useEffect(() => {
+    if (heroPlan.portions <= 0) return;
     try {
       window.localStorage.setItem(
         "pas:beranda-last-plan",
@@ -166,10 +263,16 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
   }, [dateLabel, heroPlan]);
 
   const toggleStartCooking = (menuId: string) => {
-    setStartedMenus((prev) => ({
-      ...prev,
-      [menuId]: !prev[menuId],
-    }));
+    const next = {
+      ...startedMenus,
+      [menuId]: !startedMenus[menuId],
+    };
+    try {
+      window.localStorage.setItem(startedKey, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors when browser storage is unavailable.
+    }
+    window.dispatchEvent(new Event(BERANDA_STARTED_EVENT));
   };
 
   const prefersReducedMotion = useReducedMotion();
@@ -282,7 +385,9 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               <span className="v2-weather-chip">
                 <Icon name="cloud-rain" size={16} />
                 <span>
-                  {weather.summary} {weather.tempLabel} - {weather.note}
+                  {[weather.summary, weather.tempLabel, weather.note]
+                    .filter(Boolean)
+                    .join(" - ")}
                 </span>
               </span>
               <span className="v2-streak-chip">
@@ -319,7 +424,34 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               </div>
             </div>
 
-            {learningPreview ? (
+            {isExampleData || recommendationNotice ? (
+              <div className="v2-data-notice" role="status">
+                <Icon name="bulb" size={16} />
+                <p>
+                  {isExampleData ? (
+                    <>
+                      <strong>Data contoh.</strong>{" "}
+                      {recommendationNotice ?? "Tampilan ini memakai data contoh."}
+                    </>
+                  ) : (
+                    recommendationNotice
+                  )}
+                </p>
+              </div>
+            ) : null}
+
+            {storedPlan && heroPlan.portions <= 0 ? (
+              <div className="v2-data-notice" role="status">
+                <Icon name="clock" size={16} />
+                <p>
+                  <strong>Rekomendasi tersimpan terakhir di perangkat ini.</strong>{" "}
+                  {storedPlan.heroPlan.portions} {storedPlan.heroPlan.unit}{" "}
+                  {storedPlan.heroPlan.menuName} ({storedPlan.savedAt}).
+                </p>
+              </div>
+            ) : null}
+
+            {isLearningMode ? (
               <div className="v2-learning-banner" role="status">
                 <Icon name="bulb" size={16} />
                 <p>
@@ -333,15 +465,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
             <div className="v2-hero-checklist" aria-label="Daftar menu rekomendasi hari ini">
               <div className="v2-hero-checklist-head">
                 <span>Menu lain &amp; checklist produksi</span>
-                <button
-                  type="button"
-                  className="v2-learning-toggle"
-                  onClick={() => setLearningPreview((v) => !v)}
-                >
-                  {learningPreview
-                    ? "Kembali ke mode penuh"
-                    : "Mode data < 7 hari"}
-                </button>
               </div>
               <div className="v2-hero-menu-grid">
                 {[
@@ -353,7 +476,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
                     note: heroPlan.context,
                   },
                   ...heroPlan.otherMenus,
-                ].map((item) => {
+                ].map((item, index) => {
                   const started = Boolean(startedMenus[item.id]);
                   return (
                     <div
@@ -368,6 +491,9 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
                         <span>
                           {item.portions} {item.unit}
                         </span>
+                        {index > 0 && item.note ? (
+                          <span className="v2-hero-menu-note">{item.note}</span>
+                        ) : null}
                       </div>
                       <button
                         type="button"
