@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
+import type { Tables } from "@/types/database";
 import {
   DEFAULT_USAHA_MENU_COSTS,
   DEFAULT_USAHA_PROFILE,
@@ -31,6 +32,55 @@ const CATEGORIES: UsahaCategory[] = [
   "Lainnya",
 ];
 
+type WorkspaceMode = "loading" | "demo" | "live" | "error";
+type BusinessResponse = {
+  business: Tables<"businesses"> | null;
+  error?: string;
+};
+type MenusResponse = {
+  businessId: string | null;
+  menus: Tables<"menus">[];
+  error?: string;
+};
+
+function profileFromBusiness(
+  business: Tables<"businesses">,
+): UsahaProfile {
+  const savedCoordinates =
+    typeof business.latitude === "number" &&
+    typeof business.longitude === "number"
+      ? { lat: business.latitude, lon: business.longitude }
+      : null;
+  const preset = WEATHER_LOCATION_PRESETS.find(
+    (item) =>
+      savedCoordinates !== null &&
+      Math.abs(item.lat - savedCoordinates.lat) < 0.001 &&
+      Math.abs(item.lon - savedCoordinates.lon) < 0.001,
+  );
+  return {
+    name: business.name,
+    category: CATEGORIES.includes(business.category as UsahaCategory)
+      ? (business.category as UsahaCategory)
+      : DEFAULT_USAHA_PROFILE.category,
+    openTime: business.open_time?.slice(0, 5) || DEFAULT_USAHA_PROFILE.openTime,
+    closeTime:
+      business.close_time?.slice(0, 5) || DEFAULT_USAHA_PROFILE.closeTime,
+    guestEmail: null,
+    location: preset
+      ? { ...preset, isSample: false }
+      : savedCoordinates
+        ? {
+            id: "saved-location",
+            label: business.address?.trim() || "Koordinat usaha tersimpan",
+            adm4: "",
+            lat: savedCoordinates.lat,
+            lon: savedCoordinates.lon,
+            isSample: false,
+          }
+        : DEFAULT_USAHA_PROFILE.location,
+  };
+}
+
 function subscribeLocalStorage(onStoreChange: () => void) {
   const onStorage = () => onStoreChange();
   window.addEventListener("storage", onStorage);
@@ -51,6 +101,12 @@ function readStorageString(key: string, fallback: string): string {
 
 export default function UsahaWorkspace() {
   const router = useRouter();
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("loading");
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [serverBusiness, setServerBusiness] =
+    useState<Tables<"businesses"> | null>(null);
+  const [serverMenus, setServerMenus] = useState<Tables<"menus">[]>([]);
+  const [serverBusinessId, setServerBusinessId] = useState<string | null>(null);
   const [draftProfile, setDraftProfile] = useState<UsahaProfile | null>(null);
   const [emailInput, setEmailInput] = useState("");
   const [profileStatus, setProfileStatus] = useState<{
@@ -65,8 +121,57 @@ export default function UsahaWorkspace() {
     tone: "ok" | "err";
     text: string;
   } | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
   const [accountBusy, setAccountBusy] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const businessResponse = await fetch("/api/business", {
+          cache: "no-store",
+        });
+        if (businessResponse.status === 401) {
+          if (active) setWorkspaceMode("demo");
+          return;
+        }
+        const businessBody =
+          (await businessResponse.json()) as BusinessResponse;
+        if (!businessResponse.ok) {
+          throw new Error(
+            businessBody.error ?? "Gagal memuat profil usaha.",
+          );
+        }
+
+        const menusResponse = await fetch("/api/menus?includeInactive=true", {
+          cache: "no-store",
+        });
+        const menusBody = (await menusResponse.json()) as MenusResponse;
+        if (!menusResponse.ok || !Array.isArray(menusBody.menus)) {
+          throw new Error(menusBody.error ?? "Gagal memuat daftar menu.");
+        }
+        if (!active) return;
+        setServerBusiness(businessBody.business);
+        setServerBusinessId(businessBody.business?.id ?? null);
+        setServerMenus(menusBody.menus);
+        setWorkspaceMode("live");
+      } catch (error) {
+        if (!active) return;
+        setWorkspaceError(
+          error instanceof Error
+            ? error.message
+            : "Gagal memuat pengaturan usaha.",
+        );
+        setWorkspaceMode("error");
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const savedProfileJson = useSyncExternalStore(
     subscribeLocalStorage,
@@ -119,7 +224,13 @@ export default function UsahaWorkspace() {
   } catch {
     storedProfile = DEFAULT_USAHA_PROFILE;
   }
-  const profile = draftProfile ?? storedProfile;
+  const baseProfile =
+    workspaceMode === "live"
+      ? serverBusiness
+        ? profileFromBusiness(serverBusiness)
+        : DEFAULT_USAHA_PROFILE
+      : storedProfile;
+  const profile = draftProfile ?? baseProfile;
   const hasUnsavedProfile = draftProfile !== null;
 
   let costOverrides: Record<string, number> = {};
@@ -131,23 +242,75 @@ export default function UsahaWorkspace() {
   } catch {
     costOverrides = {};
   }
-  const menuCosts: UsahaMenuCostItem[] = DEFAULT_USAHA_MENU_COSTS.map((item) =>
-    typeof costOverrides[item.id] === "number" && costOverrides[item.id] >= 0
-      ? { ...item, unitCost: costOverrides[item.id] }
-      : item,
-  );
+  const menuCosts: UsahaMenuCostItem[] =
+    workspaceMode === "live"
+      ? serverMenus.map((menu) => ({
+          id: menu.id,
+          name: menu.name,
+          unitCost: menu.estimated_cost ?? 0,
+        }))
+      : DEFAULT_USAHA_MENU_COSTS.map((item) =>
+          typeof costOverrides[item.id] === "number" &&
+          costOverrides[item.id] >= 0
+            ? { ...item, unitCost: costOverrides[item.id] }
+            : item,
+        );
 
   const updateProfile = (updater: (prev: UsahaProfile) => UsahaProfile) => {
-    setDraftProfile((prev) => updater(prev ?? storedProfile));
+    setDraftProfile((prev) => updater(prev ?? baseProfile));
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const err = validateUsahaProfile(profile);
     if (err) {
       setProfileStatus({ tone: "err", text: err });
       return;
     }
+    if (workspaceMode === "live") {
+      setProfileBusy(true);
+      setProfileStatus(null);
+      try {
+        const response = await fetch("/api/business", {
+          method: serverBusinessId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...(serverBusinessId ? { id: serverBusinessId } : {}),
+            name: profile.name,
+            category: profile.category,
+            address: serverBusiness?.address ?? null,
+            latitude: profile.location.lat,
+            longitude: profile.location.lon,
+            open_time: profile.openTime,
+            close_time: profile.closeTime,
+            timezone: serverBusiness?.timezone ?? "Asia/Jakarta",
+          }),
+        });
+        const result = (await response.json()) as BusinessResponse;
+        if (!response.ok || !result.business) {
+          throw new Error(result.error ?? "Profil usaha gagal disimpan.");
+        }
+        setServerBusiness(result.business);
+        setServerBusinessId(result.business.id);
+        setDraftProfile(null);
+        setProfileStatus({
+          tone: "ok",
+          text: "Profil usaha, jam operasional, dan koordinat lokasi tersimpan di server.",
+        });
+      } catch (error) {
+        setProfileStatus({
+          tone: "err",
+          text:
+            error instanceof Error
+              ? error.message
+              : "Profil usaha gagal disimpan.",
+        });
+      } finally {
+        setProfileBusy(false);
+      }
+      return;
+    }
+
     try {
       window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
       window.dispatchEvent(new Event("pas:storage"));
@@ -175,6 +338,11 @@ export default function UsahaWorkspace() {
   };
 
   const handleCostChange = (menuId: string, raw: string) => {
+    if (workspaceMode === "live") {
+      setCostDrafts((prev) => ({ ...prev, [menuId]: raw }));
+      setCostStatus(null);
+      return;
+    }
     const value = Math.max(0, Number.parseInt(raw || "0", 10) || 0);
     try {
       const map: Record<string, number> = {};
@@ -195,6 +363,62 @@ export default function UsahaWorkspace() {
     }
   };
 
+  const handleCostBlur = async (menuId: string) => {
+    if (workspaceMode !== "live" || !(menuId in costDrafts)) return;
+    const raw = costDrafts[menuId];
+    if (raw.trim() === "") {
+      setCostDrafts((prev) => {
+        const next = { ...prev };
+        delete next[menuId];
+        return next;
+      });
+      return;
+    }
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < 0) {
+      setCostStatus({
+        tone: "err",
+        text: "Biaya per satuan harus berupa angka nol atau lebih.",
+      });
+      return;
+    }
+
+    try {
+      setCostStatus({ tone: "ok", text: "Menyimpan biaya menu..." });
+      const response = await fetch(`/api/menus/${menuId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estimated_cost: value }),
+      });
+      const result = (await response.json()) as {
+        menu?: Tables<"menus">;
+        error?: string;
+      };
+      if (!response.ok || !result.menu) {
+        throw new Error(result.error ?? "Biaya menu gagal disimpan.");
+      }
+      const savedMenu = result.menu;
+      setServerMenus((current) =>
+        current.map((menu) => (menu.id === savedMenu.id ? savedMenu : menu)),
+      );
+      setCostDrafts((prev) => {
+        const next = { ...prev };
+        delete next[menuId];
+        return next;
+      });
+      setCostStatus({
+        tone: "ok",
+        text: `Biaya ${savedMenu.name} tersimpan di server.`,
+      });
+    } catch (error) {
+      setCostStatus({
+        tone: "err",
+        text:
+          error instanceof Error ? error.message : "Biaya menu gagal disimpan.",
+      });
+    }
+  };
+
   const handleLinkEmail = (e: React.FormEvent) => {
     e.preventDefault();
     const err = validateGuestEmailLink(emailInput);
@@ -202,53 +426,44 @@ export default function UsahaWorkspace() {
       setAccountStatus({ tone: "err", text: err });
       return;
     }
-    const nextProfile: UsahaProfile = {
-      ...storedProfile,
-      guestEmail: emailInput.trim(),
-    };
-    try {
-      window.localStorage.setItem(
-        PROFILE_STORAGE_KEY,
-        JSON.stringify(nextProfile),
-      );
-      window.dispatchEvent(new Event("pas:storage"));
-      // Draft profil yang belum disimpan tetap dipertahankan apa adanya.
-      // Hanya emailnya yang diselaraskan agar tidak hilang saat profil
-      // disimpan kemudian.
-      setDraftProfile((prev) =>
-        prev ? { ...prev, guestEmail: nextProfile.guestEmail } : prev,
-      );
-    } catch {
-      setAccountStatus({
-        tone: "err",
-        text: "Gagal menyimpan email di penyimpanan browser. Email belum tersimpan.",
-      });
-      return;
-    }
-    setEmailInput("");
-    setAccountStatus({
-      tone: "ok",
-      text: `Email ${nextProfile.guestEmail} disimpan hanya di browser ini (demo). Email belum diverifikasi, belum terhubung ke akun, dan data belum dipindahkan atau tersinkron.`,
-    });
+    router.push(
+      `/login?next=%2Fusaha&email=${encodeURIComponent(emailInput.trim())}`,
+    );
   };
 
   const handleLogout = async () => {
     if (accountBusy) return;
     setAccountBusy(true);
     setAccountStatus(null);
-    try {
-      // Akhiri sesi server bila ada. Di mode demo tanpa sesi atau tanpa
-      // konfigurasi Supabase, langkah ini dilewati dan pengguna tetap
-      // diarahkan ke halaman masuk.
-      await createClient().auth.signOut();
-    } catch {
-      // Tidak ada sesi yang bisa diakhiri di mode demo.
+    if (workspaceMode === "live") {
+      try {
+        const { error } = await createClient().auth.signOut();
+        if (error) throw error;
+      } catch (error) {
+        setAccountStatus({
+          tone: "err",
+          text:
+            error instanceof Error
+              ? error.message
+              : "Sesi gagal diakhiri. Coba lagi.",
+        });
+        setAccountBusy(false);
+        return;
+      }
     }
     router.push("/login");
     router.refresh();
+    setAccountBusy(false);
   };
 
   const handleDeleteAccount = () => {
+    if (workspaceMode !== "demo") {
+      setAccountStatus({
+        tone: "err",
+        text: "Penghapusan akun server tidak tersedia dari halaman ini.",
+      });
+      return;
+    }
     try {
       window.localStorage.removeItem(PROFILE_STORAGE_KEY);
       window.localStorage.removeItem(COST_STORAGE_KEY);
@@ -271,6 +486,31 @@ export default function UsahaWorkspace() {
     });
   };
 
+  if (workspaceMode === "loading") {
+    return (
+      <div className="pas-usaha-wrap" aria-live="polite">
+        <p className="pas-usaha-sub">Memuat profil usaha dan daftar menu…</p>
+      </div>
+    );
+  }
+
+  if (workspaceMode === "error") {
+    return (
+      <div className="pas-usaha-wrap" aria-live="polite">
+        <p className="pas-feedback is-err" role="alert">
+          {workspaceError ?? "Pengaturan usaha gagal dimuat."}
+        </p>
+        <button
+          type="button"
+          className="pas-btn pas-btn--primary"
+          onClick={() => window.location.reload()}
+        >
+          Coba lagi
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="pas-usaha-wrap">
       <header className="pas-usaha-head">
@@ -278,25 +518,29 @@ export default function UsahaWorkspace() {
           <div className="pas-usaha-title-row">
             <p className="pas-usaha-eyebrow">Usaha</p>
             <span className="pas-usaha-tag">
-              {profile.location.isSample
-                ? "lokasi contoh"
-                : hasUnsavedProfile
-                  ? "lokasi dipilih, belum tersimpan"
-                  : "lokasi usaha tersimpan lokal"}
+              {workspaceMode === "live"
+                ? hasUnsavedProfile
+                  ? "perubahan belum tersimpan"
+                  : "tersambung ke server"
+                : profile.location.isSample
+                  ? "lokasi contoh"
+                  : hasUnsavedProfile
+                    ? "lokasi dipilih, belum tersimpan"
+                    : "lokasi usaha tersimpan lokal"}
             </span>
           </div>
           <h1>Pengaturan usaha, lokasi cuaca &amp; akun</h1>
           <p className="pas-usaha-sub">
-            Semua pengaturan di halaman ini disimpan hanya di browser ini
-            (mode demo), bukan di server. Pilih lokasi usaha sebenarnya
-            untuk cuaca. Lokasi contoh tidak dianggap lokasi usaha.
+            {workspaceMode === "live"
+              ? "Kelola profil, jam operasional, lokasi cuaca, dan biaya menu yang tersimpan di server."
+              : "Pengaturan demo disimpan hanya di browser ini, bukan di server. Pilih lokasi usaha sebenarnya untuk cuaca. Lokasi contoh tidak dianggap lokasi usaha."}
           </p>
         </div>
 
         <div className="pas-usaha-quick">
           <Link href="/pengaturan" className="pas-btn pas-btn--primary">
             <Icon name="menu" size={16} />
-            Kelola menu (Pengaturan demo)
+            Kelola menu
           </Link>
           <Link href="/stok" className="pas-btn pas-btn--ghost">
             Stok harian
@@ -384,7 +628,9 @@ export default function UsahaWorkspace() {
               </span>
             ) : (
               <span className="pas-usaha-ok-badge">
-                Lokasi usaha tersimpan lokal
+                {workspaceMode === "live"
+                  ? "Lokasi usaha tersimpan di server"
+                  : "Lokasi usaha tersimpan lokal"}
               </span>
             )}
           </div>
@@ -400,6 +646,11 @@ export default function UsahaWorkspace() {
                   {loc.label} ({loc.adm4})
                 </option>
               ))}
+              {profile.location.id === "saved-location" ? (
+                <option value="saved-location">
+                  {profile.location.label} (koordinat tersimpan)
+                </option>
+              ) : null}
             </select>
           </label>
 
@@ -408,12 +659,20 @@ export default function UsahaWorkspace() {
             <strong>
               {profile.location.lat.toFixed(4)}, {profile.location.lon.toFixed(4)}
             </strong>{" "}
-            - Kode wilayah <strong>{profile.location.adm4}</strong>.
+            {profile.location.adm4 ? (
+              <>
+                - Kode wilayah <strong>{profile.location.adm4}</strong>.
+              </>
+            ) : (
+              " - Kode wilayah BMKG tidak tersedia untuk koordinat tersimpan."
+            )}
             {profile.location.isSample
               ? " Ini masih lokasi contoh, pilih lokasi usaha sebenarnya sebelum menyimpan."
               : hasUnsavedProfile
                 ? " Koordinat baru berlaku setelah profil disimpan."
-                : " Mode demo menyimpan koordinat ini hanya di browser ini. Cuaca server memakai lokasi usaha pada akun server bila sudah masuk."}
+                : workspaceMode === "live"
+                  ? " Koordinat ini tersimpan pada profil usaha server."
+                  : " Mode demo menyimpan koordinat ini hanya di browser ini. Cuaca server memakai lokasi usaha pada akun server bila sudah masuk."}
           </p>
 
           {hasUnsavedProfile ? (
@@ -437,8 +696,12 @@ export default function UsahaWorkspace() {
             </p>
           ) : null}
 
-          <button type="submit" className="pas-btn pas-btn--primary">
-            Simpan profil &amp; lokasi
+          <button
+            type="submit"
+            className="pas-btn pas-btn--primary"
+            disabled={profileBusy}
+          >
+            {profileBusy ? "Menyimpan profil..." : "Simpan profil & lokasi"}
           </button>
         </form>
 
@@ -450,22 +713,27 @@ export default function UsahaWorkspace() {
             <div className="pas-usaha-card-head">
               <div>
                 <h2 id="usaha-menu-cost-title">
-                  Menu contoh &amp; biaya per satuan
+                  {workspaceMode === "live"
+                    ? "Biaya per satuan menu"
+                    : "Menu contoh &amp; biaya per satuan"}
                 </h2>
                 <p className="pas-usaha-desc">
-                  Ubah biaya per satuan menu contoh di daftar ini. Nilai
-                  tersimpan di browser ini (mode demo) dan belum terbaca di
-                  halaman Hasil mode demo untuk estimasi biaya terbuang.
-                  Kelola menu lengkap belum tersedia. Halaman Pengaturan
-                  masih berupa contoh.
+                  {workspaceMode === "live"
+                    ? "Biaya per satuan tersimpan pada menu di server dan dipakai untuk estimasi biaya terbuang di Hasil."
+                    : "Ubah biaya per satuan menu contoh. Nilai disimpan di browser ini (mode demo), bukan di server."}
                 </p>
               </div>
               <Link href="/pengaturan" className="pas-link-inline">
-                Pengaturan demo
+                Kelola menu
               </Link>
             </div>
 
             <div className="pas-usaha-costs">
+              {menuCosts.length === 0 ? (
+                <p className="pas-usaha-desc">
+                  Belum ada menu usaha. Tambahkan menu untuk mengatur biayanya.
+                </p>
+              ) : null}
               {menuCosts.map((item) => (
                 <div key={item.id} className="pas-usaha-cost-row">
                   <div className="pas-usaha-cost-label">
@@ -478,8 +746,9 @@ export default function UsahaWorkspace() {
                     min={0}
                     step={500}
                     aria-label={`Biaya per satuan ${item.name}`}
-                    value={item.unitCost}
+                    value={costDrafts[item.id] ?? item.unitCost}
                     onChange={(e) => handleCostChange(item.id, e.target.value)}
+                    onBlur={() => void handleCostBlur(item.id)}
                   />
                 </div>
               ))}
@@ -517,20 +786,21 @@ export default function UsahaWorkspace() {
             <div className="pas-usaha-card-head">
               <h2 id="usaha-account-title">Akun &amp; sinkronisasi</h2>
               <span className="pas-usaha-tag">
-                {profile.guestEmail ? "email tersimpan lokal" : "mode demo"}
+                {workspaceMode === "live"
+                  ? "akun server tersambung"
+                  : profile.guestEmail
+                    ? "email tersimpan lokal"
+                    : "mode demo"}
               </span>
             </div>
 
             <p className="pas-usaha-desc" id="usaha-account-hint">
-              Halaman demo ini tidak menghubungkan email ke akun server dan
-              tidak memindahkan data tamu secara otomatis. Email berikut
-              hanya dicatat di browser ini, belum diverifikasi dan belum
-              tersinkron. Untuk akun sungguhan, masuk atau daftar dengan
-              email lewat halaman masuk (kode OTP). Data demo di browser
-              ini tetap hanya ada di perangkat ini.
+              {workspaceMode === "live"
+                ? "Profil usaha dan menu tersimpan di akun server ini. Data demo yang hanya ada di browser tidak dipindahkan otomatis."
+                : "Masuk atau daftar dengan kode OTP email untuk menggunakan data server. Data demo yang hanya tersimpan di browser ini tidak dipindahkan otomatis."}
             </p>
 
-            {profile.guestEmail ? (
+            {workspaceMode === "demo" && profile.guestEmail ? (
               <p className="pas-coord-note">
                 Email tersimpan lokal sebelumnya:{" "}
                 <strong>{profile.guestEmail}</strong> (belum terverifikasi
@@ -538,28 +808,30 @@ export default function UsahaWorkspace() {
               </p>
             ) : null}
 
-            <form className="pas-email-form" onSubmit={handleLinkEmail}>
-              <input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={254}
-                value={emailInput}
-                onChange={(e) => {
-                  setEmailInput(e.target.value);
-                  setAccountStatus(null);
-                }}
-                placeholder="email@usahaanda.id"
-                aria-label="Email untuk dicatat di perangkat ini (mode demo)"
-                aria-describedby="usaha-account-hint"
-              />
-              <button type="submit" className="pas-btn pas-btn--primary">
-                Simpan email di perangkat ini
-              </button>
-            </form>
+            {workspaceMode === "demo" ? (
+              <form className="pas-email-form" onSubmit={handleLinkEmail}>
+                <input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={254}
+                  value={emailInput}
+                  onChange={(e) => {
+                    setEmailInput(e.target.value);
+                    setAccountStatus(null);
+                  }}
+                  placeholder="email@usahaanda.id"
+                  aria-label="Email untuk masuk atau mendaftar"
+                  aria-describedby="usaha-account-hint"
+                />
+                <button type="submit" className="pas-btn pas-btn--primary">
+                  Lanjutkan dengan email
+                </button>
+              </form>
+            ) : null}
 
             {accountStatus ? (
               <p
@@ -575,9 +847,11 @@ export default function UsahaWorkspace() {
             ) : null}
 
             <div className="pas-account-actions">
-              <Link href="/login" className="pas-btn pas-btn--primary">
-                Masuk / daftar dengan email
-              </Link>
+              {workspaceMode === "demo" ? (
+                <Link href="/login" className="pas-btn pas-btn--primary">
+                  Masuk / daftar dengan email OTP
+                </Link>
+              ) : null}
               <button
                 type="button"
                 className="pas-btn pas-btn--ghost"
@@ -588,7 +862,7 @@ export default function UsahaWorkspace() {
                 {accountBusy ? "Keluar..." : "Keluar"}
               </button>
 
-              {!deleteConfirm ? (
+              {workspaceMode === "demo" && !deleteConfirm ? (
                 <button
                   type="button"
                   className="pas-btn-danger-outline"
@@ -596,7 +870,7 @@ export default function UsahaWorkspace() {
                 >
                   Hapus data demo
                 </button>
-              ) : (
+              ) : workspaceMode === "demo" ? (
                 <div className="pas-delete-confirm" role="alert">
                   <span>
                     Hapus profil dan biaya demo yang tersimpan di browser
@@ -617,12 +891,12 @@ export default function UsahaWorkspace() {
                     Batal
                   </button>
                 </div>
-              )}
+              ) : null}
             </div>
             <p className="pas-coord-note">
-              Keluar mengakhiri sesi server bila ada, lalu kembali ke
-              halaman masuk. Data demo di browser ini tidak terhapus saat
-              keluar.
+              {workspaceMode === "live"
+                ? "Keluar mengakhiri sesi server. Data usaha di server tidak terhapus."
+                : "Keluar membuka halaman masuk. Data demo di browser ini tidak terhapus."}
             </p>
           </section>
         </div>

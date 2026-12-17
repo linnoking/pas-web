@@ -16,6 +16,22 @@ describe("LOM-23 Usaha validation helpers", () => {
     ).toBeNull();
   });
 
+  it("menerima koordinat lokasi tersimpan yang tidak berasal dari preset", () => {
+    expect(
+      validateUsahaProfile({
+        ...DEFAULT_USAHA_PROFILE,
+        location: {
+          id: "saved-location",
+          label: "Lokasi usaha tersimpan",
+          adm4: "",
+          lat: -6.2,
+          lon: 106.8,
+          isSample: false,
+        },
+      }),
+    ).toBeNull();
+  });
+
   it("menolak lokasi contoh sebagai lokasi usaha", () => {
     expect(DEFAULT_USAHA_PROFILE.location.isSample).toBe(true);
     const err = validateUsahaProfile(DEFAULT_USAHA_PROFILE);

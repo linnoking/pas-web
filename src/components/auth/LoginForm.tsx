@@ -36,7 +36,7 @@ export default function LoginForm({
   );
 
   const [step, setStep] = useState<LoginStep>("email");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
