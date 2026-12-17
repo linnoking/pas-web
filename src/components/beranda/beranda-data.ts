@@ -98,6 +98,7 @@ const SERIES_14D_ALL: PortionDay[] = [
 ];
 
 const SERIES_30D_ALL: PortionDay[] = [
+  { id: "m0", dateLabel: "Jum, 7 Nov", shortLabel: "7 Nov", sold: 36, suggested: 42 },
   { id: "m1", dateLabel: "Sab, 8 Nov", shortLabel: "8 Nov", sold: 32, suggested: 40 },
   { id: "m2", dateLabel: "Min, 9 Nov", shortLabel: "9 Nov", sold: 48, suggested: 55 },
   { id: "m3", dateLabel: "Sen, 10 Nov", shortLabel: "10 Nov", sold: 41, suggested: 45 },
@@ -136,9 +137,9 @@ export function buildBerandaData(): BerandaData {
         compare: "Kemarin 176",
       },
       leftover7d: {
-        value: 77,
+        value: 41,
         chip: "−18%",
-        compare: "Periode lalu 94",
+        compare: "Periode lalu 50",
       },
       stockCheck: {
         value: 2,
