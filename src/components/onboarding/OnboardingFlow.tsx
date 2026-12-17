@@ -1,77 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
 import { cn } from "@/lib/cn";
-
-type Draft = {
-  name: string;
-  category: string;
-  city: string;
-  open: string;
-  close: string;
-};
-
-type FieldErrors = Partial<Record<keyof Draft, string>>;
-
-const CATEGORIES = [
-  "Makanan",
-  "Bakery",
-  "Minuman",
-  "Katering",
-  "Snack",
-  "Lainnya",
-] as const;
-
-const CITIES = [
-  {
-    id: "yogyakarta",
-    label: "Yogyakarta",
-    area: "DI Yogyakarta",
-    lat: -7.7956,
-    lng: 110.3695,
-  },
-  {
-    id: "bandung",
-    label: "Bandung",
-    area: "Jawa Barat",
-    lat: -6.9175,
-    lng: 107.6191,
-  },
-  {
-    id: "surabaya",
-    label: "Surabaya",
-    area: "Jawa Timur",
-    lat: -7.2575,
-    lng: 112.7521,
-  },
-  {
-    id: "jakarta",
-    label: "Jakarta Selatan",
-    area: "DKI Jakarta",
-    lat: -6.2615,
-    lng: 106.8106,
-  },
-  {
-    id: "denpasar",
-    label: "Denpasar",
-    area: "Bali",
-    lat: -8.6705,
-    lng: 115.2126,
-  },
-  {
-    id: "medan",
-    label: "Medan",
-    area: "Sumatera Utara",
-    lat: 3.5952,
-    lng: 98.6722,
-  },
-];
+import {
+  ONBOARDING_CATEGORIES,
+  ONBOARDING_LOCATIONS,
+  buildBusinessCreatePayload,
+  validateOnboardingStep,
+  type OnboardingDraft,
+  type OnboardingFieldErrors,
+} from "@/lib/onboarding";
 
 const STEPS = ["Nama usaha", "Kategori", "Lokasi", "Jam buka"];
 
-const INITIAL: Draft = {
+const INITIAL: OnboardingDraft = {
   name: "",
   category: "",
   city: "",
@@ -79,64 +24,101 @@ const INITIAL: Draft = {
   close: "20:00",
 };
 
-function validate(draft: Draft, step: number): FieldErrors {
-  const errors: FieldErrors = {};
-
-  if (step === 0) {
-    const name = draft.name.trim();
-    if (name.length < 2) {
-      errors.name = "Isi nama usaha minimal 2 huruf.";
-    } else if (name.length > 60) {
-      errors.name = "Nama usaha maksimal 60 huruf.";
-    }
-  }
-
-  if (step === 1 && !draft.category) {
-    errors.category = "Pilih satu kategori usaha.";
-  }
-
-  if (step === 2 && !draft.city) {
-    errors.city = "Pilih lokasi usaha.";
-  }
-
-  if (step === 3) {
-    if (!draft.open) errors.open = "Isi jam buka.";
-    if (!draft.close) errors.close = "Isi jam tutup.";
-    if (draft.open && draft.close && draft.open === draft.close) {
-      errors.close = "Jam tutup harus berbeda dari jam buka.";
-    }
-  }
-
-  return errors;
-}
-
-export default function OnboardingFlow() {
+export default function OnboardingFlow({
+  isAuthenticated = false,
+}: {
+  isAuthenticated?: boolean;
+}) {
+  const router = useRouter();
   const baseId = useId();
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState<Draft>(INITIAL);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [draft, setDraft] = useState<OnboardingDraft>(INITIAL);
+  const [errors, setErrors] = useState<OnboardingFieldErrors>({});
+  const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [done, setDone] = useState(false);
-  const selectedCity = CITIES.find((city) => city.id === draft.city);
+  const [done, setDone] = useState<"saved" | "demo" | null>(null);
+  const selectedCity = ONBOARDING_LOCATIONS.find(
+    (city) => city.id === draft.city,
+  );
 
-  const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+  const update = <K extends keyof OnboardingDraft>(
+    key: K,
+    value: OnboardingDraft[K],
+  ) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
+    setApiError(null);
+  };
+
+  const submitToServer = async () => {
+    setSaving(true);
+    setApiError(null);
+    try {
+      const response = await fetch("/api/business", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildBusinessCreatePayload(draft)),
+      });
+
+      if (response.status === 401) {
+        try {
+          if (selectedCity) {
+            window.localStorage.setItem(
+              "pas:business-profile",
+              JSON.stringify({
+                name: draft.name.trim(),
+                category: draft.category,
+                openTime: draft.open,
+                closeTime: draft.close,
+                guestEmail: null,
+                location: {
+                  id: selectedCity.id,
+                  label: `${selectedCity.label}, ${selectedCity.area}`,
+                  adm4: selectedCity.adm4,
+                  lat: selectedCity.lat,
+                  lon: selectedCity.lng,
+                  isSample: false,
+                },
+              }),
+            );
+          }
+        } catch {
+          // Ignore storage issues in restricted browsers.
+        }
+        setDone("demo");
+        return;
+      }
+
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      if (!response.ok) {
+        setApiError(
+          body.error ?? "Gagal menyimpan profil usaha. Coba lagi sebentar.",
+        );
+        return;
+      }
+
+      setDone("saved");
+      router.refresh();
+    } catch {
+      setApiError(
+        "Koneksi terganggu. Periksa jaringan lalu tekan Simpan profil lagi.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const goNext = () => {
     if (saving) return;
-    const nextErrors = validate(draft, step);
+    const nextErrors = validateOnboardingStep(draft, step);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
     }
     if (step === STEPS.length - 1) {
-      setSaving(true);
-      window.setTimeout(() => {
-        setSaving(false);
-        setDone(true);
-      }, 650);
+      void submitToServer();
       return;
     }
     setStep((prev) => prev + 1);
@@ -144,6 +126,7 @@ export default function OnboardingFlow() {
 
   const goBack = () => {
     setErrors({});
+    setApiError(null);
     setStep((prev) => Math.max(0, prev - 1));
   };
 
@@ -161,11 +144,12 @@ export default function OnboardingFlow() {
         <h1>Profil usaha siap.</h1>
         <p>
           <strong>{draft.name.trim()}</strong> · {draft.category} ·{" "}
-          {selectedCity?.label}
+          {selectedCity?.label} ({selectedCity?.adm4})
         </p>
         <p className="onb-note">
-          Ini masih mode demo. Data profil belum dikirim ke server, jadi akan
-          hilang saat halaman dimuat ulang.
+          {done === "saved"
+            ? "Profil usaha dan koordinat cuaca BMKG sudah tersimpan ke akunmu."
+            : "Mode demo: profil tersimpan sementara di browser ini dan belum terhubung ke server."}
         </p>
         <div className="onb-actions">
           <Link href="/beranda" className="onb-btn onb-btn--primary">
@@ -178,7 +162,8 @@ export default function OnboardingFlow() {
             onClick={() => {
               setDraft(INITIAL);
               setStep(0);
-              setDone(false);
+              setDone(null);
+              setApiError(null);
             }}
           >
             Mulai lagi
@@ -261,7 +246,7 @@ export default function OnboardingFlow() {
           <fieldset className="onb-field">
             <legend>Kategori usaha</legend>
             <div className="onb-choices">
-              {CATEGORIES.map((category) => (
+              {ONBOARDING_CATEGORIES.map((category) => (
                 <label
                   key={category}
                   className={cn(
@@ -298,7 +283,7 @@ export default function OnboardingFlow() {
               aria-invalid={Boolean(errors.city)}
             >
               <option value="">Pilih kota</option>
-              {CITIES.map((city) => (
+              {ONBOARDING_LOCATIONS.map((city) => (
                 <option key={city.id} value={city.id}>
                   {city.label} — {city.area}
                 </option>
@@ -318,11 +303,12 @@ export default function OnboardingFlow() {
                 <div>
                   <strong>{selectedCity.label}</strong>
                   <span>
-                    {selectedCity.lat.toFixed(4)}, {selectedCity.lng.toFixed(4)}
+                    {selectedCity.lat.toFixed(4)}, {selectedCity.lng.toFixed(4)}{" "}
+                    · Kode BMKG adm4 {selectedCity.adm4}
                   </span>
                   <span className="onb-location-note">
-                    Kode wilayah adm4 untuk cuaca BMKG diisi otomatis saat
-                    layanan wilayah tersambung.
+                    Koordinat dan kode adm4 dipakai untuk memetakan prakiraan
+                    cuaca lokasi usahamu.
                   </span>
                 </div>
               </div>
@@ -371,6 +357,12 @@ export default function OnboardingFlow() {
           </div>
         ) : null}
 
+        {apiError ? (
+          <p className="onb-error" role="alert">
+            {apiError}
+          </p>
+        ) : null}
+
         <div className="onb-actions">
           {step > 0 ? (
             <button
@@ -409,8 +401,10 @@ export default function OnboardingFlow() {
 
       <p className="onb-footnote" aria-live="polite">
         {saving
-          ? "Menyiapkan profil demo…"
-          : "Mode demo: profil belum tersimpan di server."}
+          ? "Menyimpan profil usaha…"
+          : isAuthenticated
+            ? "Data akan disimpan ke profil usahamu."
+            : "Mode demo: profil disimpan lokal tanpa akun."}
       </p>
     </section>
   );
