@@ -64,11 +64,11 @@ jobs:
 
       - name: Setup pnpm (from packageManager)
         if: steps.pm.outputs.manager == 'pnpm' && steps.pm.outputs.has_pkg_mgr == 'true'
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup pnpm (fallback version)
         if: steps.pm.outputs.manager == 'pnpm' && steps.pm.outputs.has_pkg_mgr != 'true'
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 10
 
