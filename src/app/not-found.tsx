@@ -3,7 +3,7 @@ import Link from "next/link";
 import "./not-found.css";
 
 export const metadata: Metadata = {
-  title: "Halaman tidak ditemukan — PAS",
+  title: "Halaman tidak ditemukan - PAS",
   description: "Halaman yang kamu cari tidak tersedia.",
 };
 
