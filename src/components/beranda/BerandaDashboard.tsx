@@ -113,6 +113,7 @@ function isHeroPlan(value: unknown): value is BerandaData["heroPlan"] {
 function parseStoredPlan(raw: string | null): {
   savedAt: string;
   heroPlan: BerandaData["heroPlan"];
+  totalRecommended?: number;
 } | null {
   if (!raw) return null;
   try {
@@ -123,12 +124,21 @@ function parseStoredPlan(raw: string | null): {
     const candidate = parsed as {
       savedAt?: unknown;
       heroPlan?: unknown;
+      totalRecommended?: unknown;
     };
     if (
       typeof candidate.savedAt === "string" &&
-      isHeroPlan(candidate.heroPlan)
+      isHeroPlan(candidate.heroPlan) &&
+      (candidate.totalRecommended === undefined ||
+        (typeof candidate.totalRecommended === "number" &&
+          Number.isFinite(candidate.totalRecommended) &&
+          candidate.totalRecommended >= 0))
     ) {
-      return { savedAt: candidate.savedAt, heroPlan: candidate.heroPlan };
+      return {
+        savedAt: candidate.savedAt,
+        heroPlan: candidate.heroPlan,
+        totalRecommended: candidate.totalRecommended,
+      };
     }
     return null;
   } catch {
@@ -377,6 +387,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
             JSON.stringify({
               savedAt: data.dateLabel,
               heroPlan: nextData.heroPlan,
+              totalRecommended: nextData.metrics.planToday.value,
             }),
           );
         } catch {
@@ -392,6 +403,24 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
             ? error.message
             : "Saran produksi gagal dimuat.";
         setRecommendationError(message);
+        if (data.hasCurrentRecommendation) {
+          try {
+            window.localStorage.setItem(
+              planStorageKey,
+              JSON.stringify({
+                savedAt: data.dateLabel,
+                heroPlan: data.heroPlan,
+                totalRecommended: data.metrics.planToday.value,
+              }),
+            );
+          } catch {
+            setRecommendationError(
+              `${message} Rekomendasi tersedia, tetapi tidak dapat disimpan di perangkat ini.`,
+            );
+          }
+          setRecommendationStatus("error");
+          return;
+        }
         try {
           const previous = parseStoredPlan(
             window.localStorage.getItem(planStorageKey),
@@ -400,6 +429,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
             const storedData = applyStoredRecommendation(
               data,
               previous.heroPlan,
+              previous.totalRecommended,
             );
             setDashboardData(storedData);
             setRows(storedData.planStockRows);
@@ -421,30 +451,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
       controller.abort();
     };
   }, [data, planStorageKey, recommendationRetry]);
-
-  useEffect(() => {
-    if (
-      isExampleData ||
-      !dashboardData.hasCurrentRecommendation ||
-      heroPlan.portions <= 0
-    ) {
-      return;
-    }
-    try {
-      window.localStorage.setItem(
-        planStorageKey,
-        JSON.stringify({ savedAt: dateLabel, heroPlan }),
-      );
-    } catch {
-      // Ignore storage errors when browser storage is unavailable.
-    }
-  }, [
-    dashboardData.hasCurrentRecommendation,
-    dateLabel,
-    heroPlan,
-    isExampleData,
-    planStorageKey,
-  ]);
 
   const toggleStartCooking = (menuId: string) => {
     const next = {

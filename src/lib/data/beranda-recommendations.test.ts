@@ -66,24 +66,28 @@ describe("Beranda recommendations", () => {
 
   it("uses the saved recommendation when a current one is unavailable", () => {
     const data = buildBerandaData();
-    const result = applyStoredRecommendation(data, {
-      menuName: "Ayam Geprek",
-      portions: 24,
-      unit: "porsi",
-      context: "Saran terakhir tersimpan.",
-      otherMenus: [
-        {
-          id: "menu-b",
-          name: "Es Teh",
-          portions: 12,
-          unit: "porsi",
-          note: "Saran terakhir tersimpan.",
-        },
-      ],
-    });
+    const result = applyStoredRecommendation(
+      data,
+      {
+        menuName: "Ayam Geprek",
+        portions: 24,
+        unit: "porsi",
+        context: "Saran terakhir tersimpan.",
+        otherMenus: [
+          {
+            id: "menu-b",
+            name: "Es Teh",
+            portions: 12,
+            unit: "porsi",
+            note: "Saran terakhir tersimpan.",
+          },
+        ],
+      },
+      75,
+    );
 
     expect(result.heroPlan.portions).toBe(24);
-    expect(result.metrics.planToday.value).toBe(36);
+    expect(result.metrics.planToday.value).toBe(75);
     expect(result.recommendationNotice).toMatch(/tersimpan di perangkat/i);
     expect(result.tasks.find((task) => task.id === "t4")?.meta).toBe("Tersimpan");
   });

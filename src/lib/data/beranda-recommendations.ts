@@ -87,8 +87,10 @@ export function applyForecastRecommendations(
 export function applyStoredRecommendation(
   data: BerandaData,
   heroPlan: BerandaData["heroPlan"],
+  totalRecommended?: number,
 ): BerandaData {
-  const totalRecommended =
+  const savedTotal =
+    totalRecommended ??
     heroPlan.portions +
     heroPlan.otherMenus.reduce((total, item) => total + item.portions, 0);
   const savedQuantities = new Map(
@@ -110,7 +112,7 @@ export function applyStoredRecommendation(
       ...data.metrics,
       planToday: {
         ...data.metrics.planToday,
-        value: totalRecommended,
+        value: savedTotal,
         chip: "Saran tersimpan",
       },
     },
