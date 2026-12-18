@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Icon } from "@/components/icons";
+import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import { cn } from "@/lib/cn";
 import {
   ONBOARDING_CATEGORIES,
@@ -29,6 +31,7 @@ export default function OnboardingFlow({
 }: {
   isAuthenticated?: boolean;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const router = useRouter();
   const baseId = useId();
   const [step, setStep] = useState(0);
@@ -172,44 +175,59 @@ export default function OnboardingFlow({
 
   if (done) {
     return (
-      <section className="onb-card onb-done" aria-live="polite">
-        <span className="onb-done-icon">
-          <Icon name="check" size={32} />
-        </span>
-        <h1>Profil usaha siap.</h1>
-        <p>
-          <strong>{draft.name.trim()}</strong> · {draft.category} ·{" "}
-          {activeLocation?.label ?? "Indonesia"}
-        </p>
-        <p className="onb-note">
-          {done === "saved"
-            ? "Profil usaha dan koordinat cuaca Open-Meteo sudah tersimpan ke akunmu."
-            : "Mode demo: profil tersimpan sementara di browser ini dan belum terhubung ke server."}
-        </p>
-        <div className="onb-actions">
-          <Link href="/beranda" className="onb-btn onb-btn--primary">
-            Buka Beranda
-            <Icon name="arrow-right" size={16} />
-          </Link>
-          <button
-            type="button"
-            className="onb-btn onb-btn--ghost"
-            onClick={() => {
-              setDraft(INITIAL);
-              setStep(0);
-              setDone(null);
-              setApiError(null);
-            }}
-          >
-            Mulai lagi
-          </button>
-        </div>
-      </section>
+      <SmoothScrollProvider>
+        <motion.section
+          className="onb-card onb-done"
+          aria-live="polite"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <span className="onb-done-icon">
+            <Icon name="check" size={32} />
+          </span>
+          <h1>Profil usaha siap.</h1>
+          <p>
+            <strong>{draft.name.trim()}</strong> · {draft.category} ·{" "}
+            {activeLocation?.label ?? "Indonesia"}
+          </p>
+          <p className="onb-note">
+            {done === "saved"
+              ? "Profil usaha dan koordinat cuaca sudah tersimpan."
+              : "Mode demo: profil tersimpan sementara di browser ini."}
+          </p>
+          <div className="onb-actions">
+            <Link href="/beranda?welcome=1" className="onb-btn onb-btn--primary">
+              Buka Beranda &amp; panduan
+              <Icon name="arrow-right" size={16} />
+            </Link>
+            <button
+              type="button"
+              className="onb-btn onb-btn--ghost"
+              onClick={() => {
+                setDraft(INITIAL);
+                setStep(0);
+                setDone(null);
+                setApiError(null);
+              }}
+            >
+              Mulai lagi
+            </button>
+          </div>
+        </motion.section>
+      </SmoothScrollProvider>
     );
   }
 
   return (
-    <section className="onb-card" aria-busy={saving}>
+    <SmoothScrollProvider>
+      <motion.section
+        className="onb-card"
+        aria-busy={saving}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      >
       <header className="onb-head">
         <p className="onb-eyebrow">Profil usaha</p>
         <h1>Kenalan dulu, yuk.</h1>
@@ -526,6 +544,7 @@ export default function OnboardingFlow({
             ? "Data akan disimpan ke profil usahamu."
             : "Mode demo: profil disimpan lokal tanpa akun."}
       </p>
-    </section>
+    </motion.section>
+    </SmoothScrollProvider>
   );
 }

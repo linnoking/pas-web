@@ -91,7 +91,7 @@
 .pas-hasil-empty {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card, 16px);
   padding: 36px 24px;
   text-align: center;
   display: flex;
@@ -101,9 +101,9 @@
 }
 
 .pas-hasil-empty-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-inner, 10px);
   background: var(--primary-soft);
   color: var(--primary-strong);
   display: grid;

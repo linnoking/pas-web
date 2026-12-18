@@ -11,10 +11,19 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "@/components/icons";
+import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import { cn } from "@/lib/cn";
 import { WEATHER_LOCATION_PRESETS } from "@/lib/usaha";
 import DemoBanner from "./DemoBanner";
+import OnboardingTourModal from "./OnboardingTourModal";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const TOUR_STORAGE_KEY = "pas:onboarding-tour-seen:v1";
 
 type NavTab = {
   href: string;
@@ -60,16 +69,16 @@ const SUB_TAB_GROUPS: Array<{ prefixes: string[]; items: SubTabItem[] }> = [
   {
     prefixes: ["/catat", "/stok", "/order", "/nota"],
     items: [
-      { href: "/catat", label: "Penjualan Harian", exact: true },
-      { href: "/stok", label: "Stok Harian", exact: true },
+      { href: "/catat", label: "Penjualan", exact: true },
+      { href: "/stok", label: "Stok", exact: true },
       { href: "/order", label: "Pesanan & PO", exact: true },
-      { href: "/nota", label: "Nota Masuk", exact: true },
+      { href: "/nota", label: "Nota", exact: true },
     ],
   },
   {
     prefixes: ["/hasil", "/prediksi", "/laporan"],
     items: [
-      { href: "/hasil", label: "Ringkasan Dampak", exact: true },
+      { href: "/hasil", label: "Ringkasan", exact: true },
       { href: "/prediksi", label: "Prediksi & Cuaca", exact: true },
       { href: "/laporan", label: "Laporan Omzet", exact: true },
     ],
@@ -101,6 +110,7 @@ type BizStatus = "loading" | "live" | "demo";
 
 type ActiveBusinessState = {
   status: BizStatus;
+  id: string | null;
   name: string;
   city: string;
   ownerName: string | null;
@@ -140,13 +150,15 @@ function isActiveTab(pathname: string, tab: NavTab) {
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const [notifPath, setNotifPath] = useState<string | null>(null);
-  const [bizPath, setBizPath] = useState<string | null>(null);
   const [accountPath, setAccountPath] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [metaTick, setMetaTick] = useState(0);
+  const mainRef = useRef<HTMLElement>(null);
+
   const todayLabel = useSyncExternalStore(
     () => () => {},
     () =>
@@ -159,8 +171,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
       }).format(new Date()),
     () => "",
   );
+
   const [activeBiz, setActiveBiz] = useState<ActiveBusinessState>({
     status: "loading",
+    id: null,
     name: "Memuat usaha...",
     city: "",
     ownerName: null,
@@ -169,16 +183,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
   });
 
   const notifOpen = notifPath === pathname;
-  const bizOpen = bizPath === pathname;
   const accountOpen = accountPath === pathname;
 
   const notifRef = useRef<HTMLDivElement>(null);
   const notifBtnRef = useRef<HTMLButtonElement>(null);
   const notifPanelRef = useRef<HTMLDivElement>(null);
-  const bizRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const notifId = useId();
-  const bizId = useId();
   const accountId = useId();
 
   useEffect(() => {
@@ -190,6 +201,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         if (res.status === 401) {
           setActiveBiz({
             status: "demo",
+            id: null,
             name: DEMO_BUSINESS.name,
             city: DEMO_BUSINESS.city,
             ownerName: "Bu Sari",
@@ -201,6 +213,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         if (!res.ok) return;
         const payload = (await res.json()) as {
           business?: {
+            id?: string;
             name?: string;
             address?: string | null;
             latitude?: number | null;
@@ -230,6 +243,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         if (payload.business?.name) {
           setActiveBiz({
             status: "live",
+            id: payload.business.id ?? null,
             name: payload.business.name,
             city: resolveCityLabel(payload.business),
             ownerName: payload.account?.ownerName ?? null,
@@ -239,6 +253,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         } else {
           setActiveBiz({
             status: "live",
+            id: null,
             name: "Profil usaha baru",
             city: "Belum diatur",
             ownerName: payload.account?.ownerName ?? null,
@@ -256,6 +271,60 @@ export default function AppShell({ children }: { children: ReactNode }) {
     };
   }, [metaTick]);
 
+  // Auto-open step-by-step welcome tour once for newly created/first-time live accounts.
+  useEffect(() => {
+    if (activeBiz.status !== "live") return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const forcedWelcome = params.get("welcome") === "1";
+      const key = activeBiz.id
+        ? `${TOUR_STORAGE_KEY}:${activeBiz.id}`
+        : TOUR_STORAGE_KEY;
+      const seen = window.localStorage.getItem(key) === "1";
+      if (forcedWelcome || !seen) {
+        const timer = window.setTimeout(() => {
+          setGuideOpen(true);
+        }, 360);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // Ignore storage access issues.
+    }
+  }, [activeBiz.status, activeBiz.id]);
+
+  // Consistent GSAP ScrollTrigger card reveal across every authenticated page.
+  useEffect(() => {
+    if (prefersReducedMotion || !mainRef.current) return;
+    const scope = mainRef.current;
+    const ctx = gsap.context(() => {
+      const cards = gsap.utils.toArray<HTMLElement>(
+        ".flow-card, .pas-usaha-card, .catat-card, .catat-stock, .pas-hasil-card, .pas-hasil-empty, .menu-card",
+      );
+      if (cards.length === 0) return;
+      cards.forEach((card, index) => {
+        gsap.fromTo(
+          card,
+          { opacity: 0, y: 12 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.36,
+            delay: Math.min(index * 0.04, 0.16),
+            ease: "power2.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 95%",
+              once: true,
+            },
+          },
+        );
+      });
+    }, scope);
+
+    return () => ctx.revert();
+  }, [pathname, prefersReducedMotion]);
+
   useEffect(() => {
     const onUpdated = () => {
       setMetaTick((k) => k + 1);
@@ -264,13 +333,29 @@ export default function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("pas:business-updated", onUpdated);
   }, []);
 
+  const closeTour = () => {
+    setGuideOpen(false);
+    try {
+      const key = activeBiz.id
+        ? `${TOUR_STORAGE_KEY}:${activeBiz.id}`
+        : TOUR_STORAGE_KEY;
+      window.localStorage.setItem(key, "1");
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("welcome")) {
+        url.searchParams.delete("welcome");
+        window.history.replaceState({}, "", url.pathname + url.search);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  };
+
   const handleSignOut = async () => {
     if (signingOut) return;
     setSigningOut(true);
     try {
       await fetch("/auth/signout", { method: "POST" });
     } finally {
-      setBizPath(null);
       setAccountPath(null);
       router.push("/login");
       router.refresh();
@@ -278,19 +363,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!notifOpen && !bizOpen && !accountOpen && !guideOpen) return;
+    if (!notifOpen && !accountOpen) return;
 
     if (notifOpen) {
-      notifPanelRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+      notifPanelRef.current?.querySelector<HTMLElement>("a, button")?.focus();
     }
 
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (notifOpen && !notifRef.current?.contains(target)) {
         setNotifPath(null);
-      }
-      if (bizOpen && !bizRef.current?.contains(target)) {
-        setBizPath(null);
       }
       if (accountOpen && !accountRef.current?.contains(target)) {
         setAccountPath(null);
@@ -299,12 +381,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        if (guideOpen) setGuideOpen(false);
         if (notifOpen) {
           setNotifPath(null);
           notifBtnRef.current?.focus();
         }
-        if (bizOpen) setBizPath(null);
         if (accountOpen) setAccountPath(null);
       }
     };
@@ -315,7 +395,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [notifOpen, bizOpen, accountOpen, guideOpen]);
+  }, [notifOpen, accountOpen]);
 
   const reload = () => {
     if (refreshing) return;
@@ -342,401 +422,320 @@ export default function AppShell({ children }: { children: ReactNode }) {
         ? `${activeBiz.name} · ${activeBiz.city}`
         : activeBiz.name;
 
+  const subTabs = getSubTabs(pathname);
+
   return (
-    <div className="pas-app">
-      <a className="pas-skip" href="#konten">
-        Lewati ke konten
-      </a>
+    <SmoothScrollProvider>
+      <div className="pas-app">
+        <a className="pas-skip" href="#konten">
+          Lewati ke konten
+        </a>
 
-      <header className="pas-topbar">
-        <div className="pas-topbar-inner">
-          <div className="pas-topbar-left">
-            <Link
-              href="/beranda"
-              className="pas-brand"
-              aria-label="PAS - Beranda"
-            >
-              <span className="pas-brand-mark" aria-hidden="true">
-                <Image
-                  src="/images/pas-logo.jpg"
-                  alt=""
-                  width={38}
-                  height={38}
-                  className="pas-brand-img"
-                  priority
-                />
-              </span>
-              <span className="pas-brand-name">PAS</span>
-            </Link>
+        <header className="pas-topbar">
+          <div className="pas-topbar-inner">
+            <div className="pas-topbar-left">
+              <Link
+                href="/beranda"
+                className="pas-brand"
+                aria-label="PAS - Beranda"
+              >
+                <span className="pas-brand-mark" aria-hidden="true">
+                  <Image
+                    src="/images/pas-logo.jpg"
+                    alt=""
+                    width={36}
+                    height={36}
+                    className="pas-brand-img"
+                    priority
+                  />
+                </span>
+                <span className="pas-brand-name">PAS</span>
+              </Link>
 
-            <div className="pas-biz" ref={bizRef}>
-              <button
-                type="button"
+              <Link
+                href="/usaha"
                 className="pas-biz-pill"
-                aria-expanded={bizOpen}
-                aria-controls={bizId}
-                onClick={() =>
-                  setBizPath((prev) => (prev === pathname ? null : pathname))
-                }
+                title="Buka pengaturan usaha & lokasi"
               >
                 <span className="pas-biz-dot" aria-hidden="true" />
                 <span className="pas-biz-label">{pillLabel}</span>
-                <Icon
-                  name="chevron-right"
-                  size={16}
-                  className="pas-biz-caret"
-                />
-              </button>
-
-              {bizOpen ? (
-                <div className="pas-biz-menu" id={bizId} role="menu">
-                  <p className="pas-menu-label">
-                    {activeBiz.status === "demo"
-                      ? "Usaha aktif (mode demo)"
-                      : "Usaha aktif"}
-                  </p>
-                  <div className="pas-biz-option is-selected">
-                    <div>
-                      <strong>{activeBiz.name}</strong>
-                      <span>
-                        {activeBiz.city || "Lokasi belum diatur"}
-                        {activeBiz.status === "demo" ? " · Akun demo" : ""}
-                      </span>
-                    </div>
-                    <Icon name="check" size={16} />
-                  </div>
-                  <div className="pas-menu-divider" />
-                  <Link
-                    href="/usaha"
-                    className="pas-menu-link"
-                    role="menuitem"
-                    onClick={() => setBizPath(null)}
-                  >
-                    <Icon name="settings" size={16} />
-                    Kelola profil usaha
-                  </Link>
-                  <Link
-                    href="/usaha/menu"
-                    className="pas-menu-link"
-                    role="menuitem"
-                    onClick={() => setBizPath(null)}
-                  >
-                    <Icon name="menu" size={16} />
-                    Kelola menu
-                  </Link>
-                  <Link
-                    href="/"
-                    className="pas-menu-link"
-                    role="menuitem"
-                    onClick={() => setBizPath(null)}
-                  >
-                    <Icon name="arrow-up-right" size={16} />
-                    Lihat halaman utama
-                  </Link>
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <nav className="pas-nav-pills" aria-label="Navigasi utama">
-            {NAV_TABS.map((tab) => {
-              const active = isActiveTab(pathname, tab);
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  className={cn("pas-pill-tab", active && "is-active")}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <Icon name={tab.icon} size={16} />
-                  <span>{tab.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="pas-topbar-right">
-            <button
-              type="button"
-              className="pas-circle-btn"
-              aria-label="Panduan singkat PAS"
-              title="Panduan singkat"
-              aria-expanded={guideOpen}
-              onClick={() => setGuideOpen(true)}
-            >
-              <Icon name="info" size={20} />
-            </button>
-
-            <div className="pas-notif pas-desktop-only" ref={notifRef}>
-              <button
-                ref={notifBtnRef}
-                type="button"
-                className="pas-circle-btn"
-                aria-label="Notifikasi"
-                aria-expanded={notifOpen}
-                aria-controls={notifId}
-                onClick={() =>
-                  setNotifPath((prev) => (prev === pathname ? null : pathname))
-                }
-              >
-                <Icon name="bell" size={20} />
-                {activeBiz.stockCheckCount > 0 ? (
-                  <span className="pas-notif-dot" aria-hidden="true" />
-                ) : null}
-              </button>
-
-              {notifOpen ? (
-                <div
-                  className="pas-notif-panel"
-                  id={notifId}
-                  ref={notifPanelRef}
-                >
-                  <p className="pas-menu-label">Notifikasi</p>
-                  {activeBiz.stockCheckCount > 0 ? (
-                    <Link
-                      href="/stok"
-                      className="pas-notif-item"
-                      onClick={() => setNotifPath(null)}
-                    >
-                      <span className="pas-notif-icon is-warning">
-                        <Icon name="alert" size={20} />
-                      </span>
-                      <span className="pas-notif-copy">
-                        <strong>
-                          {activeBiz.stockCheckCount} stok perlu diperiksa
-                        </strong>
-                        <span>Buka halaman Stok harian untuk cek sisa</span>
-                      </span>
-                    </Link>
-                  ) : (
-                    <p className="pas-notif-empty">
-                      Semua aman. Tidak ada stok melewati batas atau peringatan
-                      hari ini.
-                    </p>
-                  )}
-                </div>
-              ) : null}
+              </Link>
             </div>
 
-            <div className="pas-account-wrap" ref={accountRef}>
-              <button
-                type="button"
-                className="pas-avatar-link pas-account-btn"
-                aria-label={`Akun ${activeBiz.name}`}
-                aria-expanded={accountOpen}
-                aria-controls={accountId}
-                onClick={() =>
-                  setAccountPath((prev) =>
-                    prev === pathname ? null : pathname,
-                  )
-                }
-              >
-                <span className="pas-avatar" aria-hidden="true">
-                  {bizInitials}
-                </span>
-                <span className="pas-avatar-status" aria-hidden="true" />
-              </button>
-
-              {accountOpen ? (
-                <div className="pas-account-menu" id={accountId} role="menu">
-                  <div className="pas-account-head">
-                    <strong>{activeBiz.ownerName || activeBiz.name}</strong>
-                    <span>
-                      {activeBiz.email ||
-                        (activeBiz.status === "demo"
-                          ? "Mode demo (belum masuk)"
-                          : activeBiz.name)}
-                    </span>
-                  </div>
-                  <div className="pas-menu-divider" />
-                  <Link
-                    href="/usaha"
-                    className="pas-menu-link"
-                    role="menuitem"
-                    onClick={() => setAccountPath(null)}
-                  >
-                    <Icon name="settings" size={16} />
-                    Profil usaha &amp; akun
-                  </Link>
-                  <button
-                    type="button"
-                    className="pas-menu-link pas-menu-action"
-                    role="menuitem"
-                    onClick={() => {
-                      reload();
-                      setAccountPath(null);
-                    }}
-                  >
-                    <Icon
-                      name="refresh"
-                      size={16}
-                      className={cn(refreshing && "pas-spin")}
-                    />
-                    {refreshing ? "Memuat ulang..." : "Muat ulang data"}
-                  </button>
-                  {activeBiz.status === "live" ? (
-                    <button
-                      type="button"
-                      className="pas-menu-link pas-menu-danger"
-                      role="menuitem"
-                      disabled={signingOut}
-                      onClick={handleSignOut}
-                    >
-                      <Icon name="close" size={16} />
-                      {signingOut ? "Keluar..." : "Keluar dari akun"}
-                    </button>
-                  ) : (
-                    <Link
-                      href="/login"
-                      className="pas-menu-link"
-                      role="menuitem"
-                      onClick={() => setAccountPath(null)}
-                    >
-                      <Icon name="arrow-right" size={16} />
-                      Masuk dengan email OTP
-                    </Link>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {activeBiz.status === "demo" ? <DemoBanner /> : null}
-
-      {pathname !== "/beranda" ? (
-        <div className="pas-subbar-wrap">
-          <div className="pas-subbar">
-            <Link href="/beranda" className="pas-subbar-back">
-              <Icon name="arrow-left" size={16} />
-              Kembali ke Beranda
-            </Link>
-            {todayLabel ? (
-              <span className="pas-subbar-date">
-                Hari ini: <strong>{todayLabel}</strong>
-              </span>
-            ) : null}
-          </div>
-
-          {getSubTabs(pathname).length > 0 ? (
-            <nav
-              className="pas-subtabs"
-              aria-label="Sub-halaman bagian ini"
-            >
-              {getSubTabs(pathname).map((item) => {
-                const active = item.exact
-                  ? pathname === item.href
-                  : pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`);
+            <nav className="pas-nav-pills" aria-label="Navigasi utama">
+              {NAV_TABS.map((tab) => {
+                const active = isActiveTab(pathname, tab);
                 return (
                   <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn("pas-subtab", active && "is-active")}
+                    key={tab.href}
+                    href={tab.href}
+                    className={cn("pas-pill-tab", active && "is-active")}
                     aria-current={active ? "page" : undefined}
                   >
-                    {item.label}
+                    <Icon name={tab.icon} size={16} />
+                    <span>{tab.label}</span>
                   </Link>
                 );
               })}
             </nav>
-          ) : null}
-        </div>
-      ) : null}
 
-      <main className="pas-main" id="konten" tabIndex={-1}>
-        {children}
-      </main>
+            <div className="pas-topbar-right">
+              <button
+                type="button"
+                className="pas-circle-btn"
+                aria-label="Panduan penggunaan PAS"
+                title="Panduan penggunaan PAS"
+                aria-expanded={guideOpen}
+                onClick={() => setGuideOpen(true)}
+              >
+                <Icon name="info" size={20} />
+              </button>
 
-      {guideOpen ? (
-        <div
-          className="pas-guide-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pas-guide-title"
-          onClick={() => setGuideOpen(false)}
-        >
-          <div
-            className="pas-guide-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="pas-guide-head">
-              <div>
-                <p className="pas-guide-eyebrow">Panduan Singkat</p>
-                <h2 id="pas-guide-title" className="pas-guide-title">
-                  3 Langkah Pakai PAS
-                </h2>
+              <div className="pas-notif pas-desktop-only" ref={notifRef}>
+                <button
+                  ref={notifBtnRef}
+                  type="button"
+                  className="pas-circle-btn"
+                  aria-label="Notifikasi"
+                  aria-expanded={notifOpen}
+                  aria-controls={notifId}
+                  onClick={() =>
+                    setNotifPath((prev) =>
+                      prev === pathname ? null : pathname,
+                    )
+                  }
+                >
+                  <Icon name="bell" size={20} />
+                  {activeBiz.stockCheckCount > 0 ? (
+                    <span className="pas-notif-dot" aria-hidden="true" />
+                  ) : null}
+                </button>
+
+                {notifOpen ? (
+                  <div
+                    className="pas-notif-panel"
+                    id={notifId}
+                    ref={notifPanelRef}
+                  >
+                    <p className="pas-menu-label">Notifikasi</p>
+                    {activeBiz.stockCheckCount > 0 ? (
+                      <Link
+                        href="/stok"
+                        className="pas-notif-item"
+                        onClick={() => setNotifPath(null)}
+                      >
+                        <span className="pas-notif-icon is-warning">
+                          <Icon name="alert" size={20} />
+                        </span>
+                        <span className="pas-notif-copy">
+                          <strong>
+                            {activeBiz.stockCheckCount} stok perlu diperiksa
+                          </strong>
+                          <span>Buka halaman Stok harian untuk cek sisa</span>
+                        </span>
+                      </Link>
+                    ) : (
+                      <p className="pas-notif-empty">
+                        Semua aman. Tidak ada peringatan hari ini.
+                      </p>
+                    )}
+                  </div>
+                ) : null}
               </div>
-              <button
-                type="button"
-                aria-label="Tutup panduan"
-                onClick={() => setGuideOpen(false)}
-                className="pas-guide-close"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
 
-            <ol className="pas-guide-steps">
-              <li className="pas-guide-step">
-                <Link href="/usaha" onClick={() => setGuideOpen(false)}>
-                  1. Atur Usaha &amp; Menu
-                </Link>
-                <p>
-                  Isi profil usaha, pilih wilayah cuaca se-Indonesia, serta
-                  daftar menu dan biaya per porsi.
-                </p>
-              </li>
-              <li className="pas-guide-step">
-                <Link href="/beranda" onClick={() => setGuideOpen(false)}>
-                  2. Cek Saran Produksi &amp; Cuaca
-                </Link>
-                <p>
-                  Lihat saran jumlah porsi tambahan hari ini di Beranda atau
-                  simulasi cuaca di halaman Prediksi.
-                </p>
-              </li>
-              <li className="pas-guide-step">
-                <Link href="/catat" onClick={() => setGuideOpen(false)}>
-                  3. Catat Harian &amp; Evaluasi Hasil
-                </Link>
-                <p>
-                  Catat porsi dibuat, terjual, dan sisa di akhir hari agar
-                  prediksi besok makin akurat.
-                </p>
-              </li>
-            </ol>
+              <div className="pas-account-wrap" ref={accountRef}>
+                <button
+                  type="button"
+                  className="pas-avatar-link pas-account-btn"
+                  aria-label={`Menu akun ${activeBiz.name}`}
+                  aria-expanded={accountOpen}
+                  aria-controls={accountId}
+                  onClick={() =>
+                    setAccountPath((prev) =>
+                      prev === pathname ? null : pathname,
+                    )
+                  }
+                >
+                  <span className="pas-avatar" aria-hidden="true">
+                    {bizInitials}
+                  </span>
+                  <span className="pas-avatar-status" aria-hidden="true" />
+                </button>
 
-            <div className="pas-guide-foot">
-              <button
-                type="button"
-                onClick={() => setGuideOpen(false)}
-                className="pas-btn pas-btn--primary pas-btn--small"
-              >
-                Mengerti
-              </button>
+                {accountOpen ? (
+                  <div className="pas-account-menu" id={accountId} role="menu">
+                    <div className="pas-account-head">
+                      <strong>{activeBiz.ownerName || activeBiz.name}</strong>
+                      <span>
+                        {activeBiz.email ||
+                          (activeBiz.status === "demo"
+                            ? "Mode demo (belum masuk)"
+                            : activeBiz.name)}
+                      </span>
+                      <span className="pas-account-biz">
+                        {activeBiz.name}
+                        {activeBiz.city ? ` · ${activeBiz.city}` : ""}
+                      </span>
+                    </div>
+                    <div className="pas-menu-divider" />
+                    <Link
+                      href="/usaha"
+                      className="pas-menu-link"
+                      role="menuitem"
+                      onClick={() => setAccountPath(null)}
+                    >
+                      <Icon name="settings" size={16} />
+                      Profil usaha &amp; lokasi
+                    </Link>
+                    <Link
+                      href="/usaha/menu"
+                      className="pas-menu-link"
+                      role="menuitem"
+                      onClick={() => setAccountPath(null)}
+                    >
+                      <Icon name="menu" size={16} />
+                      Kelola menu
+                    </Link>
+                    <button
+                      type="button"
+                      className="pas-menu-link pas-menu-action"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountPath(null);
+                        setGuideOpen(true);
+                      }}
+                    >
+                      <Icon name="info" size={16} />
+                      Panduan penggunaan
+                    </button>
+                    <button
+                      type="button"
+                      className="pas-menu-link pas-menu-action"
+                      role="menuitem"
+                      onClick={() => {
+                        reload();
+                        setAccountPath(null);
+                      }}
+                    >
+                      <Icon
+                        name="refresh"
+                        size={16}
+                        className={cn(refreshing && "pas-spin")}
+                      />
+                      {refreshing ? "Memuat ulang..." : "Muat ulang data"}
+                    </button>
+                    <Link
+                      href="/"
+                      className="pas-menu-link"
+                      role="menuitem"
+                      onClick={() => setAccountPath(null)}
+                    >
+                      <Icon name="arrow-up-right" size={16} />
+                      Halaman utama
+                    </Link>
+                    <div className="pas-menu-divider" />
+                    {activeBiz.status === "live" ? (
+                      <button
+                        type="button"
+                        className="pas-menu-link pas-menu-danger"
+                        role="menuitem"
+                        disabled={signingOut}
+                        onClick={handleSignOut}
+                      >
+                        <Icon name="logout" size={16} />
+                        {signingOut ? "Keluar..." : "Keluar dari akun"}
+                      </button>
+                    ) : (
+                      <Link
+                        href="/login"
+                        className="pas-menu-link"
+                        role="menuitem"
+                        onClick={() => setAccountPath(null)}
+                      >
+                        <Icon name="arrow-right" size={16} />
+                        Masuk dengan email OTP
+                      </Link>
+                    )}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        </header>
 
-      <nav className="pas-bottom-nav" aria-label="Navigasi bawah">
-        {NAV_TABS.map((tab) => {
-          const active = isActiveTab(pathname, tab);
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={cn("pas-bottom-link", active && "is-active")}
-              aria-current={active ? "page" : undefined}
-            >
-              <Icon name={tab.icon} size={20} />
-              <span>{tab.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
+        {activeBiz.status === "demo" ? <DemoBanner /> : null}
+
+        {pathname !== "/beranda" ? (
+          <div className="pas-subbar-wrap">
+            <div className="pas-subbar">
+              <div className="pas-subbar-left">
+                <Link href="/beranda" className="pas-subbar-back">
+                  <Icon name="arrow-left" size={16} />
+                  Beranda
+                </Link>
+
+                {subTabs.length > 0 ? (
+                  <nav
+                    className="pas-subtabs"
+                    aria-label="Sub-halaman bagian ini"
+                  >
+                    {subTabs.map((item) => {
+                      const active = item.exact
+                        ? pathname === item.href
+                        : pathname === item.href ||
+                          pathname.startsWith(`${item.href}/`);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className={cn("pas-subtab", active && "is-active")}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                ) : null}
+              </div>
+
+              {todayLabel ? (
+                <span className="pas-subbar-date">{todayLabel}</span>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        <main className="pas-main" id="konten" tabIndex={-1} ref={mainRef}>
+          <motion.div
+            key={pathname}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
+        </main>
+
+        <OnboardingTourModal open={guideOpen} onClose={closeTour} />
+
+        <nav className="pas-bottom-nav" aria-label="Navigasi bawah">
+          {NAV_TABS.map((tab) => {
+            const active = isActiveTab(pathname, tab);
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={cn("pas-bottom-link", active && "is-active")}
+                aria-current={active ? "page" : undefined}
+              >
+                <Icon name={tab.icon} size={20} />
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </SmoothScrollProvider>
   );
 }

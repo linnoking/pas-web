@@ -3,6 +3,7 @@
 .stok-cards {
   display: grid;
   gap: 18px;
+  margin-top: 20px;
 }
 
 .stok-card {
@@ -26,10 +27,11 @@
 
 .stok-card-head h2 {
   margin: 0;
-  font-family: var(--font-display), cursive;
-  font-size: 21px;
-  font-weight: 900;
-  line-height: 1.1;
+  font-family: var(--font-body), sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 .stok-card-head p {
@@ -50,7 +52,7 @@
   gap: 10px;
   margin-top: 14px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-inner, 10px);
   background: var(--primary-soft);
   color: var(--primary-strong);
 }
@@ -69,10 +71,11 @@
 }
 
 .stok-readout strong {
-  font-family: var(--font-display), cursive;
+  font-family: var(--font-body), sans-serif;
   font-size: 20px;
-  font-weight: 900;
-  line-height: 1.1;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
 .stok-readout p {
@@ -89,10 +92,10 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   padding: 12px 14px;
   border: 1px solid #f3e2bd;
-  border-radius: 14px;
+  border-radius: var(--radius-inner, 10px);
   background: var(--warning-soft);
   color: var(--warning-ink);
 }

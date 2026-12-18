@@ -8,7 +8,7 @@ import { getAuthenticatedContext, getPrimaryBusiness } from "@/lib/data/context"
 import "@/components/onboarding/onboarding.css";
 
 export const metadata: Metadata = {
-  title: "Profil usaha — PAS",
+  title: "Profil usaha - PAS",
   description:
     "Isi nama, kategori, lokasi, dan jam buka usaha supaya saran produksi PAS lebih pas.",
 };
@@ -26,7 +26,7 @@ async function OnboardingContent() {
   return (
     <>
       <header className="onb-top">
-        <Link href="/" className="onb-brand" aria-label="PAS — halaman utama">
+        <Link href="/" className="onb-brand" aria-label="PAS - halaman utama">
           PAS
         </Link>
         <span className="onb-top-note">

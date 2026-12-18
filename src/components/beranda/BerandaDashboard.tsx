@@ -12,7 +12,6 @@ import {
 import gsap from "gsap";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "@/components/icons";
-import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import { cn } from "@/lib/cn";
 import {
   applyForecastRecommendations,
@@ -557,7 +556,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
   ];
 
   return (
-    <SmoothScrollProvider>
     <div className="v2-layout" ref={layoutRef}>
         <div className="v2-left">
           <header className="v2-top-strip" aria-label="Sapaan dan cuaca hari ini">
@@ -1250,6 +1248,5 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
           </section>
         </aside>
       </div>
-    </SmoothScrollProvider>
   );
 }

@@ -1,4 +1,4 @@
-/* PAS auth pages (/login & /register) — fresh green & white theme. */
+/* PAS auth pages (/login & /register) - fresh green & white theme. */
 
 .pas-auth {
   --stage: #7fd4a0;
@@ -15,7 +15,8 @@
   --brand-5: #0c6b39;
   --danger: #c04628;
   --danger-soft: #fdece7;
-  --font-display: var(--font-sour-gummy), "Sour Gummy", cursive;
+  --font-brand: var(--font-sour-gummy), "Sour Gummy", cursive;
+  --font-display: var(--font-dm-sans), "DM Sans", sans-serif;
   --font-body: var(--font-dm-sans), "DM Sans", sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
   min-height: 100svh;

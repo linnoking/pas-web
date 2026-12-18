@@ -1,4 +1,4 @@
-/* PAS onboarding — four-step business profile. */
+/* PAS onboarding - four-step business profile. */
 
 .onb {
   --paper: #f5faf7;
@@ -11,6 +11,10 @@
   --primary-strong: #0c6b39;
   --primary-soft: #e5f7ec;
   --danger: #c04628;
+  --font-brand: var(--font-sour-gummy), "Sour Gummy", cursive;
+  --font-display: var(--font-dm-sans), "DM Sans", sans-serif;
+  --font-body: var(--font-dm-sans), "DM Sans", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
   min-height: 100svh;
   padding: 0 16px 48px;
   background-color: var(--paper);

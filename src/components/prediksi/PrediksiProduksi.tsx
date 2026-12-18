@@ -180,10 +180,7 @@ export default function PrediksiProduksi() {
             <div className="flow-card-head">
               <div>
                 <h2>Simulasi skenario cuaca ({tradingDate})</h2>
-                <p>
-                  Sumber: <strong>{sourceLabel}</strong>. Klik kondisi cuaca
-                  untuk melihat perubahan saran produksi pada menu usaha Anda.
-                </p>
+                <p>Sumber: <strong>{sourceLabel}</strong></p>
               </div>
               <button
                 type="button"

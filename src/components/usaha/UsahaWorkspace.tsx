@@ -646,51 +646,54 @@ export default function UsahaWorkspace() {
             />
           </label>
 
-          <div className="pas-field relative">
+          <div className="pas-field">
             <span>Kategori usaha</span>
-            <button
-              type="button"
-              onClick={() => setCategoryDropdownOpen((open) => !open)}
-              onBlur={() => {
-                window.setTimeout(() => setCategoryDropdownOpen(false), 180);
-              }}
-              aria-haspopup="listbox"
-              aria-expanded={categoryDropdownOpen}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-[10px] border border-[#cdebd9] bg-white px-3.5 text-left text-sm font-semibold text-[#0c2918]"
-            >
-              <span>{profile.category}</span>
-              <Icon name="chevron-right" size={16} className="rotate-90 text-[#4a6655]" />
-            </button>
-            {categoryDropdownOpen ? (
-              <div
-                className="mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg md:absolute md:left-0 md:right-0 md:z-30"
-                role="listbox"
+            <div className="pas-combo">
+              <button
+                type="button"
+                className="pas-combo-trigger"
+                onClick={() => setCategoryDropdownOpen((open) => !open)}
+                onBlur={() => {
+                  window.setTimeout(() => setCategoryDropdownOpen(false), 180);
+                }}
+                aria-haspopup="listbox"
+                aria-expanded={categoryDropdownOpen}
               >
-                {CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="option"
-                    aria-selected={profile.category === cat}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      updateProfile((p) => ({
-                        ...p,
-                        category: cat,
-                      }));
-                      setProfileStatus(null);
-                      setCategoryDropdownOpen(false);
-                    }}
-                    className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#0c2918] hover:bg-[#e5f7ec] md:min-h-0 md:text-xs ${
-                      profile.category === cat ? "bg-[#e5f7ec] text-[#0c6b39]" : ""
-                    }`}
-                  >
-                    <span>{cat}</span>
-                    {profile.category === cat ? <Icon name="check" size={16} /> : null}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+                <span>{profile.category}</span>
+                <Icon
+                  name="chevron-right"
+                  size={16}
+                  className="pas-combo-caret"
+                />
+              </button>
+              {categoryDropdownOpen ? (
+                <div className="pas-combo-menu" role="listbox">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="option"
+                      aria-selected={profile.category === cat}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        updateProfile((p) => ({
+                          ...p,
+                          category: cat,
+                        }));
+                        setProfileStatus(null);
+                        setCategoryDropdownOpen(false);
+                      }}
+                      className={`pas-combo-opt${profile.category === cat ? " is-selected" : ""}`}
+                    >
+                      <span>{cat}</span>
+                      {profile.category === cat ? (
+                        <Icon name="check" size={16} />
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="pas-field-row">
@@ -737,90 +740,91 @@ export default function UsahaWorkspace() {
             )}
           </div>
 
-          <div className="pas-field relative">
-            <span>Wilayah usaha (untuk cuaca Open-Meteo)</span>
-            <input
-              type="search"
-              value={cityDropdownOpen ? cityQuery : profile.location.label}
-              onFocus={() => {
-                setCityQuery("");
-                setCityDropdownOpen(true);
-              }}
-              onBlur={() => {
-                window.setTimeout(() => setCityDropdownOpen(false), 180);
-              }}
-              onChange={(e) => {
-                const val = e.target.value;
-                setCityQuery(val);
-                if (val.trim().length < 2) {
-                  setCityResults([]);
-                }
-                setCityDropdownOpen(true);
-              }}
-              placeholder="Ketik nama kota/kecamatan (mis. Pati, Malang, Sleman)..."
-              role="combobox"
-              aria-autocomplete="list"
-              aria-controls="usaha-city-listbox"
-              aria-label="Cari dan pilih wilayah usaha"
-              aria-expanded={cityDropdownOpen}
-            />
-            {cityDropdownOpen ? (
-              <div
-                id="usaha-city-listbox"
-                className="mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg md:absolute md:left-0 md:right-0 md:z-30"
-                role="listbox"
-              >
-                <div className="flex items-center justify-between px-2.5 pb-1.5">
-                  <span className="text-[11px] font-bold text-[#4a6655]">
-                    Hasil pencarian wilayah Indonesia
-                  </span>
-                  <button
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setCityDropdownOpen(false);
-                    }}
-                    className="text-[11px] font-bold text-[#0c6b39]"
-                  >
-                    Tutup
-                  </button>
+          <div className="pas-field">
+            <span>Wilayah usaha (cuaca real-time)</span>
+            <div className="pas-combo">
+              <input
+                type="search"
+                value={cityDropdownOpen ? cityQuery : profile.location.label}
+                onFocus={() => {
+                  setCityQuery("");
+                  setCityDropdownOpen(true);
+                }}
+                onBlur={() => {
+                  window.setTimeout(() => setCityDropdownOpen(false), 180);
+                }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCityQuery(val);
+                  if (val.trim().length < 2) {
+                    setCityResults([]);
+                  }
+                  setCityDropdownOpen(true);
+                }}
+                placeholder="Ketik kecamatan/kota (mis. Pati, Malang, Sleman)..."
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="usaha-city-listbox"
+                aria-label="Cari dan pilih wilayah usaha"
+                aria-expanded={cityDropdownOpen}
+              />
+              {cityDropdownOpen ? (
+                <div
+                  id="usaha-city-listbox"
+                  className="pas-combo-menu"
+                  role="listbox"
+                >
+                  <div className="pas-combo-head">
+                    <span>Wilayah Indonesia</span>
+                    <button
+                      type="button"
+                      className="pas-combo-close"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setCityDropdownOpen(false);
+                      }}
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  {cityQuery.trim().length < 2 ? (
+                    <p className="pas-combo-empty">
+                      Ketik minimal 2 huruf nama kecamatan atau kota.
+                    </p>
+                  ) : null}
+                  {searchingCity ? (
+                    <p className="pas-combo-empty">Mencari wilayah...</p>
+                  ) : null}
+                  {cityResults.map((loc) => (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      role="option"
+                      aria-selected={profile.location.id === loc.id}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        updateProfile((prev) => ({ ...prev, location: loc }));
+                        setCityQuery(loc.label);
+                        setCityDropdownOpen(false);
+                      }}
+                      className={`pas-combo-opt${profile.location.id === loc.id ? " is-selected" : ""}`}
+                    >
+                      <span>{loc.label}</span>
+                      {profile.location.id === loc.id ? (
+                        <Icon name="check" size={16} />
+                      ) : null}
+                    </button>
+                  ))}
+                  {!searchingCity &&
+                  cityQuery.trim().length >= 2 &&
+                  cityResults.length === 0 ? (
+                    <p className="pas-combo-empty">
+                      Lokasi tidak ditemukan. Coba kata kunci lain.
+                    </p>
+                  ) : null}
                 </div>
-                {cityQuery.trim().length < 2 ? (
-                  <p className="px-3 py-2 text-xs text-[#4a6655]">
-                    Ketik min. 2 huruf nama kecamatan/kota di Indonesia...
-                  </p>
-                ) : null}
-                {searchingCity ? (
-                  <p className="px-3 py-2 text-xs text-[#4a6655]">
-                    Mencari kecamatan/kota di Indonesia...
-                  </p>
-                ) : null}
-                {cityResults.map((loc) => (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    role="option"
-                    aria-selected={profile.location.id === loc.id}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      updateProfile((prev) => ({ ...prev, location: loc }));
-                      setCityQuery(loc.label);
-                      setCityDropdownOpen(false);
-                    }}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#0c2918] hover:bg-[#e5f7ec] md:min-h-0 md:text-xs"
-                  >
-                    <span>{loc.label}</span>
-                  </button>
-                ))}
-                {!searchingCity &&
-                cityQuery.trim().length >= 2 &&
-                cityResults.length === 0 ? (
-                  <p className="px-3 py-2 text-xs text-[#4a6655]">
-                    Lokasi tidak ditemukan. Coba nama kecamatan/kota lain.
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
 
           <p className="pas-coord-note">
@@ -884,12 +888,10 @@ export default function UsahaWorkspace() {
                 <h2 id="usaha-menu-cost-title">
                   {workspaceMode === "live"
                     ? "Biaya per satuan menu"
-                    : "Menu contoh &amp; biaya per satuan"}
+                    : "Biaya menu contoh"}
                 </h2>
                 <p className="pas-usaha-desc">
-                  {workspaceMode === "live"
-                    ? "Biaya per satuan tersimpan pada menu di server dan dipakai untuk estimasi biaya terbuang di Hasil."
-                    : "Ubah biaya per satuan menu contoh. Nilai disimpan di browser ini (mode demo), bukan di server."}
+                  Dipakai untuk menghitung estimasi biaya makanan terbuang.
                 </p>
               </div>
               <Link href="/usaha/menu" className="pas-link-inline">
@@ -942,58 +944,40 @@ export default function UsahaWorkspace() {
             aria-labelledby="usaha-account-title"
           >
             <div className="pas-usaha-card-head">
-              <h2 id="usaha-account-title">Akun &amp; sinkronisasi</h2>
+              <h2 id="usaha-account-title">Akun aktif</h2>
               <span className="pas-usaha-tag">
                 {workspaceMode === "live"
-                  ? "akun server tersambung"
+                  ? "tersambung"
                   : profile.guestEmail
-                    ? "email tersimpan lokal"
+                    ? "lokal"
                     : "mode demo"}
               </span>
             </div>
 
-            <p className="pas-usaha-desc" id="usaha-account-hint">
-              {workspaceMode === "live"
-                ? "Profil usaha dan menu tersimpan di akun server ini. Data demo yang hanya ada di browser tidak dipindahkan otomatis."
-                : "Masuk atau daftar dengan kode OTP email untuk menggunakan data server. Data demo yang hanya tersimpan di browser ini tidak dipindahkan otomatis."}
-            </p>
-
             {workspaceMode === "live" ? (
-              <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#e0ede5] bg-[#f7fbf8] p-3.5 text-sm sm:grid-cols-2">
-                <div>
-                  <span className="block text-xs font-semibold text-[#5b7163]">
-                    Nama pemilik
-                  </span>
-                  <strong className="font-bold text-[#14251c]">
-                    {accountInfo.ownerName || "Pemilik Usaha"}
-                  </strong>
+              <div className="pas-account-info">
+                <div className="pas-account-info-item">
+                  <span>Nama pemilik</span>
+                  <strong>{accountInfo.ownerName || "Pemilik Usaha"}</strong>
                 </div>
-                <div>
-                  <span className="block text-xs font-semibold text-[#5b7163]">
-                    Email terdaftar
-                  </span>
-                  <span className="break-all font-semibold text-[#14251c]">
-                    {accountInfo.email || "-"}
-                  </span>
+                <div className="pas-account-info-item">
+                  <span>Email terdaftar</span>
+                  <strong>{accountInfo.email || "-"}</strong>
                 </div>
-                <div>
-                  <span className="block text-xs font-semibold text-[#5b7163]">
-                    Nama usaha aktif
-                  </span>
-                  <strong className="font-bold text-[#14251c]">
-                    {profile.name || "Belum diisi"}
-                  </strong>
+                <div className="pas-account-info-item">
+                  <span>Usaha aktif</span>
+                  <strong>{profile.name || "Belum diisi"}</strong>
                 </div>
-                <div>
-                  <span className="block text-xs font-semibold text-[#5b7163]">
-                    Wilayah cuaca aktif
-                  </span>
-                  <span className="font-semibold text-[#14251c]">
-                    {profile.location.label || "Belum dipilih"}
-                  </span>
+                <div className="pas-account-info-item">
+                  <span>Wilayah cuaca</span>
+                  <strong>{profile.location.label || "Belum dipilih"}</strong>
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <p className="pas-usaha-desc" id="usaha-account-hint">
+                Masuk dengan kode OTP email untuk menyinkronkan data ke server.
+              </p>
+            )}
 
             {workspaceMode === "demo" && profile.guestEmail ? (
               <p className="pas-coord-note">

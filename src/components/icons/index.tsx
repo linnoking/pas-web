@@ -4,7 +4,7 @@ import type { ComponentType, SVGProps } from "react";
  * PAS icon surface.
  *
  * Original glyphs: Iconly Free, Light style, 24 × 24 grid.
- * https://web.iconly.pro/?is_free=1 — free icon set by Iconly Pro.
+ * https://web.iconly.pro/?is_free=1 - free icon set by Iconly Pro.
  *
  * A few symbols are not in the free set (menu, minus, refresh, weather).
  * Those are local line drawings on the same 24px grid at 1.5px stroke.

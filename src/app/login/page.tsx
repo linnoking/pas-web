@@ -3,7 +3,7 @@ import AuthScreen from "@/components/auth/AuthScreen";
 import "@/components/auth/auth.css";
 
 export const metadata: Metadata = {
-  title: "Masuk — PAS",
+  title: "Masuk - PAS",
   description: "Masuk ke panel produksi PAS untuk mengelola saran porsi harian.",
 };
 

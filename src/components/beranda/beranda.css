@@ -2,11 +2,12 @@
 
 .v2-layout {
   display: grid;
-  grid-template-columns: minmax(0, 876fr) 420px;
+  grid-template-columns: minmax(0, 876fr) 400px;
   gap: 16px;
   align-items: start;
-  max-width: 1312px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
 }
 
 .v2-left,
@@ -18,19 +19,16 @@
 }
 
 .v2-card {
-  --card-radius: 20px;
-  --card-padding: 24px;
+  --card-radius: var(--radius-card, 16px);
+  --card-padding: 20px;
   --card-border: 1px;
-  --card-inner-radius: max(
-    var(--card-radius) - var(--card-border) - var(--card-padding),
-    var(--card-radius) / 2
-  );
+  --card-inner-radius: var(--radius-inner, 10px);
   min-width: 0;
   padding: var(--card-padding);
   border: var(--card-border) solid var(--line);
   border-radius: var(--card-radius);
   background: var(--card);
-  box-shadow: 0 6px 20px rgba(12, 41, 24, 0.035);
+  box-shadow: 0 4px 16px rgba(12, 41, 24, 0.03);
 }
 
 .v2-card-head {

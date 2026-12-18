@@ -9,6 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const LandingScene = dynamic(() => import("./LandingScene"), { ssr: false });
 
@@ -239,11 +243,12 @@ export default function LandingExperience() {
         .then(({ default: Lenis }) => {
           if (disposed) return;
           lenisInstance = new Lenis({
-            duration: 1.15,
+            duration: 1.05,
             easing: (t: number) =>
               Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             smoothWheel: true,
           });
+          lenisInstance.on("scroll", ScrollTrigger.update);
           lenis = lenisInstance;
 
           const loop = (time: number) => {

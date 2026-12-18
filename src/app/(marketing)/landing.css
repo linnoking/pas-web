@@ -1,4 +1,4 @@
-/* PAS landing — LOM-10
+/* PAS landing - LOM-10
    Warm stage, one procedural plate, four chapters. */
 
 :root {
@@ -114,7 +114,7 @@ html.lenis body {
   pointer-events: none;
 }
 
-/* ————— Sections and warm stage ————— */
+/* ----- Sections and warm stage ----- */
 
 .panel,
 .hero {
@@ -203,7 +203,7 @@ html.lenis body {
     linear-gradient(var(--stage), var(--stage));
 }
 
-/* ————— Navigation ————— */
+/* ----- Navigation ----- */
 
 .hero-nav {
   position: absolute;
@@ -298,7 +298,7 @@ html.lenis body {
   letter-spacing: 0.04em;
 }
 
-/* ————— Hero copy ————— */
+/* ----- Hero copy ----- */
 
 .hero-copy {
   position: absolute;
@@ -450,7 +450,7 @@ html.lenis body {
   margin-top: calc(var(--u) * 14) !important;
 }
 
-/* ————— Floating information chips ————— */
+/* ----- Floating information chips ----- */
 
 .chip {
   position: absolute;
@@ -518,8 +518,8 @@ html.lenis body {
 }
 
 .chip-c1 {
-  top: 76%;
-  left: 29%;
+  top: 14%;
+  left: 43%;
   --rot: -2deg;
 }
 
@@ -527,17 +527,17 @@ html.lenis body {
   top: 22%;
   right: 3%;
   left: auto;
-  --rot: 4deg;
+  --rot: 3deg;
 }
 
 .chip-c3 {
-  top: 39%;
-  right: 1.5%;
+  top: 63%;
+  right: 3%;
   left: auto;
-  --rot: -3deg;
+  --rot: -2deg;
 }
 
-/* ————— Orbit ring ————— */
+/* ----- Orbit ring ----- */
 
 .orbit {
   position: absolute;
@@ -565,7 +565,7 @@ html.lenis body {
   vector-effect: non-scaling-stroke;
 }
 
-/* ————— Focus rings ————— */
+/* ----- Focus rings ----- */
 
 .pas a:focus-visible,
 .pas button:focus-visible {
@@ -581,7 +581,7 @@ html.lenis body {
   box-shadow: 0 0 0 calc(var(--u) * 7) var(--ink);
 }
 
-/* ————— CSS jar fallback (no WebGL) ————— */
+/* ----- CSS jar fallback (no WebGL) ----- */
 
 .jar-fallback {
   display: none;
@@ -611,7 +611,7 @@ html[data-webgl="off"] .orbit {
   );
 }
 
-/* ————— Ribbon ————— */
+/* ----- Ribbon ----- */
 
 .ribbon {
   position: absolute;
@@ -636,7 +636,7 @@ html[data-webgl="off"] .orbit {
   letter-spacing: -0.01em;
 }
 
-/* ————— Chapter copy ————— */
+/* ----- Chapter copy ----- */
 
 .copy {
   position: absolute;
@@ -749,7 +749,7 @@ html[data-webgl="off"] .orbit {
   margin-bottom: calc(var(--u) * 30);
 }
 
-/* ————— Scenario picker ————— */
+/* ----- Scenario picker ----- */
 
 .scenario-wrap {
   position: relative;
@@ -824,7 +824,7 @@ html[data-webgl="off"] .orbit {
   margin-top: 0;
 }
 
-/* ————— Insight metrics ————— */
+/* ----- Insight metrics ----- */
 
 .metrics {
   display: grid;
@@ -876,7 +876,7 @@ html[data-webgl="off"] .orbit {
   color: rgba(12, 41, 24, 0.72);
 }
 
-/* ————— Wave ————— */
+/* ----- Wave ----- */
 
 .wave {
   position: absolute;
@@ -902,7 +902,7 @@ html[data-webgl="off"] .orbit {
   stroke-linecap: round;
 }
 
-/* ————— Intro + reveal states ————— */
+/* ----- Intro + reveal states ----- */
 
 .stagefade {
   opacity: 0;
@@ -939,7 +939,7 @@ html[data-webgl="off"] .orbit {
   transition-delay: 0.12s;
 }
 
-/* ————— Hover affordances ————— */
+/* ----- Hover affordances ----- */
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .nav-pill:hover,
@@ -953,7 +953,7 @@ html[data-webgl="off"] .orbit {
   }
 }
 
-/* ————— Small screens: 390 × 844 frame ————— */
+/* ----- Small screens: 360 x 800 frame ----- */
 
 @media (max-width: 819.98px), (max-aspect-ratio: 4/5) {
   #gl {
@@ -969,7 +969,7 @@ html[data-webgl="off"] .orbit {
   }
 
   .pas {
-    --u: min(100vw / 390, 100vh / 844);
+    --u: min(100vw / 360, 100vh / 800);
   }
 
   .hero {
@@ -1294,7 +1294,7 @@ html[data-webgl="off"] .orbit {
   }
 }
 
-/* ————— Reduced motion ————— */
+/* ----- Reduced motion ----- */
 
 @media (prefers-reduced-motion: reduce) {
   .pas *,

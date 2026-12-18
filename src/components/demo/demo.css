@@ -1,8 +1,8 @@
-/* Demo workspace — ultra-scannable PAS layout (matching pages.css + shell.css). */
+/* Demo workspace - ultra-scannable PAS layout (matching pages.css + shell.css). */
 
 .demo-flow {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 20px 24px 48px;
 }
@@ -33,10 +33,10 @@
 }
 
 .demo-head h1 {
-  font-family: var(--font-display), cursive;
-  font-size: clamp(26px, 3vw, 32px);
-  font-weight: 900;
-  line-height: 1.1;
+  font-family: var(--font-body), sans-serif;
+  font-size: clamp(24px, 2.4vw, 28px);
+  font-weight: 800;
+  line-height: 1.18;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -133,9 +133,9 @@
 }
 
 .demo-stat-value {
-  font-family: var(--font-display), cursive;
+  font-family: var(--font-body), sans-serif;
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.15;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -164,18 +164,15 @@
 /* Flow cards with Concentric Border Radius (20px -> 10px -> 6px) */
 
 .demo-card {
-  --card-radius: 20px;
+  --card-radius: 16px;
   --card-padding: 20px;
   --card-border: 1px;
-  --card-inner-radius: max(
-    var(--card-radius) - var(--card-border) - var(--card-padding),
-    var(--card-radius) / 2
-  );
+  --card-inner-radius: 10px;
   padding: var(--card-padding);
   border: var(--card-border) solid var(--line);
   border-radius: var(--card-radius);
   background: #ffffff;
-  box-shadow: 0 6px 20px rgba(12, 41, 24, 0.035);
+  box-shadow: 0 4px 16px rgba(12, 41, 24, 0.03);
 }
 
 .demo-card--soft {
@@ -192,10 +189,11 @@
 }
 
 .demo-card-head h2 {
-  font-family: var(--font-display), cursive;
-  font-size: 20px;
-  font-weight: 900;
-  line-height: 1.15;
+  font-family: var(--font-body), sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
@@ -640,7 +638,7 @@
   min-height: 44px;
   padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--primary-strong);
   color: #ffffff;
   font-family: var(--font-body), sans-serif;

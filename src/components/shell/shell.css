@@ -24,10 +24,12 @@
   --danger: #c04628;
   --danger-soft: #fdece7;
   --cream: #ffffff;
-  --font-display: var(--font-sour-gummy), "Sour Gummy", cursive;
+  --font-brand: var(--font-sour-gummy), "Sour Gummy", cursive;
+  --font-display: var(--font-dm-sans), "DM Sans", sans-serif;
   --font-body: var(--font-dm-sans), "DM Sans", sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
-  --radius-card: 20px;
+  --pas-container: 1280px;
+  --radius-card: 16px;
   --radius-inner: 10px;
   --radius-sm: 8px;
   --radius-pill: 999px;
@@ -84,9 +86,9 @@
 
 .pas-topbar-inner {
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--pas-container);
   margin: 0 auto;
-  padding: 12px 24px;
+  padding: 10px 24px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -110,17 +112,17 @@
 }
 
 .pas-brand-mark {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   flex: none;
   display: grid;
   place-items: center;
   overflow: hidden;
   padding: 2px;
   border: 1.5px solid #c2e5cf;
-  border-radius: 13px;
+  border-radius: var(--radius-inner);
   background: #ffffff;
-  box-shadow: 0 4px 12px rgba(12, 41, 24, 0.07);
+  box-shadow: 0 3px 10px rgba(12, 41, 24, 0.06);
 }
 
 .pas-brand-img {
@@ -130,34 +132,32 @@
 }
 
 .pas-brand-name {
-  font-family: var(--font-display);
-  font-size: 24px;
+  font-family: var(--font-brand);
+  font-size: 23px;
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.02em;
 }
 
-/* Business pill switcher */
-
-.pas-biz {
-  position: relative;
-  min-width: 0;
-}
+/* Business status link pill */
 
 .pas-biz-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
   max-width: 100%;
-  min-height: 44px;
+  overflow: hidden;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-inner);
   background: var(--card);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -544,9 +544,9 @@
 
 .pas-main {
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--pas-container);
   margin: 0 auto;
-  padding: 24px 24px 48px;
+  padding: 20px 24px 48px;
 }
 
 /* Mobile bottom nav */
@@ -602,13 +602,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
-  padding: 0 20px;
+  min-height: 44px;
+  padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-inner);
   font-family: var(--font-body);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -924,16 +924,13 @@
 }
 
 
-/* Sub-bar (Back to Beranda + real-time date + contextual sub-tabs) */
+/* Sub-bar (Back + compact sub-tabs + date on ONE unified row) */
 
 .pas-subbar-wrap {
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--pas-container);
   margin: 0 auto;
   padding: 14px 24px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .pas-subbar {
@@ -941,14 +938,25 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 10px 14px;
   font-size: 12.5px;
   color: var(--mid);
 }
 
-.pas-subbar-date strong {
-  color: var(--ink);
-  font-weight: 700;
+.pas-subbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pas-subbar-date {
+  color: var(--mid);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .pas-subbar-back {
@@ -956,31 +964,35 @@
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-inner);
   background: var(--card);
-  color: var(--primary-strong);
+  color: var(--ink);
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .pas-subbar-back:hover {
   border-color: var(--primary-strong);
   background: var(--primary-soft);
+  color: var(--primary-strong);
 }
 
 .pas-subtabs {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
   overflow-x: auto;
   padding: 4px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  background: var(--card);
   scrollbar-width: none;
 }
 
@@ -992,11 +1004,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-inner);
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: var(--radius-sm);
   color: var(--mid);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -1038,15 +1050,14 @@
 .pas-skeleton-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-width: 1120px;
-  margin: 0 auto;
+  gap: 16px;
+  width: 100%;
 }
 
 .pas-skeleton-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .pas-skeleton-block {
@@ -1057,12 +1068,34 @@
 
 @media (max-width: 1023px) {
   .pas-subbar-wrap {
-    padding: 12px 16px 0;
+    padding: 12px 14px 0;
   }
 
-  .pas-subbar-back,
+  .pas-main {
+    padding: 16px 14px 92px;
+  }
+
+  .pas-subbar-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pas-subtabs {
+    width: 100%;
+  }
+
+  .pas-subbar-date {
+    display: none;
+  }
+
+  .pas-subbar-back {
+    min-height: 40px;
+  }
+
   .pas-subtab {
-    min-height: 44px;
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 }
 
@@ -1084,18 +1117,24 @@
   top: calc(100% + 10px);
   right: 0;
   z-index: 40;
-  width: 264px;
+  width: 272px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--card);
   box-shadow: 0 18px 44px rgba(12, 41, 24, 0.14);
 }
 
 .pas-account-head {
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-inner);
   background: var(--paper);
+}
+
+.pas-account-biz {
+  margin-top: 4px !important;
+  color: var(--primary-strong) !important;
+  font-weight: 700;
 }
 
 .pas-account-head strong {
@@ -1148,12 +1187,12 @@
 }
 
 .pas-guide-modal {
-  --card-radius: 20px;
+  --card-radius: var(--radius-card);
   width: 100%;
-  max-width: 448px;
+  max-width: 464px;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: var(--card-radius);
+  border-radius: var(--radius-card);
   background: #ffffff;
   color: var(--ink);
   box-shadow: 0 24px 56px rgba(12, 41, 24, 0.22);
@@ -1161,37 +1200,133 @@
 
 .pas-guide-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+.pas-tour-badge {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-inner);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.pas-tour-body {
+  margin-top: 16px;
+}
+
 .pas-guide-eyebrow {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--primary-strong);
 }
 
 .pas-guide-title {
-  margin-top: 4px !important;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 900;
-  line-height: 1.15;
+  margin-top: 6px !important;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
+.pas-tour-desc {
+  margin-top: 8px !important;
+  color: var(--mid);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.pas-tour-tip {
+  margin-top: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.pas-tour-tip svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary-strong);
+}
+
+.pas-tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.pas-tour-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.pas-tour-dot.is-active {
+  width: 22px;
+  background: var(--primary-strong);
+}
+
+.pas-tour-foot {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pas-tour-skip {
+  border: 0;
+  background: transparent;
+  padding: 8px 4px;
+  color: var(--mid);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pas-tour-skip:hover {
+  color: var(--ink);
+}
+
+.pas-tour-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .pas-guide-close {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex: none;
   display: grid;
   place-items: center;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: var(--radius-inner);
   background: #ffffff;
   color: var(--mid);
   cursor: pointer;
@@ -1202,45 +1337,6 @@
   color: var(--ink);
 }
 
-.pas-guide-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px !important;
-}
-
-.pas-guide-step {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-}
-
-.pas-guide-step a {
-  display: inline-block;
-  color: var(--primary-strong);
-  font-size: 13.5px;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.pas-guide-step a:hover {
-  text-decoration: underline;
-}
-
-.pas-guide-step p {
-  margin-top: 4px !important;
-  color: var(--mid);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.pas-guide-foot {
-  margin-top: 18px;
-  display: flex;
-  justify-content: flex-end;
-}
-
 @media (max-width: 639px) {
   .pas-guide-backdrop {
     align-items: flex-end;
@@ -1248,7 +1344,7 @@
   }
 
   .pas-guide-modal {
-    border-radius: 20px 20px 0 0;
+    border-radius: 16px 16px 0 0;
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }

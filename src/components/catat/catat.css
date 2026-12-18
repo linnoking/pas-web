@@ -11,9 +11,10 @@
   --primary-soft: #e5f7ec;
   --danger: #c04628;
   --danger-soft: #fdece7;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 6px 0 28px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 0 28px;
   color: var(--ink);
 }
 
@@ -40,10 +41,10 @@
 .catat-head h1,
 .catat-success-head h1 {
   margin: 0;
-  font-family: var(--font-display), cursive;
-  font-size: clamp(26px, 3.2vw, 34px);
-  font-weight: 900;
-  line-height: 1.1;
+  font-family: var(--font-body), sans-serif;
+  font-size: clamp(24px, 2.4vw, 28px);
+  font-weight: 800;
+  line-height: 1.18;
   letter-spacing: -0.02em;
 }
 
@@ -73,13 +74,13 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-inner, 10px);
   font-family: var(--font-body), sans-serif;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -147,9 +148,9 @@
 
 .catat-stock {
   margin-bottom: 18px;
-  padding: 16px 18px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card, 16px);
   background: #ffffff;
 }
 
@@ -165,7 +166,7 @@
   width: 40px;
   height: 40px;
   flex: none;
-  border-radius: 12px;
+  border-radius: var(--radius-inner, 10px);
   background: var(--primary-soft);
   color: var(--primary-strong);
 }
@@ -177,32 +178,33 @@
 
 .catat-stock-head h2 {
   margin: 0;
-  font-family: var(--font-display), cursive;
-  font-size: 18px;
-  font-weight: 900;
+  font-family: var(--font-body), sans-serif;
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .catat-stock-head p {
   margin: 2px 0 0;
   color: var(--mid);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
+.pas-app .catat-stock-chips,
 .catat-stock-chips {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 8px;
-  margin: 13px 0 0;
+  gap: 10px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .catat-stock-chips li {
   display: grid;
-  gap: 1px;
-  padding: 9px 12px;
-  border-radius: 11px;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-inner, 10px);
   background: #f7fbf8;
 }
 
@@ -279,9 +281,9 @@
 }
 
 .catat-card {
-  padding: clamp(16px, 2.4vw, 22px);
+  padding: clamp(16px, 2.2vw, 22px);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card, 16px);
   background: #ffffff;
   transition:
     border-color 0.2s ease,
@@ -299,14 +301,15 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 13px;
+  margin-bottom: 14px;
 }
 
 .catat-card-head h2 {
   margin: 0;
-  font-family: var(--font-display), cursive;
-  font-size: 21px;
-  font-weight: 900;
+  font-family: var(--font-body), sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
 }
 
 .catat-card-head p {
