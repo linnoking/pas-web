@@ -107,6 +107,38 @@ export default function UsahaWorkspace() {
     useState<Tables<"businesses"> | null>(null);
   const [serverMenus, setServerMenus] = useState<Tables<"menus">[]>([]);
   const [serverBusinessId, setServerBusinessId] = useState<string | null>(null);
+  const [cityQuery, setCityQuery] = useState("");
+  const [cityResults, setCityResults] = useState<
+    Array<{
+      id: string;
+      label: string;
+      adm4: string;
+      lat: number;
+      lon: number;
+      isSample?: boolean;
+    }>
+  >([]);
+  const [searchingCity, setSearchingCity] = useState(false);
+
+  const handleCitySearch = async () => {
+    const q = cityQuery.trim();
+    if (q.length < 2 || searchingCity) return;
+    setSearchingCity(true);
+    try {
+      const res = await fetch(
+        `/api/weather/search?q=${encodeURIComponent(q)}`,
+        { cache: "no-store" },
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          results?: typeof cityResults;
+        };
+        setCityResults(data.results ?? []);
+      }
+    } finally {
+      setSearchingCity(false);
+    }
+  };
   const [draftProfile, setDraftProfile] = useState<UsahaProfile | null>(null);
   const [emailInput, setEmailInput] = useState("");
   const [profileStatus, setProfileStatus] = useState<{
@@ -646,13 +678,58 @@ export default function UsahaWorkspace() {
                   {loc.label} ({loc.adm4})
                 </option>
               ))}
-              {profile.location.id === "saved-location" ? (
-                <option value="saved-location">
-                  {profile.location.label} (koordinat tersimpan)
+              {profile.location.id === "saved-location" ||
+              profile.location.id.startsWith("geo-") ? (
+                <option value={profile.location.id}>
+                  {profile.location.label} (koordinat pilihan)
                 </option>
               ) : null}
             </select>
           </label>
+
+          <div className="pas-field">
+            <span>Atau cari kota/kecamatan se-Indonesia</span>
+            <div className="flex gap-2">
+              <input
+                type="search"
+                value={cityQuery}
+                onChange={(e) => setCityQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleCitySearch();
+                  }
+                }}
+                placeholder="Contoh: Malang, Sleman, Denpasar..."
+                className="flex-1"
+              />
+              <button
+                type="button"
+                onClick={() => void handleCitySearch()}
+                disabled={searchingCity || cityQuery.trim().length < 2}
+                className="pas-btn pas-btn--ghost"
+              >
+                {searchingCity ? "Mencari..." : "Cari"}
+              </button>
+            </div>
+            {cityResults.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {cityResults.map((loc) => (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    onClick={() => {
+                      updateProfile((prev) => ({ ...prev, location: loc }));
+                      setCityResults([]);
+                    }}
+                    className="rounded-full border border-[#cdebd9] bg-[#f5faf7] px-3 py-1 text-xs font-semibold text-[#0c6b39] hover:bg-[#e5f7ec]"
+                  >
+                    {loc.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
 
           <p className="pas-coord-note">
             Koordinat pilihan:{" "}
