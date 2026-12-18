@@ -636,7 +636,7 @@ export default function UsahaWorkspace() {
           </div>
 
           <label className="pas-field">
-            <span>Wilayah (kode BMKG adm4)</span>
+            <span>Wilayah usaha (untuk cuaca Open-Meteo)</span>
             <select
               value={profile.location.id}
               onChange={(e) => handleLocationChange(e.target.value)}
@@ -664,7 +664,7 @@ export default function UsahaWorkspace() {
                 - Kode wilayah <strong>{profile.location.adm4}</strong>.
               </>
             ) : (
-              " - Kode wilayah BMKG tidak tersedia untuk koordinat tersimpan."
+              " - Koordinat wilayah tersimpan untuk prakiraan cuaca Open-Meteo."
             )}
             {profile.location.isSample
               ? " Ini masih lokasi contoh, pilih lokasi usaha sebenarnya sebelum menyimpan."

@@ -66,6 +66,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     isDemo: boolean;
   }>({ ...DEMO_BUSINESS, isDemo: true });
   const [signingOut, setSigningOut] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const notifOpen = notifPath === pathname;
   const bizOpen = bizPath === pathname;
   const notifRef = useRef<HTMLDivElement>(null);
@@ -276,6 +277,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="pas-topbar-right">
+            <button
+              type="button"
+              className="pas-circle-btn"
+              aria-label="Panduan singkat PAS"
+              title="Panduan singkat"
+              aria-expanded={guideOpen}
+              onClick={() => setGuideOpen(true)}
+            >
+              <Icon name="info" size={20} />
+            </button>
+
             <Link
               href="/pengaturan"
               className="pas-circle-btn pas-desktop-only"
@@ -380,6 +392,95 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <main className="pas-main" id="konten" tabIndex={-1}>
         {children}
       </main>
+
+      {guideOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pas-guide-title"
+          onClick={() => setGuideOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#e0ede5] bg-white p-6 text-[#0c2918] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0c6b39]">
+                  Panduan Singkat
+                </p>
+                <h2
+                  id="pas-guide-title"
+                  className="mt-1 text-lg font-extrabold"
+                >
+                  3 Langkah Pakai PAS
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup panduan"
+                onClick={() => setGuideOpen(false)}
+                className="grid h-8 w-8 place-items-center rounded-full border border-[#e0ede5] text-[#4a6655] hover:bg-[#f5faf7]"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+
+            <ol className="mt-4 space-y-3 text-sm">
+              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
+                <Link
+                  href="/usaha"
+                  onClick={() => setGuideOpen(false)}
+                  className="font-bold text-[#0c6b39] hover:underline"
+                >
+                  1. Atur Usaha &amp; Menu
+                </Link>
+                <p className="mt-0.5 text-xs text-[#4a6655]">
+                  Isi profil usaha, lokasi cuaca, serta daftar menu dan biaya
+                  per porsi di halaman Usaha.
+                </p>
+              </li>
+              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
+                <Link
+                  href="/beranda"
+                  onClick={() => setGuideOpen(false)}
+                  className="font-bold text-[#0c6b39] hover:underline"
+                >
+                  2. Cek Saran Produksi &amp; Cuaca
+                </Link>
+                <p className="mt-0.5 text-xs text-[#4a6655]">
+                  Lihat saran jumlah porsi tambahan hari ini di Beranda atau
+                  simulasi cuaca di halaman Prediksi.
+                </p>
+              </li>
+              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
+                <Link
+                  href="/catat"
+                  onClick={() => setGuideOpen(false)}
+                  className="font-bold text-[#0c6b39] hover:underline"
+                >
+                  3. Catat Harian &amp; Evaluasi Hasil
+                </Link>
+                <p className="mt-0.5 text-xs text-[#4a6655]">
+                  Catat porsi dibuat, terjual, dan sisa di akhir hari agar
+                  prediksi besok makin akurat.
+                </p>
+              </li>
+            </ol>
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setGuideOpen(false)}
+                className="rounded-full bg-[#0c2918] px-5 py-2 text-xs font-bold text-white hover:opacity-90"
+              >
+                Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <nav className="pas-bottom-nav" aria-label="Navigasi bawah">
         {NAV_TABS.map((tab) => {
