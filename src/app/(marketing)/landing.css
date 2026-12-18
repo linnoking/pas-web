@@ -988,6 +988,10 @@ html[data-webgl="off"] .orbit {
     padding: calc(var(--u) * 44) calc(var(--u) * 20);
   }
 
+  #s2 {
+    padding-top: calc(var(--u) * 90);
+  }
+
   .hero-nav {
     top: calc(var(--u) * 18);
     height: calc(var(--u) * 36);
