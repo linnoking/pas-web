@@ -124,7 +124,6 @@ export default function UsahaWorkspace() {
   useEffect(() => {
     const q = cityQuery.trim();
     if (q.length < 2) {
-      setCityResults([]);
       return;
     }
     const timer = window.setTimeout(async () => {
@@ -687,15 +686,23 @@ export default function UsahaWorkspace() {
                 window.setTimeout(() => setCityDropdownOpen(false), 180);
               }}
               onChange={(e) => {
-                setCityQuery(e.target.value);
+                const val = e.target.value;
+                setCityQuery(val);
+                if (val.trim().length < 2) {
+                  setCityResults([]);
+                }
                 setCityDropdownOpen(true);
               }}
               placeholder="Ketik nama kota/kecamatan (mis. Pati, Malang, Sleman)..."
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="usaha-city-listbox"
               aria-label="Cari dan pilih wilayah usaha"
               aria-expanded={cityDropdownOpen}
             />
             {cityDropdownOpen ? (
               <div
+                id="usaha-city-listbox"
                 className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg"
                 role="listbox"
               >
