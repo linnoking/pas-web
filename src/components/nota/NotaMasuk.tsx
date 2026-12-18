@@ -239,12 +239,12 @@ export default function NotaMasuk() {
   return (
     <section className="flow flow--wide nota-page">
       <PageHead
-        eyebrow="Usaha · Nota"
+        eyebrow="Catat · Nota masuk"
         title="Catat nota masuk"
-        lede="Rekap nota penjualan harian langsung ke database usaha Anda agar mempermudah pengecekan stok dan omzet."
+        lede="Rekap nota penjualan harian untuk mempermudah pengecekan stok dan omzet."
         side={
           <span className="flow-badge">
-            <Icon name="scan" size={16} />
+            <Icon name="receipt" size={16} />
             <strong>{notes.length}</strong> nota tersimpan
           </span>
         }
@@ -257,8 +257,9 @@ export default function NotaMasuk() {
           <p className="flow-error">{loadError}</p>
         </div>
       ) : loading ? (
-        <div className="flow-card">
-          <p className="flow-help">Memuat daftar nota dari server...</p>
+        <div className="pas-skeleton-stack" aria-busy="true">
+          <div className="pas-skeleton-block" style={{ height: 240 }} />
+          <div className="pas-skeleton-block" style={{ height: 140 }} />
         </div>
       ) : menus.length === 0 ? (
         <div className="flow-card">

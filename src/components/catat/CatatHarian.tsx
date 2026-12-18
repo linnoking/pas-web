@@ -631,8 +631,14 @@ export default function CatatHarian() {
 
   if (dataMode === "loading") {
     return (
-      <section className="catat" aria-live="polite">
-        <p className="catat-lede">Memuat menu dan catatan harian…</p>
+      <section
+        className="pas-skeleton-stack"
+        aria-busy="true"
+        aria-label="Memuat catatan harian"
+      >
+        <div className="pas-skeleton-block" style={{ height: 48, maxWidth: 280 }} />
+        <div className="pas-skeleton-block" style={{ height: 112 }} />
+        <div className="pas-skeleton-block" style={{ height: 220 }} />
       </section>
     );
   }
@@ -823,23 +829,12 @@ export default function CatatHarian() {
     <section className="catat">
       <header className="catat-head">
         <div>
-          <p className="catat-eyebrow">Catat · Hari ini</p>
+          <p className="catat-eyebrow">Catat · Penjualan harian</p>
           <h1>Catat hari ini</h1>
           <p className="catat-lede">
-            Isi yang dibuat dan terjual. Sisa dihitung otomatis, lalu kamu
-            putuskan mana yang disimpan untuk besok.
+            Isi porsi dibuat dan terjual, sisa otomatis dihitung untuk besok.
           </p>
         </div>
-        <span className="catat-date">
-          {logDate
-            ? new Date(`${logDate}T00:00:00`).toLocaleDateString("id-ID", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })
-            : "Hari ini"}
-        </span>
       </header>
 
       {saveError ? (

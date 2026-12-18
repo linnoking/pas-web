@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { Icon } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import type { MenuFilter, PortionDay } from "./beranda-data";
@@ -53,7 +58,23 @@ export default function DotPortionChart({
   const menu = availableMenus.includes(selectedMenu)
     ? selectedMenu
     : (availableMenus[0] ?? "Semua menu");
-  const [range, setRange] = useState<"7" | "14" | "30">("30");
+  const isCompactViewport = useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === "undefined") return () => {};
+      const mq = window.matchMedia("(max-width: 699px)");
+      mq.addEventListener("change", onStoreChange);
+      return () => mq.removeEventListener("change", onStoreChange);
+    },
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 699px)").matches,
+    () => false,
+  );
+  const [rangeOverride, setRangeOverride] = useState<"7" | "14" | "30" | null>(
+    null,
+  );
+  const range: "7" | "14" | "30" =
+    rangeOverride ?? (isCompactViewport ? "7" : "30");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const days =
@@ -70,7 +91,7 @@ export default function DotPortionChart({
   const current = safeIndex !== null ? days[safeIndex] : null;
 
   const handleRangeChange = (nextRange: "7" | "14" | "30") => {
-    setRange(nextRange);
+    setRangeOverride(nextRange);
     setSelectedIndex(null);
   };
 

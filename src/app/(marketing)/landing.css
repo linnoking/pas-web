@@ -518,9 +518,9 @@ html.lenis body {
 }
 
 .chip-c1 {
-  top: 61.5%;
-  left: 36.5%;
-  --rot: -3deg;
+  top: 76%;
+  left: 29%;
+  --rot: -2deg;
 }
 
 .chip-c2 {
@@ -906,7 +906,6 @@ html[data-webgl="off"] .orbit {
 
 .stagefade {
   opacity: 0;
-  filter: blur(24px);
 }
 
 .intro-pending .intro-fade {
@@ -915,32 +914,29 @@ html[data-webgl="off"] .orbit {
 
 .intro-pending .chip-inner {
   opacity: 0;
-  transform: scale(0.6);
+  transform: scale(0.88);
 }
 
 .reveal > * {
   opacity: 0;
-  transform: translateY(calc(var(--u) * 26));
-  filter: blur(8px);
+  transform: translateY(calc(var(--u) * 18));
   transition:
-    opacity 1s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 1s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal.is-in > *,
 .reveal.is-in > .scenario-wrap {
   opacity: 1;
   transform: translateY(0);
-  filter: blur(0);
 }
 
 .reveal.is-in > *:nth-child(2) {
-  transition-delay: 0.12s;
+  transition-delay: 0.06s;
 }
 
 .reveal.is-in > *:nth-child(3) {
-  transition-delay: 0.24s;
+  transition-delay: 0.12s;
 }
 
 /* ————— Hover affordances ————— */
@@ -993,39 +989,45 @@ html[data-webgl="off"] .orbit {
   }
 
   .hero-nav {
-    top: calc(var(--u) * 18);
-    height: calc(var(--u) * 36);
-    padding: 0 calc(var(--u) * 16);
+    top: calc(var(--u) * 14);
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .logo-link {
+    min-height: 44px;
+    align-items: center;
   }
 
   .logo-word {
-    font-size: calc(var(--u) * 24);
+    font-size: 26px;
   }
 
   .logo-swash {
-    height: calc(var(--u) * 6);
-    margin-top: calc(var(--u) * 2);
+    height: 6px;
+    margin-top: 2px;
   }
 
   .nav-center {
-    gap: calc(var(--u) * 5);
+    gap: 8px;
   }
 
   .nav-pill {
-    height: calc(var(--u) * 30);
-    padding: 0 calc(var(--u) * 10);
-    font-size: calc(var(--u) * 11.5);
+    min-height: 40px;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
   }
 
   .nav-pill::before {
     content: "";
     position: absolute;
-    inset: calc(var(--u) * -7) calc(var(--u) * -4);
+    inset: -4px -2px;
     border-radius: 999px;
   }
 
   .nav-login {
-    font-size: calc(var(--u) * 11.5);
+    font-size: 13px;
   }
 
   .hero-copy {

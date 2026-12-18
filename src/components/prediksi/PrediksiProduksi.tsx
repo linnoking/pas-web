@@ -140,8 +140,8 @@ export default function PrediksiProduksi() {
     <section className="flow prediksi-page">
       <PageHead
         eyebrow="Hasil · Prediksi"
-        title="Rencana & simulasi cuaca"
-        lede="Saran porsi tambahan dihitung dari menu, stok layak jual, riwayat penjualan Anda di Supabase, dan skenario cuaca."
+        title="Prediksi & simulasi cuaca"
+        lede="Saran produksi tambahan dari riwayat penjualan, stok layak jual, dan skenario cuaca."
         side={
           <span className="flow-badge">
             <Icon name="bulb" size={16} />
@@ -155,10 +155,9 @@ export default function PrediksiProduksi() {
           <p className="flow-error">{error}</p>
         </div>
       ) : loading ? (
-        <div className="flow-card">
-          <p className="flow-help">
-            Menghitung rekomendasi produksi dari mesin ML PAS...
-          </p>
+        <div className="pas-skeleton-stack" aria-busy="true">
+          <div className="pas-skeleton-block" style={{ height: 148 }} />
+          <div className="pas-skeleton-block" style={{ height: 200 }} />
         </div>
       ) : menuCount === 0 ? (
         <div className="flow-card">

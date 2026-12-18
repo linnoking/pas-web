@@ -312,9 +312,9 @@ export default function StokHarian() {
   return (
     <section className="flow stok-page">
       <PageHead
-        eyebrow="Usaha · Stok"
+        eyebrow="Catat · Stok harian"
         title="Stok harian"
-        lede="Catat stok awal, jumlah yang dibuat, sisa fisik, dan yang terbuang. Data tersimpan langsung ke akun usaha Anda di Supabase."
+        lede="Catat stok awal, porsi dibuat, sisa fisik, dan terbuang untuk menu aktif."
         side={
           tradingDate ? (
             <span className="flow-badge">
@@ -332,8 +332,13 @@ export default function StokHarian() {
           <p className="flow-error">{loadError}</p>
         </div>
       ) : loading ? (
-        <div className="flow-card">
-          <p className="flow-help">Memuat daftar menu dan stok dari server...</p>
+        <div className="pas-skeleton-stack" aria-busy="true">
+          <div className="pas-skeleton-grid">
+            <div className="pas-skeleton-block" style={{ height: 84 }} />
+            <div className="pas-skeleton-block" style={{ height: 84 }} />
+            <div className="pas-skeleton-block" style={{ height: 84 }} />
+          </div>
+          <div className="pas-skeleton-block" style={{ height: 220 }} />
         </div>
       ) : menus.length === 0 ? (
         <div className="flow-card">

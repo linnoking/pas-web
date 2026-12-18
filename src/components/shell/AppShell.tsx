@@ -28,26 +28,69 @@ const NAV_TABS: NavTab[] = [
     href: "/beranda",
     label: "Beranda",
     icon: "home",
+    match: ["/beranda"],
   },
   {
     href: "/catat",
     label: "Catat",
     icon: "edit",
-    match: ["/catat"],
+    match: ["/catat", "/stok", "/order", "/nota"],
   },
   {
     href: "/hasil",
     label: "Hasil",
     icon: "chart",
-    match: ["/hasil", "/laporan", "/prediksi", "/order"],
+    match: ["/hasil", "/prediksi", "/laporan"],
   },
   {
     href: "/usaha",
     label: "Usaha",
     icon: "store",
-    match: ["/usaha", "/pengaturan", "/stok", "/nota"],
+    match: ["/usaha", "/pengaturan"],
   },
 ];
+
+type SubTabItem = {
+  href: string;
+  label: string;
+  exact?: boolean;
+};
+
+const SUB_TAB_GROUPS: Array<{ prefixes: string[]; items: SubTabItem[] }> = [
+  {
+    prefixes: ["/catat", "/stok", "/order", "/nota"],
+    items: [
+      { href: "/catat", label: "Penjualan Harian", exact: true },
+      { href: "/stok", label: "Stok Harian", exact: true },
+      { href: "/order", label: "Pesanan & PO", exact: true },
+      { href: "/nota", label: "Nota Masuk", exact: true },
+    ],
+  },
+  {
+    prefixes: ["/hasil", "/prediksi", "/laporan"],
+    items: [
+      { href: "/hasil", label: "Ringkasan Dampak", exact: true },
+      { href: "/prediksi", label: "Prediksi & Cuaca", exact: true },
+      { href: "/laporan", label: "Laporan Omzet", exact: true },
+    ],
+  },
+  {
+    prefixes: ["/usaha", "/pengaturan"],
+    items: [
+      { href: "/usaha", label: "Profil & Lokasi", exact: true },
+      { href: "/usaha/menu", label: "Kelola Menu", exact: true },
+    ],
+  },
+];
+
+function getSubTabs(pathname: string): SubTabItem[] {
+  const matched = SUB_TAB_GROUPS.find((group) =>
+    group.prefixes.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    ),
+  );
+  return matched ? matched.items : [];
+}
 
 const DEMO_BUSINESS = {
   name: "Warung Bu Sari",
@@ -424,24 +467,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Icon name="info" size={20} />
             </button>
 
-            <button
-              type="button"
-              className="pas-reload"
-              aria-label="Muat ulang data"
-              title="Muat ulang data"
-              onClick={reload}
-              aria-live="polite"
-            >
-              <Icon
-                name="refresh"
-                size={16}
-                className={cn(refreshing && "pas-spin")}
-              />
-              <span className="pas-reload-label">
-                {refreshing ? "Memuat..." : "Muat ulang"}
-              </span>
-            </button>
-
             <div className="pas-notif pas-desktop-only" ref={notifRef}>
               <button
                 ref={notifBtnRef}
@@ -533,6 +558,22 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     <Icon name="settings" size={16} />
                     Profil usaha &amp; akun
                   </Link>
+                  <button
+                    type="button"
+                    className="pas-menu-link pas-menu-action"
+                    role="menuitem"
+                    onClick={() => {
+                      reload();
+                      setAccountPath(null);
+                    }}
+                  >
+                    <Icon
+                      name="refresh"
+                      size={16}
+                      className={cn(refreshing && "pas-spin")}
+                    />
+                    {refreshing ? "Memuat ulang..." : "Muat ulang data"}
+                  </button>
                   {activeBiz.status === "live" ? (
                     <button
                       type="button"
@@ -564,21 +605,45 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {activeBiz.status === "demo" ? <DemoBanner /> : null}
 
-      <div className="pas-subbar">
-        <span>
-          {todayLabel ? (
-            <>
-              Hari ini: <strong>{todayLabel}</strong>
-            </>
+      {pathname !== "/beranda" ? (
+        <div className="pas-subbar-wrap">
+          <div className="pas-subbar">
+            <Link href="/beranda" className="pas-subbar-back">
+              <Icon name="arrow-left" size={16} />
+              Kembali ke Beranda
+            </Link>
+            {todayLabel ? (
+              <span className="pas-subbar-date">
+                Hari ini: <strong>{todayLabel}</strong>
+              </span>
+            ) : null}
+          </div>
+
+          {getSubTabs(pathname).length > 0 ? (
+            <nav
+              className="pas-subtabs"
+              aria-label="Sub-halaman bagian ini"
+            >
+              {getSubTabs(pathname).map((item) => {
+                const active = item.exact
+                  ? pathname === item.href
+                  : pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn("pas-subtab", active && "is-active")}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           ) : null}
-        </span>
-        {pathname !== "/beranda" ? (
-          <Link href="/beranda" className="pas-subbar-back">
-            <Icon name="arrow-right" size={16} className="rotate-180" />
-            Kembali ke Beranda
-          </Link>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <main className="pas-main" id="konten" tabIndex={-1}>
         {children}

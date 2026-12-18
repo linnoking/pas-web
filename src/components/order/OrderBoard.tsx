@@ -300,9 +300,9 @@ export default function OrderBoard() {
   return (
     <section className="flow flow--wide order-page">
       <PageHead
-        eyebrow="Hasil · Order & Pre-order"
+        eyebrow="Catat · Pesanan & PO"
         title="Daftar pesanan & pre-order"
-        lede="Catat pesanan atau pre-order masuk sebagai bahan pertimbangan produksi harian. Semua data tersimpan langsung di Supabase."
+        lede="Catat pesanan dan pre-order masuk agar jumlah produksi lebih pas."
         side={
           <span className="flow-badge">
             <Icon name="bag" size={16} />
@@ -318,8 +318,9 @@ export default function OrderBoard() {
           <p className="flow-error">{loadError}</p>
         </div>
       ) : loading ? (
-        <div className="flow-card">
-          <p className="flow-help">Memuat daftar pesanan dari server...</p>
+        <div className="pas-skeleton-stack" aria-busy="true">
+          <div className="pas-skeleton-block" style={{ height: 240 }} />
+          <div className="pas-skeleton-block" style={{ height: 140 }} />
         </div>
       ) : menus.length === 0 ? (
         <div className="flow-card">

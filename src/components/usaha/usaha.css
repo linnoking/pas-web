@@ -118,7 +118,7 @@
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-inner, 10px);
   border: 1px solid var(--line);
   background: var(--paper);
   color: var(--ink);

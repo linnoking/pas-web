@@ -180,8 +180,8 @@ export default function LaporanUsaha() {
     <section className="flow flow--wide laporan-page">
       <PageHead
         eyebrow="Hasil · Laporan"
-        title="Laporan usaha"
-        lede="Ringkasan omzet, porsi terjual, sisa produksi, dan menu terlaris dari catatan harian yang tersimpan di akun Anda."
+        title="Laporan omzet & sisa"
+        lede="Ringkasan omzet, porsi terjual, sisa produksi, dan menu terlaris usahamu."
         side={
           tradingDate ? (
             <span className="flow-badge">
@@ -197,8 +197,13 @@ export default function LaporanUsaha() {
           <p className="flow-error">{error}</p>
         </div>
       ) : loading ? (
-        <div className="flow-card">
-          <p className="flow-help">Memuat laporan usaha dari database...</p>
+        <div className="pas-skeleton-stack" aria-busy="true">
+          <div className="pas-skeleton-grid">
+            <div className="pas-skeleton-block" style={{ height: 96 }} />
+            <div className="pas-skeleton-block" style={{ height: 96 }} />
+            <div className="pas-skeleton-block" style={{ height: 96 }} />
+          </div>
+          <div className="pas-skeleton-block" style={{ height: 220 }} />
         </div>
       ) : (
         <>

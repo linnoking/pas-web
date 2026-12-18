@@ -180,7 +180,7 @@ export default function DemoWorkspace({
             </nav>
 
             <div className="pas-topbar-right">
-              <Link href="/register" className="demo-btn-dark">
+              <Link href="/login" className="demo-btn-dark">
                 Mulai usaha saya
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>

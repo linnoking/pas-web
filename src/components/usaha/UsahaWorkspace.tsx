@@ -117,6 +117,7 @@ export default function UsahaWorkspace() {
     ownerName: string | null;
     email: string | null;
   }>({ ownerName: null, email: null });
+  const [ownerNameInput, setOwnerNameInput] = useState("");
   const [cityQuery, setCityQuery] = useState("");
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -205,10 +206,12 @@ export default function UsahaWorkspace() {
         setServerBusiness(businessBody.business);
         setServerBusinessId(businessBody.business?.id ?? null);
         setServerMenus(menusBody.menus);
+        const loadedOwnerName = businessBody.account?.ownerName ?? null;
         setAccountInfo({
-          ownerName: businessBody.account?.ownerName ?? null,
+          ownerName: loadedOwnerName,
           email: businessBody.account?.email ?? null,
         });
+        setOwnerNameInput(loadedOwnerName ?? "");
         setWorkspaceMode("live");
       } catch (error) {
         if (!active) return;
@@ -343,13 +346,27 @@ export default function UsahaWorkspace() {
         if (!response.ok || !result.business) {
           throw new Error(result.error ?? "Profil usaha gagal disimpan.");
         }
+        const trimmedOwner = ownerNameInput.trim();
+        if (
+          trimmedOwner.length > 0 &&
+          trimmedOwner !== (accountInfo.ownerName ?? "")
+        ) {
+          const { error: userUpdateError } =
+            await createClient().auth.updateUser({
+              data: { full_name: trimmedOwner },
+            });
+          if (!userUpdateError) {
+            setAccountInfo((prev) => ({ ...prev, ownerName: trimmedOwner }));
+          }
+        }
         setServerBusiness(result.business);
         setServerBusinessId(result.business.id);
         setDraftProfile(null);
         window.dispatchEvent(new Event("pas:business-updated"));
+        router.refresh();
         setProfileStatus({
           tone: "ok",
-          text: "Profil usaha, jam operasional, dan lokasi cuaca tersimpan di server.",
+          text: "Profil pemilik, usaha, jam operasional, dan lokasi cuaca tersimpan di server.",
         });
       } catch (error) {
         setProfileStatus({
@@ -532,8 +549,16 @@ export default function UsahaWorkspace() {
 
   if (workspaceMode === "loading") {
     return (
-      <div className="pas-usaha-wrap" aria-live="polite">
-        <p className="pas-usaha-sub">Memuat profil usaha dan daftar menu…</p>
+      <div
+        className="pas-skeleton-stack"
+        aria-busy="true"
+        aria-label="Memuat pengaturan usaha"
+      >
+        <div className="pas-skeleton-block" style={{ height: 52, maxWidth: 320 }} />
+        <div className="pas-skeleton-grid">
+          <div className="pas-skeleton-block" style={{ height: 340 }} />
+          <div className="pas-skeleton-block" style={{ height: 340 }} />
+        </div>
       </div>
     );
   }
@@ -573,22 +598,12 @@ export default function UsahaWorkspace() {
                     : "lokasi usaha tersimpan lokal"}
             </span>
           </div>
-          <h1>Pengaturan usaha, lokasi cuaca &amp; akun</h1>
+          <h1>Profil usaha, cuaca &amp; akun</h1>
           <p className="pas-usaha-sub">
             {workspaceMode === "live"
-              ? "Kelola profil, jam operasional, lokasi cuaca, dan biaya menu yang tersimpan di server."
-              : "Pengaturan demo disimpan hanya di browser ini, bukan di server. Pilih lokasi usaha sebenarnya untuk cuaca. Lokasi contoh tidak dianggap lokasi usaha."}
+              ? "Atur nama panggilan, profil usaha, wilayah cuaca, dan biaya menu."
+              : "Pengaturan demo disimpan lokal di browser ini, bukan di server."}
           </p>
-        </div>
-
-        <div className="pas-usaha-quick">
-          <Link href="/usaha/menu" className="pas-btn pas-btn--primary">
-            <Icon name="menu" size={16} />
-            Kelola menu
-          </Link>
-          <Link href="/stok" className="pas-btn pas-btn--ghost">
-            Stok harian
-          </Link>
         </div>
       </header>
 
@@ -601,6 +616,22 @@ export default function UsahaWorkspace() {
           <div className="pas-usaha-card-head">
             <h2 id="usaha-profil-title">Profil usaha &amp; jam operasional</h2>
           </div>
+
+          {workspaceMode === "live" ? (
+            <label className="pas-field">
+              <span>Nama panggilan / pemilik</span>
+              <input
+                type="text"
+                value={ownerNameInput}
+                onChange={(e) => {
+                  setOwnerNameInput(e.target.value);
+                  setProfileStatus(null);
+                }}
+                placeholder="Contoh: Fahmi, Reza, Bu Sari"
+                maxLength={60}
+              />
+            </label>
+          ) : null}
 
           <label className="pas-field">
             <span>Nama usaha</span>
@@ -625,7 +656,7 @@ export default function UsahaWorkspace() {
               }}
               aria-haspopup="listbox"
               aria-expanded={categoryDropdownOpen}
-              className="flex min-h-[46px] w-full items-center justify-between rounded-[12px] border border-[#cdebd9] bg-white px-3.5 text-left text-sm font-semibold text-[#0c2918]"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-[10px] border border-[#cdebd9] bg-white px-3.5 text-left text-sm font-semibold text-[#0c2918]"
             >
               <span>{profile.category}</span>
               <Icon name="chevron-right" size={16} className="rotate-90 text-[#4a6655]" />
@@ -904,17 +935,6 @@ export default function UsahaWorkspace() {
                 {costStatus.text}
               </p>
             ) : null}
-
-            <div className="pas-usaha-sublinks">
-              <Link href="/stok" className="pas-sublink">
-                <span>Stok harian</span>
-                <Icon name="chevron-right" size={16} />
-              </Link>
-              <Link href="/nota" className="pas-sublink">
-                <span>Catat nota masuk</span>
-                <Icon name="chevron-right" size={16} />
-              </Link>
-            </div>
           </section>
 
           <section
