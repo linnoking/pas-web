@@ -1092,14 +1092,9 @@ html[data-webgl="off"] .orbit {
   }
 
   .chip-c1,
-  .chip-c2 {
-    display: none;
-  }
-
+  .chip-c2,
   .chip-c3 {
-    top: 80%;
-    right: auto;
-    left: 5%;
+    display: none;
   }
 
   .orbit {
@@ -1138,24 +1133,24 @@ html[data-webgl="off"] .orbit {
   }
 
   .copy h2 {
-    font-size: calc(var(--u) * 40);
-    margin-bottom: calc(var(--u) * 20);
+    font-size: calc(var(--u) * 32);
+    margin-bottom: calc(var(--u) * 14);
   }
 
   .copy p {
     max-width: none;
-    font-size: calc(var(--u) * 14.5);
-    margin-bottom: calc(var(--u) * 24);
+    font-size: calc(var(--u) * 14);
+    margin-bottom: calc(var(--u) * 16);
   }
 
   .copy .pill-btn {
-    height: calc(var(--u) * 46);
-    padding: 0 calc(var(--u) * 24);
-    font-size: calc(var(--u) * 17);
+    height: calc(var(--u) * 44);
+    padding: 0 calc(var(--u) * 22);
+    font-size: calc(var(--u) * 15.5);
   }
 
   .copy-s2 {
-    top: calc(var(--u) * 100);
+    top: calc(var(--u) * 64);
   }
 
   .copy-s2 h2 {
@@ -1195,11 +1190,11 @@ html[data-webgl="off"] .orbit {
   }
 
   .copy-s3 {
-    top: calc(var(--u) * 84);
+    top: calc(var(--u) * 64);
   }
 
   .copy-s4 {
-    top: calc(var(--u) * 72);
+    top: calc(var(--u) * 58);
   }
 
   .scenario-picker {
