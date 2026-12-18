@@ -960,6 +960,16 @@ html[data-webgl="off"] .orbit {
 /* ————— Small screens: 390 × 844 frame ————— */
 
 @media (max-width: 819.98px), (max-aspect-ratio: 4/5) {
+  #gl {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: 100vh;
+    height: 100dvh;
+  }
+
   .pas {
     --u: min(100vw / 390, 100vh / 844);
   }
