@@ -968,17 +968,24 @@ html[data-webgl="off"] .orbit {
     bottom: auto;
     height: 100vh;
     height: 100dvh;
+    pointer-events: auto;
+    touch-action: pan-y;
   }
 
   .pas {
     --u: min(100vw / 390, 100vh / 844);
   }
 
-  .panel,
   .hero {
     height: 100vh;
     height: 100dvh;
     min-height: 560px;
+  }
+
+  .panel {
+    height: auto;
+    min-height: 0;
+    padding: calc(var(--u) * 44) calc(var(--u) * 20);
   }
 
   .hero-nav {
@@ -1136,8 +1143,10 @@ html[data-webgl="off"] .orbit {
   }
 
   .copy {
-    left: calc(var(--u) * 22);
-    right: calc(var(--u) * 22);
+    position: relative;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
     width: auto;
     transform: none;
   }

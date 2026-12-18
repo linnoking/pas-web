@@ -165,6 +165,31 @@ export default function LandingScene({
     const onResize = () => resize();
     window.addEventListener("resize", onResize);
 
+    let dragging = false;
+    let dragLastX = 0;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!isSmallViewport()) return;
+      dragging = true;
+      dragLastX = event.clientX;
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!dragging) return;
+      const dx = event.clientX - dragLastX;
+      dragLastX = event.clientX;
+      spinYaw += dx * 0.012;
+    };
+
+    const onPointerUp = () => {
+      dragging = false;
+    };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+
     const onContextLost = (event: Event) => {
       event.preventDefault();
       if (!disposed) onUnavailable();
