@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import BerandaDashboard from "@/components/beranda/BerandaDashboard";
 import { loadDashboardData } from "@/lib/dashboard";
+import { getAuthenticatedContext, getPrimaryBusiness } from "@/lib/data/context";
 import "@/components/beranda/beranda.css";
 
 export const metadata: Metadata = {
@@ -12,6 +14,13 @@ export const metadata: Metadata = {
 
 async function BerandaContent() {
   await connection();
+  const ctx = await getAuthenticatedContext();
+  if (ctx) {
+    const { business } = await getPrimaryBusiness(ctx.supabase);
+    if (!business) {
+      redirect("/onboarding");
+    }
+  }
   const data = await loadDashboardData();
   return <BerandaDashboard data={data} />;
 }

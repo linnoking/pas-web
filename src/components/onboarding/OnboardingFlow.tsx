@@ -148,7 +148,7 @@ export default function OnboardingFlow({
         </p>
         <p className="onb-note">
           {done === "saved"
-            ? "Profil usaha dan koordinat cuaca BMKG sudah tersimpan ke akunmu."
+            ? "Profil usaha dan koordinat cuaca Open-Meteo sudah tersimpan ke akunmu."
             : "Mode demo: profil tersimpan sementara di browser ini dan belum terhubung ke server."}
         </p>
         <div className="onb-actions">
@@ -304,7 +304,7 @@ export default function OnboardingFlow({
                   <strong>{selectedCity.label}</strong>
                   <span>
                     {selectedCity.lat.toFixed(4)}, {selectedCity.lng.toFixed(4)}{" "}
-                    · Kode BMKG adm4 {selectedCity.adm4}
+                    · Prakiraan cuaca Open-Meteo
                   </span>
                   <span className="onb-location-note">
                     Koordinat dan kode adm4 dipakai untuk memetakan prakiraan

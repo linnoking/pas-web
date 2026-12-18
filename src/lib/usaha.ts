@@ -97,7 +97,11 @@ export function validateUsahaProfile(profile: UsahaProfile): string | null {
   if (profile.location.isSample) {
     return "Pilih lokasi usaha sebenarnya. Lokasi contoh saja belum bisa disimpan sebagai lokasi usaha.";
   }
-  if (!profile.location.adm4.trim() && profile.location.id !== "saved-location") {
+  if (
+    !profile.location.adm4.trim() &&
+    profile.location.id !== "saved-location" &&
+    !profile.location.id.startsWith("geo-")
+  ) {
     return "Lokasi cuaca harus dipilih.";
   }
   if (

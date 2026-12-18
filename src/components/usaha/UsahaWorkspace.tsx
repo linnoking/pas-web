@@ -29,7 +29,6 @@ const CATEGORIES: UsahaCategory[] = [
   "Minuman",
   "Katering",
   "Snack",
-  "Lainnya",
 ];
 
 type WorkspaceMode = "loading" | "demo" | "live" | "error";
@@ -107,6 +106,45 @@ export default function UsahaWorkspace() {
     useState<Tables<"businesses"> | null>(null);
   const [serverMenus, setServerMenus] = useState<Tables<"menus">[]>([]);
   const [serverBusinessId, setServerBusinessId] = useState<string | null>(null);
+  const [cityQuery, setCityQuery] = useState("");
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const [cityResults, setCityResults] = useState<
+    Array<{
+      id: string;
+      label: string;
+      adm4: string;
+      lat: number;
+      lon: number;
+      isSample?: boolean;
+    }>
+  >([]);
+  const [searchingCity, setSearchingCity] = useState(false);
+
+  useEffect(() => {
+    const q = cityQuery.trim();
+    if (q.length < 2) {
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      setSearchingCity(true);
+      try {
+        const res = await fetch(
+          `/api/weather/search?q=${encodeURIComponent(q)}`,
+          { cache: "no-store" },
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            results?: typeof cityResults;
+          };
+          setCityResults(data.results ?? []);
+        }
+      } finally {
+        setSearchingCity(false);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [cityQuery]);
   const [draftProfile, setDraftProfile] = useState<UsahaProfile | null>(null);
   const [emailInput, setEmailInput] = useState("");
   const [profileStatus, setProfileStatus] = useState<{
@@ -538,7 +576,7 @@ export default function UsahaWorkspace() {
         </div>
 
         <div className="pas-usaha-quick">
-          <Link href="/pengaturan" className="pas-btn pas-btn--primary">
+          <Link href="/usaha/menu" className="pas-btn pas-btn--primary">
             <Icon name="menu" size={16} />
             Kelola menu
           </Link>
@@ -571,25 +609,55 @@ export default function UsahaWorkspace() {
             />
           </label>
 
-          <label className="pas-field">
+          <div className="pas-field relative">
             <span>Kategori usaha</span>
-            <select
-              value={profile.category}
-              onChange={(e) => {
-                updateProfile((p) => ({
-                  ...p,
-                  category: e.target.value as UsahaCategory,
-                }));
-                setProfileStatus(null);
+            <button
+              type="button"
+              onClick={() => setCategoryDropdownOpen((open) => !open)}
+              onBlur={() => {
+                window.setTimeout(() => setCategoryDropdownOpen(false), 180);
               }}
+              aria-haspopup="listbox"
+              aria-expanded={categoryDropdownOpen}
+              className="flex min-h-[46px] w-full items-center justify-between rounded-[12px] border border-[#cdebd9] bg-white px-3.5 text-left text-sm font-semibold text-[#0c2918]"
             >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </label>
+              <span>{profile.category}</span>
+              <Icon name="chevron-right" size={16} className="rotate-90 text-[#4a6655]" />
+            </button>
+            {categoryDropdownOpen ? (
+              <div
+                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-[#cdebd9] bg-white p-3 pb-6 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:right-0 md:z-30 md:mt-1 md:max-h-56 md:rounded-xl md:p-1.5 md:shadow-lg"
+                role="listbox"
+              >
+                <p className="mb-2 px-2 text-xs font-bold text-[#4a6655] md:hidden">
+                  Pilih kategori usaha
+                </p>
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="option"
+                    aria-selected={profile.category === cat}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      updateProfile((p) => ({
+                        ...p,
+                        category: cat,
+                      }));
+                      setProfileStatus(null);
+                      setCategoryDropdownOpen(false);
+                    }}
+                    className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#0c2918] hover:bg-[#e5f7ec] md:min-h-0 md:text-xs ${
+                      profile.category === cat ? "bg-[#e5f7ec] text-[#0c6b39]" : ""
+                    }`}
+                  >
+                    <span>{cat}</span>
+                    {profile.category === cat ? <Icon name="check" size={16} /> : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
 
           <div className="pas-field-row">
             <label className="pas-field">
@@ -635,24 +703,79 @@ export default function UsahaWorkspace() {
             )}
           </div>
 
-          <label className="pas-field">
-            <span>Wilayah (kode BMKG adm4)</span>
-            <select
-              value={profile.location.id}
-              onChange={(e) => handleLocationChange(e.target.value)}
-            >
-              {WEATHER_LOCATION_PRESETS.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.label} ({loc.adm4})
-                </option>
-              ))}
-              {profile.location.id === "saved-location" ? (
-                <option value="saved-location">
-                  {profile.location.label} (koordinat tersimpan)
-                </option>
-              ) : null}
-            </select>
-          </label>
+          <div className="pas-field relative">
+            <span>Wilayah usaha (untuk cuaca Open-Meteo)</span>
+            <input
+              type="search"
+              value={cityDropdownOpen ? cityQuery : profile.location.label}
+              onFocus={() => {
+                setCityQuery("");
+                setCityDropdownOpen(true);
+              }}
+              onBlur={() => {
+                window.setTimeout(() => setCityDropdownOpen(false), 180);
+              }}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCityQuery(val);
+                if (val.trim().length < 2) {
+                  setCityResults([]);
+                }
+                setCityDropdownOpen(true);
+              }}
+              placeholder="Ketik nama kota/kecamatan (mis. Pati, Malang, Sleman)..."
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="usaha-city-listbox"
+              aria-label="Cari dan pilih wilayah usaha"
+              aria-expanded={cityDropdownOpen}
+            />
+            {cityDropdownOpen ? (
+              <div
+                id="usaha-city-listbox"
+                className="fixed inset-x-0 bottom-0 z-50 max-h-[65vh] overflow-y-auto rounded-t-2xl border border-[#cdebd9] bg-white p-3 pb-6 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:right-0 md:z-30 md:mt-1 md:max-h-56 md:rounded-xl md:p-1.5 md:shadow-lg"
+                role="listbox"
+              >
+                <p className="mb-2 px-2 text-xs font-bold text-[#4a6655] md:hidden">
+                  Pilih wilayah usaha
+                </p>
+                {cityQuery.trim().length < 2 ? (
+                  <p className="px-3 py-2 text-xs text-[#4a6655]">
+                    Ketik min. 2 huruf nama kecamatan/kota di Indonesia...
+                  </p>
+                ) : null}
+                {searchingCity ? (
+                  <p className="px-3 py-2 text-xs text-[#4a6655]">
+                    Mencari kecamatan/kota di Indonesia...
+                  </p>
+                ) : null}
+                {cityResults.map((loc) => (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    role="option"
+                    aria-selected={profile.location.id === loc.id}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      updateProfile((prev) => ({ ...prev, location: loc }));
+                      setCityQuery(loc.label);
+                      setCityDropdownOpen(false);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#0c2918] hover:bg-[#e5f7ec] md:min-h-0 md:text-xs"
+                  >
+                    <span>{loc.label}</span>
+                  </button>
+                ))}
+                {!searchingCity &&
+                cityQuery.trim().length >= 2 &&
+                cityResults.length === 0 ? (
+                  <p className="px-3 py-2 text-xs text-[#4a6655]">
+                    Lokasi tidak ditemukan. Coba nama kecamatan/kota lain.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
 
           <p className="pas-coord-note">
             Koordinat pilihan:{" "}
@@ -664,7 +787,7 @@ export default function UsahaWorkspace() {
                 - Kode wilayah <strong>{profile.location.adm4}</strong>.
               </>
             ) : (
-              " - Kode wilayah BMKG tidak tersedia untuk koordinat tersimpan."
+              " - Koordinat wilayah tersimpan untuk prakiraan cuaca Open-Meteo."
             )}
             {profile.location.isSample
               ? " Ini masih lokasi contoh, pilih lokasi usaha sebenarnya sebelum menyimpan."
@@ -723,7 +846,7 @@ export default function UsahaWorkspace() {
                     : "Ubah biaya per satuan menu contoh. Nilai disimpan di browser ini (mode demo), bukan di server."}
                 </p>
               </div>
-              <Link href="/pengaturan" className="pas-link-inline">
+              <Link href="/usaha/menu" className="pas-link-inline">
                 Kelola menu
               </Link>
             </div>

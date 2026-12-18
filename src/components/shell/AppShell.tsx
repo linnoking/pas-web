@@ -60,6 +60,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [notifPath, setNotifPath] = useState<string | null>(null);
   const [bizPath, setBizPath] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeBiz, setActiveBiz] = useState<{
+    name: string;
+    city: string;
+    isDemo: boolean;
+  }>({ ...DEMO_BUSINESS, isDemo: true });
+  const [signingOut, setSigningOut] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const notifOpen = notifPath === pathname;
   const bizOpen = bizPath === pathname;
   const notifRef = useRef<HTMLDivElement>(null);
@@ -68,6 +75,46 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const bizRef = useRef<HTMLDivElement>(null);
   const notifId = useId();
   const bizId = useId();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/business", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled || !payload?.business?.name) return;
+        setActiveBiz({
+          name: payload.business.name,
+          city: payload.business.location_label || "Indonesia",
+          isDemo: false,
+        });
+      })
+      .catch(() => {
+        // Keep demo fallback when unauthenticated or offline.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await fetch("/auth/signout", { method: "POST" });
+    } finally {
+      setBizPath(null);
+      router.push("/login");
+      router.refresh();
+    }
+  };
+
+  const bizInitials =
+    activeBiz.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase() ?? "")
+      .join("") || "PS";
 
   useEffect(() => {
     if (!notifOpen && !bizOpen) return;
@@ -154,7 +201,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               >
                 <span className="pas-biz-dot" aria-hidden="true" />
                 <span className="pas-biz-label">
-                  {DEMO_BUSINESS.name} · {DEMO_BUSINESS.city}
+                  {activeBiz.name} · {activeBiz.city}
                 </span>
                 <Icon
                   name="chevron-right"
@@ -165,11 +212,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
               {bizOpen ? (
                 <div className="pas-biz-menu" id={bizId} role="menu">
-                  <p className="pas-menu-label">Usaha aktif (mode demo)</p>
+                  <p className="pas-menu-label">
+                    {activeBiz.isDemo ? "Usaha aktif (mode demo)" : "Usaha aktif"}
+                  </p>
                   <div className="pas-biz-option is-selected">
                     <div>
-                      <strong>{DEMO_BUSINESS.name}</strong>
-                      <span>{DEMO_BUSINESS.city} · Akun demo</span>
+                      <strong>{activeBiz.name}</strong>
+                      <span>
+                        {activeBiz.city}
+                        {activeBiz.isDemo ? " · Akun demo" : ""}
+                      </span>
                     </div>
                     <Icon name="check" size={16} />
                   </div>
@@ -192,6 +244,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     <Icon name="arrow-up-right" size={16} />
                     Lihat landing page
                   </Link>
+                  <button
+                    type="button"
+                    className="pas-menu-link w-full text-left"
+                    role="menuitem"
+                    disabled={signingOut}
+                    onClick={handleSignOut}
+                  >
+                    <Icon name="close" size={16} />
+                    {signingOut ? "Keluar…" : "Keluar"}
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -215,6 +277,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="pas-topbar-right">
+            <button
+              type="button"
+              className="pas-circle-btn"
+              aria-label="Panduan singkat PAS"
+              title="Panduan singkat"
+              aria-expanded={guideOpen}
+              onClick={() => setGuideOpen(true)}
+            >
+              <Icon name="info" size={20} />
+            </button>
+
             <Link
               href="/pengaturan"
               className="pas-circle-btn pas-desktop-only"
@@ -298,11 +371,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/usaha"
               className="pas-avatar-link"
-              aria-label="Profil Bu Sari"
-              title="Bu Sari · Akun demo"
+              aria-label={`Profil ${activeBiz.name}`}
+              title={
+                activeBiz.isDemo
+                  ? `${activeBiz.name} · Akun demo`
+                  : activeBiz.name
+              }
             >
               <span className="pas-avatar" aria-hidden="true">
-                BS
+                {bizInitials}
               </span>
               <span className="pas-avatar-status" aria-hidden="true" />
             </Link>
@@ -310,11 +387,100 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <DemoBanner />
+      {activeBiz.isDemo ? <DemoBanner /> : null}
 
       <main className="pas-main" id="konten" tabIndex={-1}>
         {children}
       </main>
+
+      {guideOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pas-guide-title"
+          onClick={() => setGuideOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-2xl border border-[#e0ede5] bg-white p-6 pb-8 text-[#0c2918] shadow-xl sm:rounded-2xl sm:pb-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0c6b39]">
+                  Panduan Singkat
+                </p>
+                <h2
+                  id="pas-guide-title"
+                  className="mt-1 text-lg font-extrabold"
+                >
+                  3 Langkah Pakai PAS
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup panduan"
+                onClick={() => setGuideOpen(false)}
+                className="grid h-8 w-8 place-items-center rounded-full border border-[#e0ede5] text-[#4a6655] hover:bg-[#f5faf7]"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+
+            <ol className="mt-4 space-y-3 text-sm">
+              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
+                <Link
+                  href="/usaha"
+                  onClick={() => setGuideOpen(false)}
+                  className="font-bold text-[#0c6b39] hover:underline"
+                >
+                  1. Atur Usaha &amp; Menu
+                </Link>
+                <p className="mt-0.5 text-xs text-[#4a6655]">
+                  Isi profil usaha, lokasi cuaca, serta daftar menu dan biaya
+                  per porsi di halaman Usaha.
+                </p>
+              </li>
+              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
+                <Link
+                  href="/beranda"
+                  onClick={() => setGuideOpen(false)}
+                  className="font-bold text-[#0c6b39] hover:underline"
+                >
+                  2. Cek Saran Produksi &amp; Cuaca
+                </Link>
+                <p className="mt-0.5 text-xs text-[#4a6655]">
+                  Lihat saran jumlah porsi tambahan hari ini di Beranda atau
+                  simulasi cuaca di halaman Prediksi.
+                </p>
+              </li>
+              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
+                <Link
+                  href="/catat"
+                  onClick={() => setGuideOpen(false)}
+                  className="font-bold text-[#0c6b39] hover:underline"
+                >
+                  3. Catat Harian &amp; Evaluasi Hasil
+                </Link>
+                <p className="mt-0.5 text-xs text-[#4a6655]">
+                  Catat porsi dibuat, terjual, dan sisa di akhir hari agar
+                  prediksi besok makin akurat.
+                </p>
+              </li>
+            </ol>
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setGuideOpen(false)}
+                className="rounded-full bg-[#0c2918] px-5 py-2 text-xs font-bold text-white hover:opacity-90"
+              >
+                Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <nav className="pas-bottom-nav" aria-label="Navigasi bawah">
         {NAV_TABS.map((tab) => {

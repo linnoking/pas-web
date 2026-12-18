@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PAS Web - Produksi yang Pas
 
-## Getting Started
+**PAS (Produksi yang Pas)** adalah aplikasi web untuk membantu pemilik UMKM makanan menentukan jumlah porsi produksi harian yang tepat guna mengurangi sisa terbuang dan menghindari kehabisan stok.
 
-First, run the development server:
+- **Live Production URL:** https://pas-web-theta.vercel.app
+- **Kompetisi:** Techcomfest 2027 - Web Application (*Economy & Digital Empowerment / UMKM*)
+
+---
+
+## Panduan Uji Coba untuk Juri & Reviewer
+
+Terdapat **2 cara** untuk mencoba aplikasi tanpa hambatan:
+
+### 1. Mode Demo Langsung (Tanpa Login)
+Buka **[https://pas-web-theta.vercel.app/demo](https://pas-web-theta.vercel.app/demo)** (atau klik tombol **Demo** di halaman utama `/`).
+- Menggunakan dataset sintetis **Warung Bu Sari (180 hari, 5 menu)**.
+- Anda dapat langsung mengganti skenario cuaca (**Cerah**, **Hujan ringan**, **Hujan deras**, **Netral**) dan mengklik tiap menu untuk melihat perubahan saran porsi, faktor penentu (`Kenapa angka ini?`), serta riwayat 14 hari terakhir.
+
+### 2. Masuk dengan Akun Sendiri (Passwordless Email OTP 8 Digit)
+1. Buka **[https://pas-web-theta.vercel.app/register](https://pas-web-theta.vercel.app/register)** atau **`/login`**.
+2. Masukkan alamat email aktif Anda, lalu klik **Kirim kode masuk**.
+3. Masukkan **kode OTP 8 digit** yang dikirim ke kotak masuk email Anda.
+4. Akun baru otomatis diarahkan ke **`/onboarding`** untuk mengisi profil usaha, lalu masuk ke ruang kerja utama:
+   - **`/beranda`**: Ringkasan rencana produksi hari ini, grafik dibuat vs terjual, dan tugas harian.
+   - **`/catat`**: Pencatatan harian (dibuat, terjual, sisa fisik, dan status sisa).
+   - **`/hasil`**: Evaluasi pemanfaatan sisa, estimasi biaya terbuang, penjualan, dan streak.
+   - **`/usaha`**: Pengaturan profil usaha, lokasi cuaca, dan daftar menu.
+
+---
+
+## Stack Teknologi
+
+- **Framework:** Next.js 16 (App Router, Turbopack), React 19, TypeScript 5
+- **Database & Auth:** Supabase SSR + PostgreSQL RLS + Custom SMTP OTP 8-digit
+- **ML & Cuaca:** FastAPI ML Service (`ExtraTreesRegressor`) + Open-Meteo API
+- **3D & Animasi:** Three.js (`pas-jar.glb`), GSAP, Motion, Lenis
+
+---
+
+## Menjalankan Secara Lokal
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Verifikasi & Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run test
+npm run typecheck
+npm run lint
+npm run build
+```
