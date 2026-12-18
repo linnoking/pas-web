@@ -67,6 +67,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }>({ ...DEMO_BUSINESS, isDemo: true });
   const [signingOut, setSigningOut] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [todayLabel, setTodayLabel] = useState("");
+
+  useEffect(() => {
+    setTodayLabel(
+      new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Jakarta",
+      }).format(new Date()),
+    );
+  }, []);
   const notifOpen = notifPath === pathname;
   const bizOpen = bizPath === pathname;
   const notifRef = useRef<HTMLDivElement>(null);
@@ -161,14 +174,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
     router.refresh();
     window.setTimeout(() => setRefreshing(false), 900);
   };
-
-  const todayLabel = new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date());
 
   return (
     <div className="pas-app">
