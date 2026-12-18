@@ -302,7 +302,7 @@ export default function OrderBoard() {
       <PageHead
         eyebrow="Catat · Pesanan & PO"
         title="Daftar pesanan & pre-order"
-        lede="Catat pesanan dan pre-order masuk agar jumlah produksi lebih pas."
+        lede="Catat pesanan dan pre-order masuk untuk memantau pesanan. Data ini belum dipakai dalam saran produksi."
         side={
           <span className="flow-badge">
             <Icon name="bag" size={16} />

@@ -1246,7 +1246,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               {howItWorksOpen ? (
                 <p className="v2-how-note">
                   PAS menggabungkan catatan penjualan 7 hari terakhir, sisa stok
-                  kemarin, jumlah pre-order, dan prakiraan cuaca besok agar
+                  kemarin, dan prakiraan cuaca besok agar
                   porsi yang kamu buat tidak berlebihan.
                 </p>
               ) : null}
