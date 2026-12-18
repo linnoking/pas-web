@@ -545,7 +545,11 @@ export type Database = {
         Returns: Json
       }
       get_dashboard_summary: {
-        Args: { p_business_id: string; p_days?: number }
+        Args: {
+          p_business_id: string
+          p_days?: number
+          p_target_date?: string
+        }
         Returns: Json
       }
       get_today_plan: {
