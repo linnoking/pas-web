@@ -455,6 +455,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Link
                 href="/usaha"
                 className="pas-biz-pill"
+                data-tour="biz-pill"
                 title="Buka pengaturan usaha & lokasi"
               >
                 <span className="pas-biz-dot" aria-hidden="true" />
@@ -469,6 +470,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     key={tab.href}
                     href={tab.href}
+                    data-tour={`nav-${tab.href.slice(1)}`}
                     className={cn("pas-pill-tab", active && "is-active")}
                     aria-current={active ? "page" : undefined}
                   >
@@ -483,6 +485,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 className="pas-circle-btn"
+                data-tour="tour-trigger"
                 aria-label="Panduan penggunaan PAS"
                 title="Panduan penggunaan PAS"
                 aria-expanded={guideOpen}
@@ -547,6 +550,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   className="pas-avatar-link pas-account-btn"
+                  data-tour="account-avatar"
                   aria-label={`Menu akun ${activeBiz.name}`}
                   aria-expanded={accountOpen}
                   aria-controls={accountId}
@@ -726,6 +730,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={tab.href}
                 href={tab.href}
+                data-tour-mobile={`nav-${tab.href.slice(1)}`}
                 className={cn("pas-bottom-link", active && "is-active")}
                 aria-current={active ? "page" : undefined}
               >

@@ -579,7 +579,11 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
             </div>
           </header>
 
-          <section className="v2-card v2-hero-card" aria-labelledby="v2-hero-title">
+          <section
+            className="v2-card v2-hero-card"
+            data-tour="beranda-hero"
+            aria-labelledby="v2-hero-title"
+          >
             <div className="v2-hero-head">
               <div>
                 <p id="v2-hero-title" className="v2-hero-eyebrow">
@@ -790,6 +794,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
 
           <section
             className="v2-metrics"
+            data-tour="beranda-kpis"
             aria-label="Ringkasan metrik utama"
           >
             <article className="v2-card v2-metric" data-plot="Rencana hari ini">
@@ -1196,6 +1201,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
 
           <section
             className="v2-card v2-quick-card"
+            data-tour="beranda-quick"
             aria-labelledby="v2-quick-title"
           >
             <div className="v2-card-head">

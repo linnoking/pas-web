@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import type { Tables } from "@/types/database";
@@ -10,7 +10,9 @@ import {
   DEFAULT_USAHA_MENU_COSTS,
   DEFAULT_USAHA_PROFILE,
   WEATHER_LOCATION_PRESETS,
+  formatCategories,
   formatRupiahId,
+  parseCategories,
   validateGuestEmailLink,
   validateUsahaProfile,
   type UsahaCategory,
@@ -62,9 +64,7 @@ function profileFromBusiness(
   );
   return {
     name: business.name,
-    category: CATEGORIES.includes(business.category as UsahaCategory)
-      ? (business.category as UsahaCategory)
-      : DEFAULT_USAHA_PROFILE.category,
+    category: formatCategories(parseCategories(business.category)),
     openTime: business.open_time?.slice(0, 5) || DEFAULT_USAHA_PROFILE.openTime,
     closeTime:
       business.close_time?.slice(0, 5) || DEFAULT_USAHA_PROFILE.closeTime,
@@ -121,6 +121,33 @@ export default function UsahaWorkspace() {
   const [cityQuery, setCityQuery] = useState("");
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const categoryComboRef = useRef<HTMLDivElement>(null);
+  const cityComboRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!categoryDropdownOpen && !cityDropdownOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (categoryDropdownOpen && !categoryComboRef.current?.contains(target)) {
+        setCategoryDropdownOpen(false);
+      }
+      if (cityDropdownOpen && !cityComboRef.current?.contains(target)) {
+        setCityDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setCategoryDropdownOpen(false);
+        setCityDropdownOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [categoryDropdownOpen, cityDropdownOpen]);
   const [cityResults, setCityResults] = useState<
     Array<{
       id: string;
@@ -257,11 +284,7 @@ export default function UsahaWorkspace() {
         ...DEFAULT_USAHA_PROFILE,
         ...parsed,
         name: parsed.name,
-        category: CATEGORIES.includes(
-          parsed.category as UsahaCategory,
-        )
-          ? (parsed.category as UsahaCategory)
-          : DEFAULT_USAHA_PROFILE.category,
+        category: formatCategories(parseCategories(parsed.category)),
         openTime:
           typeof parsed.openTime === "string" && parsed.openTime
             ? parsed.openTime
@@ -647,19 +670,18 @@ export default function UsahaWorkspace() {
           </label>
 
           <div className="pas-field">
-            <span>Kategori usaha</span>
-            <div className="pas-combo">
+            <span>Kategori usaha (bisa pilih lebih dari satu)</span>
+            <div className="pas-combo" ref={categoryComboRef}>
               <button
                 type="button"
                 className="pas-combo-trigger"
                 onClick={() => setCategoryDropdownOpen((open) => !open)}
-                onBlur={() => {
-                  window.setTimeout(() => setCategoryDropdownOpen(false), 180);
-                }}
                 aria-haspopup="listbox"
                 aria-expanded={categoryDropdownOpen}
               >
-                <span>{profile.category}</span>
+                <span className="truncate">
+                  {profile.category || "Pilih kategori usaha"}
+                </span>
                 <Icon
                   name="chevron-right"
                   size={16}
@@ -667,30 +689,59 @@ export default function UsahaWorkspace() {
                 />
               </button>
               {categoryDropdownOpen ? (
-                <div className="pas-combo-menu" role="listbox">
-                  {CATEGORIES.map((cat) => (
+                <div
+                  className="pas-combo-menu"
+                  role="listbox"
+                  aria-multiselectable="true"
+                >
+                  <div className="pas-combo-head">
+                    <span>Pilih kategori</span>
                     <button
-                      key={cat}
                       type="button"
-                      role="option"
-                      aria-selected={profile.category === cat}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        updateProfile((p) => ({
-                          ...p,
-                          category: cat,
-                        }));
-                        setProfileStatus(null);
-                        setCategoryDropdownOpen(false);
-                      }}
-                      className={`pas-combo-opt${profile.category === cat ? " is-selected" : ""}`}
+                      className="pas-combo-close"
+                      onClick={() => setCategoryDropdownOpen(false)}
                     >
-                      <span>{cat}</span>
-                      {profile.category === cat ? (
-                        <Icon name="check" size={16} />
-                      ) : null}
+                      Selesai
                     </button>
-                  ))}
+                  </div>
+                  {CATEGORIES.map((cat) => {
+                    const selectedCategories = profile.category
+                      ? profile.category
+                          .split(",")
+                          .map((c) => c.trim())
+                          .filter(Boolean)
+                      : [];
+                    const selected = selectedCategories.includes(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => {
+                          const next = selected
+                            ? selectedCategories.filter((item) => item !== cat)
+                            : [...selectedCategories, cat];
+                          updateProfile((p) => ({
+                            ...p,
+                            category: formatCategories(next),
+                          }));
+                          setProfileStatus(null);
+                        }}
+                        className={`pas-combo-opt${selected ? " is-selected" : ""}`}
+                      >
+                        <span className="pas-combo-opt-left">
+                          <span
+                            className={`pas-combo-check${selected ? " is-checked" : ""}`}
+                            aria-hidden="true"
+                          >
+                            {selected ? <Icon name="check" size={16} /> : null}
+                          </span>
+                          <span>{cat}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               ) : null}
             </div>
@@ -742,16 +793,13 @@ export default function UsahaWorkspace() {
 
           <div className="pas-field">
             <span>Wilayah usaha (cuaca real-time)</span>
-            <div className="pas-combo">
+            <div className="pas-combo" ref={cityComboRef}>
               <input
                 type="search"
                 value={cityDropdownOpen ? cityQuery : profile.location.label}
                 onFocus={() => {
                   setCityQuery("");
                   setCityDropdownOpen(true);
-                }}
-                onBlur={() => {
-                  window.setTimeout(() => setCityDropdownOpen(false), 180);
                 }}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -779,10 +827,7 @@ export default function UsahaWorkspace() {
                     <button
                       type="button"
                       className="pas-combo-close"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setCityDropdownOpen(false);
-                      }}
+                      onClick={() => setCityDropdownOpen(false)}
                     >
                       Tutup
                     </button>
@@ -801,8 +846,7 @@ export default function UsahaWorkspace() {
                       type="button"
                       role="option"
                       aria-selected={profile.location.id === loc.id}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
+                      onClick={() => {
                         updateProfile((prev) => ({ ...prev, location: loc }));
                         setCityQuery(loc.label);
                         setCityDropdownOpen(false);

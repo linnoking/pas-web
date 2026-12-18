@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import {
@@ -30,7 +30,102 @@ function n(value: number) {
   return numberFormat.format(value);
 }
 
+type RecordPhase = "pagi" | "malam";
+
 const DRAFT_KEY = "pas:daily-log-draft";
+const MORNING_KEY = "pas:daily-log-morning";
+
+function formatWibClock() {
+  return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+}
+
+function UsageDropdown({
+  id,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  value: Usage;
+  disabled: boolean;
+  onChange: (next: Usage) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const comboRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!comboRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const isExpanded = open && !disabled;
+
+  return (
+    <div className="catat-usage-combo" ref={comboRef}>
+      <button
+        id={id}
+        type="button"
+        className="catat-usage-trigger"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={isExpanded}
+        onClick={() => {
+          if (!disabled) setOpen((prev) => !prev);
+        }}
+      >
+        <span>{USAGE_LABELS[value]}</span>
+        <Icon name="chevron-right" size={16} className="catat-usage-caret" />
+      </button>
+
+      {isExpanded ? (
+        <div
+          className="catat-usage-menu"
+          role="listbox"
+          aria-label="Pilih perlakuan sisa tidak disimpan"
+        >
+          {(Object.entries(USAGE_LABELS) as Array<[Usage, string]>).map(
+            ([optValue, label]) => {
+              const selected = optValue === value;
+              return (
+                <button
+                  key={optValue}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={cn("catat-usage-opt", selected && "is-selected")}
+                  onClick={() => {
+                    onChange(optValue);
+                    setOpen(false);
+                  }}
+                >
+                  <span>{label}</span>
+                  {selected ? <Icon name="check" size={16} /> : null}
+                </button>
+              );
+            },
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 type DailyLogsResponse = {
   businessId: string | null;
@@ -267,6 +362,9 @@ export default function CatatHarian() {
   const [showCancel, setShowCancel] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<RecordPhase>("pagi");
+  const [morningSavedAt, setMorningSavedAt] = useState<string | null>(null);
+  const [phaseNotice, setPhaseNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -281,7 +379,12 @@ export default function CatatHarian() {
         if (response.status === 401) {
           if (!active) return;
           const date = todayIsoDate();
+          const savedMorning = window.localStorage.getItem(
+            `${MORNING_KEY}:${date}`,
+          );
           setLogDate(date);
+          setMorningSavedAt(savedMorning);
+          setPhase(savedMorning ? "malam" : "pagi");
           setForms(restoreDraft(DAILY_MENUS, date) ?? initialForms());
           setDataMode("demo");
           return;
@@ -329,11 +432,16 @@ export default function CatatHarian() {
           body.tradingDate ? lotsFromMenus(body.menus, body.tradingDate) : [],
         );
         setSavedLogRows(dateLogs);
-        setForms(
+        const restoredForms =
           dateLogs.length > 0 || !body.tradingDate
             ? initialForms(menus)
-            : restoreDraft(menus, body.tradingDate) ?? initialForms(menus),
-        );
+            : restoreDraft(menus, body.tradingDate) ?? initialForms(menus);
+        const savedMorning = body.tradingDate
+          ? window.localStorage.getItem(`${MORNING_KEY}:${body.tradingDate}`)
+          : null;
+        setMorningSavedAt(savedMorning);
+        setPhase(savedMorning ? "malam" : "pagi");
+        setForms(restoredForms);
         setSaved(
           dateLogs.length > 0 && body.tradingDate
             ? recordFromLogs(dateLogs, menus, streak)
@@ -387,13 +495,21 @@ export default function CatatHarian() {
             menu.shelfLifeDays,
           );
           return {
+            made: total.made + state.made,
+            available: total.available + state.available,
             kept: total.kept + state.keep,
             leftover: total.leftover + state.leftover,
           };
         },
-        { kept: 0, leftover: 0 },
+        { made: 0, available: 0, kept: 0, leftover: 0 },
       ),
     [dailyMenus, forms, stockByMenu],
+  );
+
+  const hasAnyMade = useMemo(
+    () =>
+      dailyMenus.some((menu) => /^\d+$/.test((forms[menu.id]?.made ?? "").trim())),
+    [dailyMenus, forms],
   );
   const lotRows = sortLotsFefo(dataMode === "demo" ? DEMO_LOTS : stockLots);
 
@@ -422,6 +538,45 @@ export default function CatatHarian() {
       ...prev,
       [menuId]: { ...prev[menuId], [field]: undefined },
     }));
+  };
+
+  const saveMorning = () => {
+    const nextErrors: Record<string, EntryErrors> = {};
+    for (const menu of dailyMenus) {
+      const rawMade = (forms[menu.id]?.made ?? "").trim();
+      if (!/^\d+$/.test(rawMade)) {
+        nextErrors[menu.id] = {
+          made: "Isi jumlah porsi yang dibuat pagi ini (isi 0 bila tidak membuat).",
+        };
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      const firstMenu = dailyMenus.find((menu) => nextErrors[menu.id]);
+      if (firstMenu) {
+        document.getElementById(`catat-${firstMenu.id}-made`)?.focus();
+      }
+      return;
+    }
+
+    setErrors({});
+    setSaveError(null);
+    persistDraft(forms);
+    const stamp = formatWibClock();
+    setMorningSavedAt(stamp);
+    try {
+      if (logDate) {
+        window.localStorage.setItem(`${MORNING_KEY}:${logDate}`, stamp);
+      }
+    } catch {
+      // Ignore storage failures.
+    }
+    setPhaseNotice(
+      `Catatan produksi pagi tersimpan (${stamp} WIB). Lanjutkan isi penjualan di sini saat usaha tutup.`,
+    );
+    setPhase("malam");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const save = async () => {
@@ -521,9 +676,12 @@ export default function CatatHarian() {
         setSaved(savedRecord);
         try {
           window.localStorage.removeItem(`${DRAFT_KEY}:${logDate}`);
+          window.localStorage.removeItem(`${MORNING_KEY}:${logDate}`);
         } catch {
           setSaveError("Catatan tersimpan, tetapi draf lama belum dapat dihapus.");
         }
+        setMorningSavedAt(null);
+        setPhaseNotice(null);
         setConfirmed(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -551,10 +709,13 @@ export default function CatatHarian() {
         try {
           if (logDate) {
             window.localStorage.removeItem(`${DRAFT_KEY}:${logDate}`);
+            window.localStorage.removeItem(`${MORNING_KEY}:${logDate}`);
           }
         } catch {
           setSaveError("Catatan demo selesai, tetapi draf lama belum terhapus.");
         }
+        setMorningSavedAt(null);
+        setPhaseNotice(null);
         setConfirmed(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -626,6 +787,7 @@ export default function CatatHarian() {
     setConfirmed(false);
     setSaved(null);
     setShowCancel(false);
+    setPhase("malam");
     setHighlightId(menuId);
   };
 
@@ -664,7 +826,7 @@ export default function CatatHarian() {
     return (
       <section className="catat">
         <p className="catat-eyebrow">Catat · Hari ini</p>
-        <h1>Belum ada menu untuk dicatat.</h1>
+        <h1>Belum ada menu untuk dicatat</h1>
         <p className="catat-lede">
           Tambahkan menu aktif di pengaturan usaha sebelum mencatat penjualan.
         </p>
@@ -687,7 +849,7 @@ export default function CatatHarian() {
           </span>
           <div>
             <p className="catat-eyebrow">Catat · Hari ini</p>
-            <h1>Catatan hari ini tersimpan.</h1>
+            <h1>Catatan hari ini tersimpan</h1>
             <p className="catat-success-lede">
               Terima kasih sudah mencatat. PAS akan memakai catatan ini untuk
               melihat pola usahamu.
@@ -832,10 +994,104 @@ export default function CatatHarian() {
           <p className="catat-eyebrow">Catat · Penjualan harian</p>
           <h1>Catat hari ini</h1>
           <p className="catat-lede">
-            Isi porsi dibuat dan terjual, sisa otomatis dihitung untuk besok.
+            Pisahkan pencatatan produksi sebelum buka dengan hasil penjualan saat
+            usaha tutup supaya lebih cepat dan tidak lupa.
           </p>
         </div>
       </header>
+
+      <div
+        className="catat-phases"
+        role="tablist"
+        aria-label="Tahap pencatatan harian"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={phase === "pagi"}
+          className={cn(
+            "catat-phase-btn",
+            phase === "pagi" && "is-active",
+            morningSavedAt && "is-done",
+          )}
+          onClick={() => {
+            setPhase("pagi");
+            setPhaseNotice(null);
+          }}
+        >
+          <span className="catat-phase-num" aria-hidden="true">
+            {morningSavedAt ? <Icon name="check" size={16} /> : "1"}
+          </span>
+          <span className="catat-phase-copy">
+            <span className="catat-phase-title">
+              Sebelum buka
+              {morningSavedAt ? (
+                <span className="catat-phase-badge">
+                  Tercatat {morningSavedAt}
+                </span>
+              ) : null}
+            </span>
+            <span className="catat-phase-sub">
+              Cek stok awal &amp; catat porsi dibuat pagi ini
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={phase === "malam"}
+          className={cn("catat-phase-btn", phase === "malam" && "is-active")}
+          onClick={() => {
+            setPhase("malam");
+          }}
+        >
+          <span className="catat-phase-num" aria-hidden="true">
+            2
+          </span>
+          <span className="catat-phase-copy">
+            <span className="catat-phase-title">Setelah tutup</span>
+            <span className="catat-phase-sub">
+              Isi terjual, sisa stok besok &amp; simpan akhir hari
+            </span>
+          </span>
+        </button>
+      </div>
+
+      {phaseNotice ? (
+        <div className="catat-banner" role="status">
+          <div className="catat-banner-main">
+            <Icon name="check" size={16} />
+            <span>{phaseNotice}</span>
+          </div>
+          <button
+            type="button"
+            className="catat-btn catat-btn--ghost is-small"
+            onClick={() => setPhase("pagi")}
+          >
+            Ubah catatan pagi
+          </button>
+        </div>
+      ) : null}
+
+      {phase === "malam" && !morningSavedAt && !hasAnyMade ? (
+        <div className="catat-banner is-info" role="status">
+          <div className="catat-banner-main">
+            <Icon name="bulb" size={16} />
+            <span>
+              Belum mencatat produksi pagi? Kamu bisa isi di tahap Sebelum buka
+              dulu atau langsung isi kolom Dibuat di bawah.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="catat-btn catat-btn--ghost is-small"
+            onClick={() => setPhase("pagi")}
+          >
+            Ke Sebelum buka
+          </button>
+        </div>
+      ) : null}
 
       {saveError ? (
         <p className="catat-error" role="alert">
@@ -843,80 +1099,82 @@ export default function CatatHarian() {
         </p>
       ) : null}
 
-      <section className="catat-stock" aria-labelledby="catat-stock-title">
-        <div className="catat-stock-head">
-          <span className="catat-stock-icon">
-            <Icon name="store" size={20} />
-          </span>
-          <div>
-            <h2 id="catat-stock-title">Cek stok awal</h2>
-            <p>
-              Stok dari hari sebelumnya. Yang paling dekat batas jual dipakai
-              lebih dulu.
-            </p>
+      {phase === "pagi" ? (
+        <section className="catat-stock" aria-labelledby="catat-stock-title">
+          <div className="catat-stock-head">
+            <span className="catat-stock-icon">
+              <Icon name="store" size={20} />
+            </span>
+            <div>
+              <h2 id="catat-stock-title">Cek stok awal</h2>
+              <p>
+                Stok dari hari sebelumnya. Yang paling dekat batas jual dipakai
+                lebih dulu.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="catat-btn catat-btn--ghost is-small"
+              aria-expanded={stockOpen}
+              onClick={() => setStockOpen((prev) => !prev)}
+            >
+              {stockOpen ? "Tutup rincian" : "Lihat rincian"}
+            </button>
           </div>
-          <button
-            type="button"
-            className="catat-btn catat-btn--ghost is-small"
-            aria-expanded={stockOpen}
-            onClick={() => setStockOpen((prev) => !prev)}
-          >
-            {stockOpen ? "Tutup rincian" : "Lihat rincian"}
-          </button>
-        </div>
 
-        <ul className="catat-stock-chips">
-          {dailyMenus.map((menu) => {
-            const menuLots = lotRows.filter((lot) => lot.menuId === menu.id);
-            const earliest = menuLots[0];
-            return (
-              <li key={menu.id}>
-                <strong>{menu.name}</strong>
-                <span>
-                  {menu.initialStock > 0
-                    ? `${n(menu.initialStock)} porsi${
-                        earliest
-                          ? ` · ${
-                              earliest.sellInDays === 0
-                                ? "batas jual hari ini"
-                                : "batas jual besok"
-                            }`
-                          : ""
-                      }`
-                    : "Tidak ada stok awal"}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-
-        {stockOpen ? (
-          <ol className="catat-lots">
-            {lotRows.map((lot, index) => {
-              const menu = dailyMenus.find((item) => item.id === lot.menuId);
+          <ul className="catat-stock-chips">
+            {dailyMenus.map((menu) => {
+              const menuLots = lotRows.filter((lot) => lot.menuId === menu.id);
+              const earliest = menuLots[0];
               return (
-                <li key={lot.id}>
-                  <span className="catat-lot-order" aria-hidden="true">
-                    {index + 1}
+                <li key={menu.id}>
+                  <strong>{menu.name}</strong>
+                  <span>
+                    {menu.initialStock > 0
+                      ? `${n(menu.initialStock)} porsi${
+                          earliest
+                            ? ` · ${
+                                earliest.sellInDays === 0
+                                  ? "batas jual hari ini"
+                                  : "batas jual besok"
+                              }`
+                            : ""
+                        }`
+                      : "Tidak ada stok awal"}
                   </span>
-                  <div>
-                    <strong>{menu?.name}</strong>
-                    <span>
-                      Dibuat {lot.madeLabel} ·{" "}
-                      {lot.sellInDays === 0
-                        ? "batas jual hari ini"
-                        : lot.sellInDays === 1
-                          ? "batas jual besok"
-                          : `batas jual ${lot.sellInDays} hari lagi`}
-                    </span>
-                  </div>
-                  <span className="catat-lot-qty">{n(lot.qty)} porsi</span>
                 </li>
               );
             })}
-          </ol>
-        ) : null}
-      </section>
+          </ul>
+
+          {stockOpen ? (
+            <ol className="catat-lots">
+              {lotRows.map((lot, index) => {
+                const menu = dailyMenus.find((item) => item.id === lot.menuId);
+                return (
+                  <li key={lot.id}>
+                    <span className="catat-lot-order" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <div>
+                      <strong>{menu?.name}</strong>
+                      <span>
+                        Dibuat {lot.madeLabel} ·{" "}
+                        {lot.sellInDays === 0
+                          ? "batas jual hari ini"
+                          : lot.sellInDays === 1
+                            ? "batas jual besok"
+                            : `batas jual ${lot.sellInDays} hari lagi`}
+                      </span>
+                    </div>
+                    <span className="catat-lot-qty">{n(lot.qty)} porsi</span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="catat-cards">
         {dailyMenus.map((menu) => {
@@ -924,6 +1182,80 @@ export default function CatatHarian() {
           const state = preview(form, menu.initialStock, menu.shelfLifeDays);
           const menuErrors = errors[menu.id] ?? {};
           const fieldErrorId = (field: string) => `catat-${menu.id}-${field}-error`;
+
+          if (phase === "pagi") {
+            return (
+              <article
+                key={menu.id}
+                id={`catat-${menu.id}`}
+                className={cn(
+                  "catat-card",
+                  highlightId === menu.id && "is-highlight",
+                )}
+              >
+                <header className="catat-card-head">
+                  <div>
+                    <h2>{menu.name}</h2>
+                    <p>
+                      Masa jual {menu.shelfLifeDays} hari · stok awal{" "}
+                      {n(menu.initialStock)} porsi
+                    </p>
+                  </div>
+                  <span className="catat-card-stock">
+                    Stok awal {n(menu.initialStock)}
+                  </span>
+                </header>
+
+                <div className="catat-inputs catat-inputs--pagi">
+                  <div className="catat-field">
+                    <label htmlFor={`catat-${menu.id}-made`}>
+                      Dibuat hari ini
+                    </label>
+                    <div className="catat-input-suffix">
+                      <input
+                        id={`catat-${menu.id}-made`}
+                        type="text"
+                        inputMode="numeric"
+                        value={form.made}
+                        onChange={(event) =>
+                          update(menu.id, "made", event.target.value)
+                        }
+                        placeholder="0"
+                        aria-invalid={Boolean(menuErrors.made)}
+                        aria-describedby={
+                          menuErrors.made ? fieldErrorId("made") : undefined
+                        }
+                      />
+                      <span aria-hidden="true">porsi</span>
+                    </div>
+                    {menuErrors.made ? (
+                      <p
+                        className="catat-error"
+                        id={fieldErrorId("made")}
+                        role="alert"
+                      >
+                        {menuErrors.made}
+                      </p>
+                    ) : (
+                      <p className="catat-help">
+                        Jumlah baru yang dimasak sebelum mulai berjualan.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="catat-sisa" aria-live="polite">
+                    <span>Total siap jual</span>
+                    <strong>{n(state.available)} porsi</strong>
+                    <small>
+                      Stok awal {n(menu.initialStock)} + dibuat hari ini{" "}
+                      {n(state.made)}
+                    </small>
+                  </div>
+                </div>
+              </article>
+            );
+          }
+
           return (
             <article
               key={menu.id}
@@ -938,7 +1270,8 @@ export default function CatatHarian() {
                   <h2>{menu.name}</h2>
                   <p>
                     Masa jual {menu.shelfLifeDays} hari · stok awal{" "}
-                    {n(menu.initialStock)} porsi
+                    {n(menu.initialStock)} porsi · siap jual {n(state.available)}{" "}
+                    porsi
                   </p>
                 </div>
                 <span className="catat-card-stock">
@@ -967,7 +1300,11 @@ export default function CatatHarian() {
                     <span aria-hidden="true">porsi</span>
                   </div>
                   {menuErrors.made ? (
-                    <p className="catat-error" id={fieldErrorId("made")} role="alert">
+                    <p
+                      className="catat-error"
+                      id={fieldErrorId("made")}
+                      role="alert"
+                    >
                       {menuErrors.made}
                     </p>
                   ) : null}
@@ -993,7 +1330,11 @@ export default function CatatHarian() {
                     <span aria-hidden="true">porsi</span>
                   </div>
                   {menuErrors.sold ? (
-                    <p className="catat-error" id={fieldErrorId("sold")} role="alert">
+                    <p
+                      className="catat-error"
+                      id={fieldErrorId("sold")}
+                      role="alert"
+                    >
                       {menuErrors.sold}
                     </p>
                   ) : null}
@@ -1003,7 +1344,7 @@ export default function CatatHarian() {
                   <span>Sisa hari ini</span>
                   <strong>{n(state.leftover)} porsi</strong>
                   <small>
-                    Stok awal tersisa {n(state.stockLeft)} porsi · total terjual{" "}
+                    Stok awal tersisa {n(state.stockLeft)} · terjual{" "}
                     {n(Math.min(state.sold, state.available))}
                   </small>
                 </div>
@@ -1014,7 +1355,12 @@ export default function CatatHarian() {
                   <label htmlFor={`catat-${menu.id}-keep`}>
                     Simpan ke stok besok
                   </label>
-                  <div className="catat-input-suffix">
+                  <div
+                    className={cn(
+                      "catat-input-suffix",
+                      menu.shelfLifeDays <= 1 && "is-disabled",
+                    )}
+                  >
                     <input
                       id={`catat-${menu.id}-keep`}
                       type="text"
@@ -1035,7 +1381,11 @@ export default function CatatHarian() {
                     <span aria-hidden="true">porsi</span>
                   </div>
                   {menuErrors.keep ? (
-                    <p className="catat-error" id={fieldErrorId("keep")} role="alert">
+                    <p
+                      className="catat-error"
+                      id={fieldErrorId("keep")}
+                      role="alert"
+                    >
                       {menuErrors.keep}
                     </p>
                   ) : (
@@ -1057,20 +1407,12 @@ export default function CatatHarian() {
                   <label htmlFor={`catat-${menu.id}-usage`}>
                     Sisa tidak disimpan
                   </label>
-                  <select
+                  <UsageDropdown
                     id={`catat-${menu.id}-usage`}
                     value={form.usage}
-                    onChange={(event) =>
-                      update(menu.id, "usage", event.target.value as Usage)
-                    }
                     disabled={state.notStored <= 0}
-                  >
-                    {Object.entries(USAGE_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(nextUsage) => update(menu.id, "usage", nextUsage)}
+                  />
                   <p className="catat-help">
                     {state.notStored <= 0
                       ? "Semua sisa disimpan."
@@ -1134,54 +1476,89 @@ export default function CatatHarian() {
         })}
       </div>
 
-      <label className="catat-confirm" htmlFor="catat-confirm">
-        <input
-          id="catat-confirm"
-          type="checkbox"
-          checked={confirmed}
-          onChange={(event) => {
-            setConfirmed(event.target.checked);
-            setConfirmError("");
-          }}
-          aria-invalid={Boolean(confirmError)}
-        />
-        <span>
-          Saya sudah memeriksa kondisi sisa dan memastikan yang disimpan masih
-          layak jual.
-        </span>
-      </label>
-      {confirmError ? (
-        <p className="catat-error catat-confirm-error" role="alert">
-          {confirmError}
-        </p>
-      ) : null}
-
-      <div className="catat-savebar">
-        <div>
-          <strong>
-            {dailyMenus.length} menu · sisa {n(live.leftover)} porsi
-          </strong>
-          <span>Disimpan untuk besok: {n(live.kept)} porsi</span>
+      {phase === "pagi" ? (
+        <div className="catat-savebar">
+          <div>
+            <strong>
+              {dailyMenus.length} menu · dibuat pagi ini {n(live.made)} porsi
+            </strong>
+            <span>Total siap jual hari ini: {n(live.available)} porsi</span>
+          </div>
+          <div className="catat-savebar-actions">
+            <button
+              type="button"
+              className="catat-btn catat-btn--primary"
+              onClick={saveMorning}
+            >
+              Simpan catatan pagi &amp; lanjut
+              <Icon name="arrow-right" size={16} />
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          className="catat-btn catat-btn--primary"
-          onClick={save}
-          disabled={saving}
-        >
-          {saving ? "Menyimpan catatan…" : "Simpan catatan"}
-          <Icon
-            name={saving ? "refresh" : "check"}
-            size={16}
-            className={saving ? "catat-spin" : undefined}
-          />
-        </button>
-      </div>
+      ) : (
+        <>
+          <label className="catat-confirm" htmlFor="catat-confirm">
+            <input
+              id="catat-confirm"
+              type="checkbox"
+              checked={confirmed}
+              onChange={(event) => {
+                setConfirmed(event.target.checked);
+                setConfirmError("");
+              }}
+              aria-invalid={Boolean(confirmError)}
+            />
+            <span>
+              Saya sudah memeriksa kondisi sisa dan memastikan yang disimpan
+              masih layak jual.
+            </span>
+          </label>
+          {confirmError ? (
+            <p className="catat-error catat-confirm-error" role="alert">
+              {confirmError}
+            </p>
+          ) : null}
+
+          <div className="catat-savebar">
+            <div>
+              <strong>
+                {dailyMenus.length} menu · sisa {n(live.leftover)} porsi
+              </strong>
+              <span>Disimpan untuk besok: {n(live.kept)} porsi</span>
+            </div>
+            <div className="catat-savebar-actions">
+              <button
+                type="button"
+                className="catat-btn catat-btn--ghost"
+                onClick={() => setPhase("pagi")}
+                disabled={saving}
+              >
+                Kembali ke pagi
+              </button>
+              <button
+                type="button"
+                className="catat-btn catat-btn--primary"
+                onClick={save}
+                disabled={saving}
+              >
+                {saving ? "Menyimpan catatan…" : "Simpan catatan akhir hari"}
+                <Icon
+                  name={saving ? "refresh" : "check"}
+                  size={16}
+                  className={saving ? "catat-spin" : undefined}
+                />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       <p className="catat-note">
         {dataMode === "demo"
           ? "Mode demo aktif. Catatan contoh tidak dikirim ke server."
-          : "Draf tersimpan di perangkat ini sampai catatan berhasil dikirim ke server."}
+          : phase === "pagi"
+            ? "Catatan pagi tersimpan otomatis sebagai draf lokal sampai kamu menyelesaikan catatan akhir hari."
+            : "Draf tersimpan di perangkat ini sampai catatan akhir hari berhasil dikirim ke server."}
       </p>
     </section>
   );

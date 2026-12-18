@@ -21,28 +21,25 @@
 .pas-hasil-eyebrow {
   margin: 0;
   color: var(--primary-strong);
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .pas-hasil-demo-tag {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--mid);
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .pas-hasil-head h1 {
   margin: 4px 0 0;
   color: var(--ink);
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -133,7 +130,7 @@
 .pas-hasil-card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card, 16px);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -141,7 +138,7 @@
 }
 
 .pas-hasil-card.is-primary {
-  background: linear-gradient(155deg, #ffffff 0%, #eefaf3 100%);
+  background: #f2faf5;
   border-color: #cbead7;
 }
 
@@ -157,7 +154,7 @@
   margin: 0;
   color: var(--ink);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .pas-hasil-desc {

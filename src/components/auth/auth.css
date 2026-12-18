@@ -22,18 +22,7 @@
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  background-color: var(--paper);
-  background-image:
-    radial-gradient(
-      54% 58% at 12% 10%,
-      rgba(127, 212, 160, 0.34) 0%,
-      rgba(127, 212, 160, 0) 72%
-    ),
-    radial-gradient(
-      52% 60% at 90% 92%,
-      rgba(127, 212, 160, 0.38) 0%,
-      rgba(127, 212, 160, 0) 74%
-    );
+  background-color: #f6f8f7;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 14px;
@@ -443,7 +432,7 @@
 
 .pas-auth-submit {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   margin-top: 4px;
   padding: 0 20px;
   display: inline-flex;
@@ -451,21 +440,18 @@
   justify-content: center;
   gap: 8px;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #134227 0%, #0c2918 100%);
+  border-radius: 10px;
+  background: var(--brand-5);
   color: #ffffff;
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .pas-auth-submit:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(12, 41, 24, 0.18);
+  background: #09572e;
 }
 
 .pas-auth-submit:active {

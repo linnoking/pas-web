@@ -566,6 +566,11 @@
   color: var(--mid);
 }
 
+.v2-inline-search:focus-within {
+  border-color: var(--primary-strong);
+  box-shadow: 0 0 0 3px rgba(12, 107, 57, 0.12);
+}
+
 .v2-inline-search input {
   width: 150px;
   border: 0;
@@ -575,8 +580,12 @@
   font-size: 12.5px;
 }
 
+.pas-app .v2-inline-search input:focus,
+.pas-app .v2-inline-search input:focus-visible,
+.v2-inline-search input:focus,
 .v2-inline-search input:focus-visible {
-  outline: none;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .v2-tabs {
@@ -659,15 +668,13 @@
 }
 
 .v2-table th {
-  padding: 9px 10px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  color: var(--mid);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .v2-table td {
@@ -987,8 +994,8 @@
 /* Right column: Quick actions card (replaces AI assistant) */
 
 .v2-quick-card {
-  border-color: #bde4cc;
-  background: linear-gradient(155deg, #e8f9ef 0%, #c8efd7 100%);
+  border-color: #cde7d7;
+  background: #eff8f2;
 }
 
 .v2-quick-head {

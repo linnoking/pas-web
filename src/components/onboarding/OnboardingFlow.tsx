@@ -297,26 +297,37 @@ export default function OnboardingFlow({
 
         {step === 1 ? (
           <fieldset className="onb-field">
-            <legend>Kategori usaha</legend>
+            <legend>Kategori usaha (bisa pilih lebih dari satu)</legend>
             <div className="onb-choices">
-              {ONBOARDING_CATEGORIES.map((category) => (
-                <label
-                  key={category}
-                  className={cn(
-                    "onb-choice",
-                    draft.category === category && "is-selected",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="category"
-                    value={category}
-                    checked={draft.category === category}
-                    onChange={() => update("category", category)}
-                  />
-                  <span>{category}</span>
-                </label>
-              ))}
+              {ONBOARDING_CATEGORIES.map((category) => {
+                const selectedList = draft.category
+                  ? draft.category
+                      .split(",")
+                      .map((c) => c.trim())
+                      .filter(Boolean)
+                  : [];
+                const checked = selectedList.includes(category);
+                return (
+                  <label
+                    key={category}
+                    className={cn("onb-choice", checked && "is-selected")}
+                  >
+                    <input
+                      type="checkbox"
+                      name="category"
+                      value={category}
+                      checked={checked}
+                      onChange={() => {
+                        const next = checked
+                          ? selectedList.filter((item) => item !== category)
+                          : [...selectedList, category];
+                        update("category", next.join(", "));
+                      }}
+                    />
+                    <span>{category}</span>
+                  </label>
+                );
+              })}
             </div>
             {errors.category ? (
               <p className="onb-error" role="alert">

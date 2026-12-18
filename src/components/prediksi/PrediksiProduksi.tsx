@@ -209,12 +209,19 @@ export default function PrediksiProduksi() {
                     <Icon name={opt.icon} size={16} />
                     <span>
                       <strong>{opt.label}</strong>
-                      <small>Pengali cuaca {opt.delta}</small>
+                      <small>Pengali awal {opt.delta}</small>
                     </span>
                   </button>
                 );
               })}
             </div>
+
+            <p className="flow-help" style={{ marginTop: 10 }}>
+              Angka +5%, -8%, dan -20% adalah estimasi pengali cuaca awal untuk
+              simulasi sebelum data riwayat penjualan mencukupi (kurang dari 28
+              hari). Setelah riwayat rutin terkumpul, mesin ML PAS menyesuaikan
+              pengaruh cuaca Open-Meteo secara otomatis per menu.
+            </p>
           </div>
 
           <div style={{ display: "grid", gap: 14 }}>

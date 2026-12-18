@@ -70,7 +70,9 @@ export default function LoginForm({
     setInfo(null);
 
     const supabase = createClient();
-    const result = await requestEmailOtp(supabase.auth, email);
+    const result = await requestEmailOtp(supabase.auth, email, {
+      shouldCreateUser: isRegister,
+    });
 
     setBusy(false);
     if (!result.ok) {
@@ -95,7 +97,9 @@ export default function LoginForm({
     setCode("");
 
     const supabase = createClient();
-    const result = await requestEmailOtp(supabase.auth, email);
+    const result = await requestEmailOtp(supabase.auth, email, {
+      shouldCreateUser: isRegister,
+    });
 
     setBusy(false);
     if (!result.ok) {

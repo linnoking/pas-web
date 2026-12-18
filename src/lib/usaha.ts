@@ -1,10 +1,31 @@
-export type UsahaCategory =
-  | "Makanan"
-  | "Bakery"
-  | "Minuman"
-  | "Katering"
-  | "Snack"
-  | "Lainnya";
+export const USAHA_CATEGORIES = [
+  "Makanan",
+  "Bakery",
+  "Minuman",
+  "Katering",
+  "Snack",
+] as const;
+
+export type UsahaCategory = (typeof USAHA_CATEGORIES)[number] | "Lainnya";
+
+export function parseCategories(raw: string | null | undefined): UsahaCategory[] {
+  if (!raw) return ["Makanan"];
+  const allowed = new Set<string>(USAHA_CATEGORIES);
+  const parsed = raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item): item is UsahaCategory => allowed.has(item));
+  const unique = Array.from(new Set(parsed));
+  return unique.length > 0 ? unique : ["Makanan"];
+}
+
+export function formatCategories(list: ReadonlyArray<string>): string {
+  const allowed = new Set<string>(USAHA_CATEGORIES);
+  const unique = Array.from(
+    new Set(list.map((item) => item.trim()).filter((item) => allowed.has(item))),
+  );
+  return unique.join(", ");
+}
 
 export type WeatherLocationOption = {
   id: string;
@@ -23,7 +44,7 @@ export type UsahaMenuCostItem = {
 
 export type UsahaProfile = {
   name: string;
-  category: UsahaCategory;
+  category: string;
   openTime: string;
   closeTime: string;
   location: WeatherLocationOption;
@@ -87,6 +108,9 @@ export function formatRupiahId(value: number): string {
 export function validateUsahaProfile(profile: UsahaProfile): string | null {
   if (!profile.name.trim()) {
     return "Nama usaha tidak boleh kosong.";
+  }
+  if (!profile.category.trim()) {
+    return "Pilih minimal satu kategori usaha.";
   }
   if (!profile.openTime || !profile.closeTime) {
     return "Jam buka dan jam tutup harus diisi.";
