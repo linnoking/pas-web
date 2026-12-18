@@ -108,6 +108,7 @@ export default function UsahaWorkspace() {
   const [serverMenus, setServerMenus] = useState<Tables<"menus">[]>([]);
   const [serverBusinessId, setServerBusinessId] = useState<string | null>(null);
   const [cityQuery, setCityQuery] = useState("");
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [cityResults, setCityResults] = useState<
     Array<{
       id: string;
@@ -120,25 +121,31 @@ export default function UsahaWorkspace() {
   >([]);
   const [searchingCity, setSearchingCity] = useState(false);
 
-  const handleCitySearch = async () => {
+  useEffect(() => {
     const q = cityQuery.trim();
-    if (q.length < 2 || searchingCity) return;
-    setSearchingCity(true);
-    try {
-      const res = await fetch(
-        `/api/weather/search?q=${encodeURIComponent(q)}`,
-        { cache: "no-store" },
-      );
-      if (res.ok) {
-        const data = (await res.json()) as {
-          results?: typeof cityResults;
-        };
-        setCityResults(data.results ?? []);
-      }
-    } finally {
-      setSearchingCity(false);
+    if (q.length < 2) {
+      setCityResults([]);
+      return;
     }
-  };
+    const timer = window.setTimeout(async () => {
+      setSearchingCity(true);
+      try {
+        const res = await fetch(
+          `/api/weather/search?q=${encodeURIComponent(q)}`,
+          { cache: "no-store" },
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            results?: typeof cityResults;
+          };
+          setCityResults(data.results ?? []);
+        }
+      } finally {
+        setSearchingCity(false);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [cityQuery]);
   const [draftProfile, setDraftProfile] = useState<UsahaProfile | null>(null);
   const [emailInput, setEmailInput] = useState("");
   const [profileStatus, setProfileStatus] = useState<{
@@ -667,66 +674,92 @@ export default function UsahaWorkspace() {
             )}
           </div>
 
-          <label className="pas-field">
+          <div className="pas-field relative">
             <span>Wilayah usaha (untuk cuaca Open-Meteo)</span>
-            <select
-              value={profile.location.id}
-              onChange={(e) => handleLocationChange(e.target.value)}
-            >
-              {WEATHER_LOCATION_PRESETS.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.label} ({loc.adm4})
-                </option>
-              ))}
-              {profile.location.id === "saved-location" ||
-              profile.location.id.startsWith("geo-") ? (
-                <option value={profile.location.id}>
-                  {profile.location.label} (koordinat pilihan)
-                </option>
-              ) : null}
-            </select>
-          </label>
-
-          <div className="pas-field">
-            <span>Atau cari kota/kecamatan se-Indonesia</span>
-            <div className="flex gap-2">
-              <input
-                type="search"
-                value={cityQuery}
-                onChange={(e) => setCityQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void handleCitySearch();
-                  }
-                }}
-                placeholder="Contoh: Malang, Sleman, Denpasar..."
-                className="flex-1"
-              />
-              <button
-                type="button"
-                onClick={() => void handleCitySearch()}
-                disabled={searchingCity || cityQuery.trim().length < 2}
-                className="pas-btn pas-btn--ghost"
+            <input
+              type="search"
+              value={cityDropdownOpen ? cityQuery : profile.location.label}
+              onFocus={() => {
+                setCityQuery("");
+                setCityDropdownOpen(true);
+              }}
+              onBlur={() => {
+                window.setTimeout(() => setCityDropdownOpen(false), 180);
+              }}
+              onChange={(e) => {
+                setCityQuery(e.target.value);
+                setCityDropdownOpen(true);
+              }}
+              placeholder="Ketik nama kota/kecamatan (mis. Pati, Malang, Sleman)..."
+              aria-label="Cari dan pilih wilayah usaha"
+              aria-expanded={cityDropdownOpen}
+            />
+            {cityDropdownOpen ? (
+              <div
+                className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg"
+                role="listbox"
               >
-                {searchingCity ? "Mencari..." : "Cari"}
-              </button>
-            </div>
-            {cityResults.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
+                {WEATHER_LOCATION_PRESETS.filter((loc) =>
+                  cityQuery.trim()
+                    ? loc.label
+                        .toLowerCase()
+                        .includes(cityQuery.trim().toLowerCase())
+                    : true,
+                ).map((loc) => (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    role="option"
+                    aria-selected={profile.location.id === loc.id}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      updateProfile((prev) => ({ ...prev, location: loc }));
+                      setCityQuery(loc.label);
+                      setCityDropdownOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0c2918] hover:bg-[#e5f7ec]"
+                  >
+                    <span>{loc.label}</span>
+                    <span className="text-[10px] text-[#4a6655]">Preset</span>
+                  </button>
+                ))}
+                {searchingCity ? (
+                  <p className="px-3 py-2 text-xs text-[#4a6655]">
+                    Mencari lokasi di Indonesia...
+                  </p>
+                ) : null}
                 {cityResults.map((loc) => (
                   <button
                     key={loc.id}
                     type="button"
-                    onClick={() => {
+                    role="option"
+                    aria-selected={profile.location.id === loc.id}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
                       updateProfile((prev) => ({ ...prev, location: loc }));
-                      setCityResults([]);
+                      setCityQuery(loc.label);
+                      setCityDropdownOpen(false);
                     }}
-                    className="rounded-full border border-[#cdebd9] bg-[#f5faf7] px-3 py-1 text-xs font-semibold text-[#0c6b39] hover:bg-[#e5f7ec]"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0c2918] hover:bg-[#e5f7ec]"
                   >
-                    {loc.label}
+                    <span>{loc.label}</span>
+                    <span className="text-[10px] text-[#0c6b39]">
+                      Open-Meteo
+                    </span>
                   </button>
                 ))}
+                {!searchingCity &&
+                cityQuery.trim().length >= 2 &&
+                cityResults.length === 0 &&
+                WEATHER_LOCATION_PRESETS.filter((loc) =>
+                  loc.label
+                    .toLowerCase()
+                    .includes(cityQuery.trim().toLowerCase()),
+                ).length === 0 ? (
+                  <p className="px-3 py-2 text-xs text-[#4a6655]">
+                    Lokasi tidak ditemukan. Coba nama kota/kabupaten lain.
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>
