@@ -395,14 +395,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {guideOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pas-guide-title"
           onClick={() => setGuideOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-[#e0ede5] bg-white p-6 text-[#0c2918] shadow-xl"
+            className="w-full max-w-md rounded-t-2xl border border-[#e0ede5] bg-white p-6 pb-8 text-[#0c2918] shadow-xl sm:rounded-2xl sm:pb-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">

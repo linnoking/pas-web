@@ -626,9 +626,12 @@ export default function UsahaWorkspace() {
             </button>
             {categoryDropdownOpen ? (
               <div
-                className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg"
+                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-[#cdebd9] bg-white p-3 pb-6 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:right-0 md:z-30 md:mt-1 md:max-h-56 md:rounded-xl md:p-1.5 md:shadow-lg"
                 role="listbox"
               >
+                <p className="mb-2 px-2 text-xs font-bold text-[#4a6655] md:hidden">
+                  Pilih kategori usaha
+                </p>
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat}
@@ -644,7 +647,7 @@ export default function UsahaWorkspace() {
                       setProfileStatus(null);
                       setCategoryDropdownOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0c2918] hover:bg-[#e5f7ec] ${
+                    className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#0c2918] hover:bg-[#e5f7ec] md:min-h-0 md:text-xs ${
                       profile.category === cat ? "bg-[#e5f7ec] text-[#0c6b39]" : ""
                     }`}
                   >
@@ -730,9 +733,12 @@ export default function UsahaWorkspace() {
             {cityDropdownOpen ? (
               <div
                 id="usaha-city-listbox"
-                className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg"
+                className="fixed inset-x-0 bottom-0 z-50 max-h-[65vh] overflow-y-auto rounded-t-2xl border border-[#cdebd9] bg-white p-3 pb-6 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:right-0 md:z-30 md:mt-1 md:max-h-56 md:rounded-xl md:p-1.5 md:shadow-lg"
                 role="listbox"
               >
+                <p className="mb-2 px-2 text-xs font-bold text-[#4a6655] md:hidden">
+                  Pilih wilayah usaha
+                </p>
                 {cityQuery.trim().length < 2 ? (
                   <p className="px-3 py-2 text-xs text-[#4a6655]">
                     Ketik min. 2 huruf nama kecamatan/kota di Indonesia...
@@ -755,7 +761,7 @@ export default function UsahaWorkspace() {
                       setCityQuery(loc.label);
                       setCityDropdownOpen(false);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0c2918] hover:bg-[#e5f7ec]"
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#0c2918] hover:bg-[#e5f7ec] md:min-h-0 md:text-xs"
                   >
                     <span>{loc.label}</span>
                   </button>
