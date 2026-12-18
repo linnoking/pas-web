@@ -60,6 +60,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [notifPath, setNotifPath] = useState<string | null>(null);
   const [bizPath, setBizPath] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeBiz, setActiveBiz] = useState<{
+    name: string;
+    city: string;
+    isDemo: boolean;
+  }>({ ...DEMO_BUSINESS, isDemo: true });
+  const [signingOut, setSigningOut] = useState(false);
   const notifOpen = notifPath === pathname;
   const bizOpen = bizPath === pathname;
   const notifRef = useRef<HTMLDivElement>(null);
@@ -68,6 +74,46 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const bizRef = useRef<HTMLDivElement>(null);
   const notifId = useId();
   const bizId = useId();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/business", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled || !payload?.business?.name) return;
+        setActiveBiz({
+          name: payload.business.name,
+          city: payload.business.location_label || "Indonesia",
+          isDemo: false,
+        });
+      })
+      .catch(() => {
+        // Keep demo fallback when unauthenticated or offline.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await fetch("/auth/signout", { method: "POST" });
+    } finally {
+      setBizPath(null);
+      router.push("/login");
+      router.refresh();
+    }
+  };
+
+  const bizInitials =
+    activeBiz.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase() ?? "")
+      .join("") || "PS";
 
   useEffect(() => {
     if (!notifOpen && !bizOpen) return;
@@ -154,7 +200,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               >
                 <span className="pas-biz-dot" aria-hidden="true" />
                 <span className="pas-biz-label">
-                  {DEMO_BUSINESS.name} · {DEMO_BUSINESS.city}
+                  {activeBiz.name} · {activeBiz.city}
                 </span>
                 <Icon
                   name="chevron-right"
@@ -165,11 +211,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
               {bizOpen ? (
                 <div className="pas-biz-menu" id={bizId} role="menu">
-                  <p className="pas-menu-label">Usaha aktif (mode demo)</p>
+                  <p className="pas-menu-label">
+                    {activeBiz.isDemo ? "Usaha aktif (mode demo)" : "Usaha aktif"}
+                  </p>
                   <div className="pas-biz-option is-selected">
                     <div>
-                      <strong>{DEMO_BUSINESS.name}</strong>
-                      <span>{DEMO_BUSINESS.city} · Akun demo</span>
+                      <strong>{activeBiz.name}</strong>
+                      <span>
+                        {activeBiz.city}
+                        {activeBiz.isDemo ? " · Akun demo" : ""}
+                      </span>
                     </div>
                     <Icon name="check" size={16} />
                   </div>
@@ -192,6 +243,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     <Icon name="arrow-up-right" size={16} />
                     Lihat landing page
                   </Link>
+                  <button
+                    type="button"
+                    className="pas-menu-link w-full text-left"
+                    role="menuitem"
+                    disabled={signingOut}
+                    onClick={handleSignOut}
+                  >
+                    <Icon name="close" size={16} />
+                    {signingOut ? "Keluar…" : "Keluar"}
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -298,11 +359,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/usaha"
               className="pas-avatar-link"
-              aria-label="Profil Bu Sari"
-              title="Bu Sari · Akun demo"
+              aria-label={`Profil ${activeBiz.name}`}
+              title={
+                activeBiz.isDemo
+                  ? `${activeBiz.name} · Akun demo`
+                  : activeBiz.name
+              }
             >
               <span className="pas-avatar" aria-hidden="true">
-                BS
+                {bizInitials}
               </span>
               <span className="pas-avatar-status" aria-hidden="true" />
             </Link>
