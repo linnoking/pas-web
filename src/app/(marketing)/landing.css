@@ -1008,42 +1008,46 @@ html[data-webgl="off"] .orbit {
   }
 
   .hero-copy {
-    top: 14%;
+    top: 11.5%;
     left: calc(var(--u) * 20);
     right: calc(var(--u) * 20);
     width: auto;
   }
 
   .hero-copy h1 {
-    font-size: calc(var(--u) * 38);
-    line-height: 0.95;
+    font-size: calc(var(--u) * 34);
+    line-height: 0.96;
   }
 
   .hero-sub {
     max-width: calc(var(--u) * 300);
-    margin-top: calc(var(--u) * 12) !important;
-    font-size: calc(var(--u) * 15);
+    margin-top: calc(var(--u) * 10) !important;
+    font-size: calc(var(--u) * 14.5);
   }
 
   .hero-cta {
     flex-direction: row;
     align-items: stretch;
     gap: calc(var(--u) * 10);
-    margin-top: calc(var(--u) * 16);
+    margin-top: calc(var(--u) * 14);
   }
 
   .hero-cta .pill-btn {
     width: auto;
     flex: 1;
-    height: calc(var(--u) * 48);
+    height: calc(var(--u) * 44);
     padding: 0 calc(var(--u) * 10);
-    font-size: calc(var(--u) * 16);
+    font-size: calc(var(--u) * 15);
   }
 
   .hero-steps {
-    top: 43%;
+    top: 46%;
     left: calc(var(--u) * 20);
     right: calc(var(--u) * 20);
+  }
+
+  .orbit {
+    display: none;
   }
 
   .steps {
