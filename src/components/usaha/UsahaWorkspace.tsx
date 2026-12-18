@@ -29,7 +29,6 @@ const CATEGORIES: UsahaCategory[] = [
   "Minuman",
   "Katering",
   "Snack",
-  "Lainnya",
 ];
 
 type WorkspaceMode = "loading" | "demo" | "live" | "error";
@@ -109,6 +108,7 @@ export default function UsahaWorkspace() {
   const [serverBusinessId, setServerBusinessId] = useState<string | null>(null);
   const [cityQuery, setCityQuery] = useState("");
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [cityResults, setCityResults] = useState<
     Array<{
       id: string;
@@ -609,25 +609,52 @@ export default function UsahaWorkspace() {
             />
           </label>
 
-          <label className="pas-field">
+          <div className="pas-field relative">
             <span>Kategori usaha</span>
-            <select
-              value={profile.category}
-              onChange={(e) => {
-                updateProfile((p) => ({
-                  ...p,
-                  category: e.target.value as UsahaCategory,
-                }));
-                setProfileStatus(null);
+            <button
+              type="button"
+              onClick={() => setCategoryDropdownOpen((open) => !open)}
+              onBlur={() => {
+                window.setTimeout(() => setCategoryDropdownOpen(false), 180);
               }}
+              aria-haspopup="listbox"
+              aria-expanded={categoryDropdownOpen}
+              className="flex min-h-[46px] w-full items-center justify-between rounded-[12px] border border-[#cdebd9] bg-white px-3.5 text-left text-sm font-semibold text-[#0c2918]"
             >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </label>
+              <span>{profile.category}</span>
+              <Icon name="chevron-right" size={16} className="rotate-90 text-[#4a6655]" />
+            </button>
+            {categoryDropdownOpen ? (
+              <div
+                className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg"
+                role="listbox"
+              >
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="option"
+                    aria-selected={profile.category === cat}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      updateProfile((p) => ({
+                        ...p,
+                        category: cat,
+                      }));
+                      setProfileStatus(null);
+                      setCategoryDropdownOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0c2918] hover:bg-[#e5f7ec] ${
+                      profile.category === cat ? "bg-[#e5f7ec] text-[#0c6b39]" : ""
+                    }`}
+                  >
+                    <span>{cat}</span>
+                    {profile.category === cat ? <Icon name="check" size={16} /> : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
 
           <div className="pas-field-row">
             <label className="pas-field">
