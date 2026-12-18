@@ -48,12 +48,23 @@ const MONTHS_LONG = [
   "Desember",
 ];
 
-const CHART_MENU_FILTERS: MenuFilter[] = [
-  "Semua menu",
-  "Ayam Geprek",
-  "Nasi Goreng",
-  "Es Teh",
-];
+function getJakartaGreeting(ownerName: string): string {
+  const hourStr = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    hour12: false,
+  }).format(new Date());
+  const hour = Number.parseInt(hourStr, 10);
+  const period =
+    Number.isFinite(hour) && hour >= 11 && hour < 15
+      ? "Selamat siang"
+      : Number.isFinite(hour) && hour >= 15 && hour < 18
+        ? "Selamat sore"
+        : Number.isFinite(hour) && (hour >= 18 || hour < 4)
+          ? "Selamat malam"
+          : "Selamat pagi";
+  return `${period}, ${ownerName}`;
+}
 
 interface InventoryLot {
   qty?: number;
@@ -90,7 +101,7 @@ function addDaysIso(dateStr: string, deltaDays: number): string {
 
 function formatLongIndonesianDate(dateStr: string): string {
   const dt = parseIsoUtc(dateStr);
-  return `${WEEKDAYS_LONG[dt.getUTCDay()]}, ${dt.getUTCDate()} ${MONTHS_LONG[dt.getUTCMonth()]}`;
+  return `${WEEKDAYS_LONG[dt.getUTCDay()]}, ${dt.getUTCDate()} ${MONTHS_LONG[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
 }
 
 function formatShortDay(dateStr: string): { dateLabel: string; shortLabel: string } {
@@ -354,59 +365,51 @@ export function mapLiveDashboardToBerandaData(
         ? "Catat produksi dan penjualan harian untuk mempertajam saran porsi."
         : "Tambahkan menu usaha pertamamu untuk mulai mendapatkan saran porsi.";
 
-  const menuByLowerName = new Map(
-    activeMenus.map((m) => [m.name.trim().toLowerCase(), m]),
-  );
+  const insights: Record<MenuFilter, string> = {
+    "Semua menu": defaultInsight,
+  };
+  const series7d: Record<MenuFilter, PortionDay[]> = {
+    "Semua menu": allSeries7,
+  };
+  const series14d: Record<MenuFilter, PortionDay[]> = {
+    "Semua menu": allSeries14,
+  };
+  const series30d: Record<MenuFilter, PortionDay[]> = {
+    "Semua menu": allSeries30,
+  };
+  const menuOptions: MenuFilter[] = ["Semua menu"];
 
-  const insights = {} as Record<MenuFilter, string>;
-  const series7d = {} as Record<MenuFilter, PortionDay[]>;
-  const series14d = {} as Record<MenuFilter, PortionDay[]>;
-  const series30d = {} as Record<MenuFilter, PortionDay[]>;
-
-  for (const filterKey of CHART_MENU_FILTERS) {
-    if (filterKey === "Semua menu") {
-      insights[filterKey] = defaultInsight;
-      series7d[filterKey] = allSeries7;
-      series14d[filterKey] = allSeries14;
-      series30d[filterKey] = allSeries30;
-      continue;
-    }
-
-    const matched = menuByLowerName.get(filterKey.toLowerCase());
-    if (matched) {
-      const menuPlan = Math.round(
-        todayForecastByMenu.get(matched.id)?.recommended_production ??
-          matched.demand_prior ??
-          0,
-      );
-      insights[filterKey] = `Pantauan 30 hari terakhir untuk ${matched.name}.`;
-      series7d[filterKey] = buildPortionSeries(
-        dates7,
-        input.dailyLogs,
-        input.forecasts,
-        menuPlan,
-        matched.id,
-      );
-      series14d[filterKey] = buildPortionSeries(
-        dates14,
-        input.dailyLogs,
-        input.forecasts,
-        menuPlan,
-        matched.id,
-      );
-      series30d[filterKey] = buildPortionSeries(
-        dates30,
-        input.dailyLogs,
-        input.forecasts,
-        menuPlan,
-        matched.id,
-      );
-    } else {
-      insights[filterKey] = defaultInsight;
-      series7d[filterKey] = allSeries7;
-      series14d[filterKey] = allSeries14;
-      series30d[filterKey] = allSeries30;
-    }
+  for (const menu of activeMenus) {
+    const label = menu.name.trim();
+    if (!label || label in series7d) continue;
+    menuOptions.push(label);
+    const menuPlan = Math.round(
+      todayForecastByMenu.get(menu.id)?.recommended_production ??
+        menu.demand_prior ??
+        0,
+    );
+    insights[label] = `Pantauan 30 hari terakhir untuk ${label}.`;
+    series7d[label] = buildPortionSeries(
+      dates7,
+      input.dailyLogs,
+      input.forecasts,
+      menuPlan,
+      menu.id,
+    );
+    series14d[label] = buildPortionSeries(
+      dates14,
+      input.dailyLogs,
+      input.forecasts,
+      menuPlan,
+      menu.id,
+    );
+    series30d[label] = buildPortionSeries(
+      dates30,
+      input.dailyLogs,
+      input.forecasts,
+      menuPlan,
+      menu.id,
+    );
   }
 
   const totalMenus = activeMenus.length;
@@ -427,7 +430,7 @@ export function mapLiveDashboardToBerandaData(
           ? "Tambahkan menu aktif terlebih dahulu"
           : `${loggedTodayCount} dari ${totalMenus} menu sudah dicatat`,
       percent: logPercent,
-      href: "/order",
+      href: "/catat",
       highlight: true,
     },
     {
@@ -450,7 +453,7 @@ export function mapLiveDashboardToBerandaData(
           ? "Belum ada menu terdaftar"
           : `${menusWithCost} dari ${totalMenus} menu sudah diisi`,
       percent: costPercent,
-      href: "/pengaturan",
+      href: "/usaha",
     },
     {
       id: "t4",
@@ -505,7 +508,7 @@ export function mapLiveDashboardToBerandaData(
 
   return {
     dateLabel: formatLongIndonesianDate(input.todayDate),
-    greeting: `Selamat pagi, ${input.ownerName}`,
+    greeting: getJakartaGreeting(input.ownerName),
     ownerName: input.ownerName,
     businessName: input.business.name,
     businessId: input.business.id,
@@ -550,6 +553,7 @@ export function mapLiveDashboardToBerandaData(
       },
     },
     chart: {
+      menuOptions,
       insights,
       series7d,
       series14d,

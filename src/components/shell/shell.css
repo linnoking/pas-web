@@ -841,6 +841,10 @@
     padding: 10px 16px;
   }
 
+  .pas-subbar {
+    padding: 12px 16px 0;
+  }
+
   .pas-nav-pills,
   .pas-desktop-only {
     display: none;
@@ -913,5 +917,235 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Sub-bar (real-time date + Back to Beranda) */
+
+.pas-subbar {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 14px 24px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 12px;
+  color: var(--mid);
+}
+
+.pas-subbar strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pas-subbar-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #cdebd9;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pas-subbar-back:hover {
+  border-color: var(--primary-strong);
+  background: var(--primary-soft);
+}
+
+/* Top-right Account Avatar Dropdown */
+
+.pas-account-wrap {
+  position: relative;
+}
+
+.pas-account-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pas-account-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  width: 264px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 18px 44px rgba(12, 41, 24, 0.14);
+}
+
+.pas-account-head {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.pas-account-head strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.pas-account-head span {
+  display: block;
+  margin-top: 2px;
+  color: var(--mid);
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.pas-menu-danger {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--danger) !important;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pas-menu-danger:hover {
+  background: var(--danger-soft) !important;
+}
+
+.pas-notif-empty {
+  padding: 12px 10px;
+  color: var(--mid);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Panduan Singkat modal (native CSS, zero Tailwind v4 reset conflict) */
+
+.pas-guide-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(12, 41, 24, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.pas-guide-modal {
+  --card-radius: 20px;
+  width: 100%;
+  max-width: 448px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 24px 56px rgba(12, 41, 24, 0.22);
+}
+
+.pas-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pas-guide-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary-strong);
+}
+
+.pas-guide-title {
+  margin-top: 4px !important;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.pas-guide-close {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--mid);
+  cursor: pointer;
+}
+
+.pas-guide-close:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.pas-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px !important;
+}
+
+.pas-guide-step {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.pas-guide-step a {
+  display: inline-block;
+  color: var(--primary-strong);
+  font-size: 13.5px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.pas-guide-step a:hover {
+  text-decoration: underline;
+}
+
+.pas-guide-step p {
+  margin-top: 4px !important;
+  color: var(--mid);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pas-guide-foot {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 639px) {
+  .pas-guide-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .pas-guide-modal {
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }

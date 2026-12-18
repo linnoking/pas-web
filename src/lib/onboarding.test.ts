@@ -43,14 +43,29 @@ describe("onboarding helpers", () => {
     }
   });
 
-  it("builds businesses API payload with adm4 and coordinates", () => {
+  it("builds businesses API payload with clean city address and coordinates", () => {
     const payload = buildBusinessCreatePayload(draft());
     assert.equal(payload.name, "Warung Bu Sari");
     assert.equal(payload.category, "Makanan");
-    assert.match(payload.address ?? "", /adm4: 34\.71\.01\.1001/);
+    assert.equal(payload.address, "Yogyakarta, DI Yogyakarta");
     assert.equal(payload.latitude, -7.7956);
     assert.equal(payload.longitude, 110.3695);
     assert.equal(payload.open_time, "08:00");
     assert.equal(payload.close_time, "20:00");
+
+    const customPayload = buildBusinessCreatePayload(
+      draft({
+        city: "geo-123",
+        customLocation: {
+          id: "geo-123",
+          label: "Pati, Kabupaten Pati, Jawa Tengah",
+          lat: -6.7559,
+          lng: 111.038,
+        },
+      }),
+    );
+    assert.equal(customPayload.address, "Pati, Kabupaten Pati, Jawa Tengah");
+    assert.equal(customPayload.latitude, -6.7559);
+    assert.equal(customPayload.longitude, 111.038);
   });
 });

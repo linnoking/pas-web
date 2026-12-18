@@ -450,7 +450,7 @@ describe("Live Supabase dashboard mapper", () => {
     expect(data.metrics.planToday.value).toBe(0);
     expect(data.metrics.leftover7d.value).toBe(0);
     expect(data.chart.series7d["Semua menu"]).toHaveLength(7);
-    expect(data.chart.series7d["Es Teh"]).toHaveLength(7);
+    expect(data.chart.menuOptions).toEqual(["Semua menu"]);
     expect(data.planStockRows).toHaveLength(0);
     expect(data.streakDays).toBe(0);
     expect(data.recordedDaysCount).toBe(0);

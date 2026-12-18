@@ -3,9 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import { WEATHER_LOCATION_PRESETS } from "@/lib/usaha";
 import DemoBanner from "./DemoBanner";
 
 type NavTab = {
@@ -42,10 +50,42 @@ const NAV_TABS: NavTab[] = [
 ];
 
 const DEMO_BUSINESS = {
-  id: "warung-bu-sari",
   name: "Warung Bu Sari",
   city: "Yogyakarta",
 };
+
+type BizStatus = "loading" | "live" | "demo";
+
+type ActiveBusinessState = {
+  status: BizStatus;
+  name: string;
+  city: string;
+  ownerName: string | null;
+  email: string | null;
+  stockCheckCount: number;
+};
+
+function resolveCityLabel(business: {
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}): string {
+  const cleaned = business.address?.replace(/\s*\(adm4:[^)]*\)/gi, "").trim();
+  if (cleaned) return cleaned;
+  if (
+    typeof business.latitude === "number" &&
+    typeof business.longitude === "number"
+  ) {
+    const preset = WEATHER_LOCATION_PRESETS.find(
+      (item) =>
+        Math.abs(item.lat - business.latitude!) < 0.01 &&
+        Math.abs(item.lon - business.longitude!) < 0.01,
+    );
+    if (preset) return preset.label;
+    return `${business.latitude.toFixed(2)}, ${business.longitude.toFixed(2)}`;
+  }
+  return "Lokasi belum diatur";
+}
 
 function isActiveTab(pathname: string, tab: NavTab) {
   const prefixes = tab.match ?? [tab.href];
@@ -59,42 +99,127 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [notifPath, setNotifPath] = useState<string | null>(null);
   const [bizPath, setBizPath] = useState<string | null>(null);
+  const [accountPath, setAccountPath] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeBiz, setActiveBiz] = useState<{
-    name: string;
-    city: string;
-    isDemo: boolean;
-  }>({ ...DEMO_BUSINESS, isDemo: true });
   const [signingOut, setSigningOut] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [metaTick, setMetaTick] = useState(0);
+  const todayLabel = useSyncExternalStore(
+    () => () => {},
+    () =>
+      new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Jakarta",
+      }).format(new Date()),
+    () => "",
+  );
+  const [activeBiz, setActiveBiz] = useState<ActiveBusinessState>({
+    status: "loading",
+    name: "Memuat usaha...",
+    city: "",
+    ownerName: null,
+    email: null,
+    stockCheckCount: 0,
+  });
+
   const notifOpen = notifPath === pathname;
   const bizOpen = bizPath === pathname;
+  const accountOpen = accountPath === pathname;
+
   const notifRef = useRef<HTMLDivElement>(null);
   const notifBtnRef = useRef<HTMLButtonElement>(null);
   const notifPanelRef = useRef<HTMLDivElement>(null);
   const bizRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
   const notifId = useId();
   const bizId = useId();
+  const accountId = useId();
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/business", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((payload) => {
-        if (cancelled || !payload?.business?.name) return;
-        setActiveBiz({
-          name: payload.business.name,
-          city: payload.business.location_label || "Indonesia",
-          isDemo: false,
-        });
-      })
-      .catch(() => {
-        // Keep demo fallback when unauthenticated or offline.
-      });
-    return () => {
-      cancelled = true;
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/business", { cache: "no-store" });
+        if (!active) return;
+        if (res.status === 401) {
+          setActiveBiz({
+            status: "demo",
+            name: DEMO_BUSINESS.name,
+            city: DEMO_BUSINESS.city,
+            ownerName: "Bu Sari",
+            email: null,
+            stockCheckCount: 0,
+          });
+          return;
+        }
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          business?: {
+            name?: string;
+            address?: string | null;
+            latitude?: number | null;
+            longitude?: number | null;
+          } | null;
+          account?: {
+            email?: string | null;
+            ownerName?: string | null;
+          };
+        };
+
+        let stockCheckCount = 0;
+        try {
+          const dashRes = await fetch("/api/dashboard", { cache: "no-store" });
+          if (dashRes.ok) {
+            const dashPayload = (await dashRes.json()) as {
+              beranda?: { metrics?: { stockCheck?: { value?: number } } };
+            };
+            stockCheckCount =
+              dashPayload.beranda?.metrics?.stockCheck?.value ?? 0;
+          }
+        } catch {
+          // Ignore optional dashboard count errors.
+        }
+        if (!active) return;
+
+        if (payload.business?.name) {
+          setActiveBiz({
+            status: "live",
+            name: payload.business.name,
+            city: resolveCityLabel(payload.business),
+            ownerName: payload.account?.ownerName ?? null,
+            email: payload.account?.email ?? null,
+            stockCheckCount,
+          });
+        } else {
+          setActiveBiz({
+            status: "live",
+            name: "Profil usaha baru",
+            city: "Belum diatur",
+            ownerName: payload.account?.ownerName ?? null,
+            email: payload.account?.email ?? null,
+            stockCheckCount: 0,
+          });
+        }
+      } catch {
+        // Keep previous state when offline.
+      }
     };
-  }, [pathname]);
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [metaTick]);
+
+  useEffect(() => {
+    const onUpdated = () => {
+      setMetaTick((k) => k + 1);
+    };
+    window.addEventListener("pas:business-updated", onUpdated);
+    return () => window.removeEventListener("pas:business-updated", onUpdated);
+  }, []);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -103,21 +228,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
       await fetch("/auth/signout", { method: "POST" });
     } finally {
       setBizPath(null);
+      setAccountPath(null);
       router.push("/login");
       router.refresh();
     }
   };
 
-  const bizInitials =
-    activeBiz.name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase() ?? "")
-      .join("") || "PS";
-
   useEffect(() => {
-    if (!notifOpen && !bizOpen) return;
+    if (!notifOpen && !bizOpen && !accountOpen && !guideOpen) return;
 
     if (notifOpen) {
       notifPanelRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
@@ -131,17 +249,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
       if (bizOpen && !bizRef.current?.contains(target)) {
         setBizPath(null);
       }
+      if (accountOpen && !accountRef.current?.contains(target)) {
+        setAccountPath(null);
+      }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (guideOpen) setGuideOpen(false);
         if (notifOpen) {
           setNotifPath(null);
           notifBtnRef.current?.focus();
         }
-        if (bizOpen) {
-          setBizPath(null);
-        }
+        if (bizOpen) setBizPath(null);
+        if (accountOpen) setAccountPath(null);
       }
     };
 
@@ -151,16 +272,32 @@ export default function AppShell({ children }: { children: ReactNode }) {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [notifOpen, bizOpen]);
+  }, [notifOpen, bizOpen, accountOpen, guideOpen]);
 
   const reload = () => {
     if (refreshing) return;
     setRefreshing(true);
-    setNotifPath(null);
-    setBizPath(null);
+    setMetaTick((k) => k + 1);
     router.refresh();
-    window.setTimeout(() => setRefreshing(false), 900);
+    window.setTimeout(() => setRefreshing(false), 600);
   };
+
+  const bizInitials =
+    activeBiz.status === "loading"
+      ? ".."
+      : activeBiz.name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((word) => word[0]?.toUpperCase() ?? "")
+          .join("") || "PS";
+
+  const pillLabel =
+    activeBiz.status === "loading"
+      ? "Memuat usaha..."
+      : activeBiz.city
+        ? `${activeBiz.name} · ${activeBiz.city}`
+        : activeBiz.name;
 
   return (
     <div className="pas-app">
@@ -200,9 +337,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 }
               >
                 <span className="pas-biz-dot" aria-hidden="true" />
-                <span className="pas-biz-label">
-                  {activeBiz.name} · {activeBiz.city}
-                </span>
+                <span className="pas-biz-label">{pillLabel}</span>
                 <Icon
                   name="chevron-right"
                   size={16}
@@ -213,14 +348,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
               {bizOpen ? (
                 <div className="pas-biz-menu" id={bizId} role="menu">
                   <p className="pas-menu-label">
-                    {activeBiz.isDemo ? "Usaha aktif (mode demo)" : "Usaha aktif"}
+                    {activeBiz.status === "demo"
+                      ? "Usaha aktif (mode demo)"
+                      : "Usaha aktif"}
                   </p>
                   <div className="pas-biz-option is-selected">
                     <div>
                       <strong>{activeBiz.name}</strong>
                       <span>
-                        {activeBiz.city}
-                        {activeBiz.isDemo ? " · Akun demo" : ""}
+                        {activeBiz.city || "Lokasi belum diatur"}
+                        {activeBiz.status === "demo" ? " · Akun demo" : ""}
                       </span>
                     </div>
                     <Icon name="check" size={16} />
@@ -236,24 +373,23 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     Kelola profil usaha
                   </Link>
                   <Link
+                    href="/usaha/menu"
+                    className="pas-menu-link"
+                    role="menuitem"
+                    onClick={() => setBizPath(null)}
+                  >
+                    <Icon name="menu" size={16} />
+                    Kelola menu
+                  </Link>
+                  <Link
                     href="/"
                     className="pas-menu-link"
                     role="menuitem"
                     onClick={() => setBizPath(null)}
                   >
                     <Icon name="arrow-up-right" size={16} />
-                    Lihat landing page
+                    Lihat halaman utama
                   </Link>
-                  <button
-                    type="button"
-                    className="pas-menu-link w-full text-left"
-                    role="menuitem"
-                    disabled={signingOut}
-                    onClick={handleSignOut}
-                  >
-                    <Icon name="close" size={16} />
-                    {signingOut ? "Keluar…" : "Keluar"}
-                  </button>
                 </div>
               ) : null}
             </div>
@@ -288,15 +424,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Icon name="info" size={20} />
             </button>
 
-            <Link
-              href="/pengaturan"
-              className="pas-circle-btn pas-desktop-only"
-              aria-label="Pengaturan"
-              title="Pengaturan"
-            >
-              <Icon name="settings" size={20} />
-            </Link>
-
             <button
               type="button"
               className="pas-reload"
@@ -311,7 +438,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 className={cn(refreshing && "pas-spin")}
               />
               <span className="pas-reload-label">
-                {refreshing ? "Memuat…" : "Muat ulang"}
+                {refreshing ? "Memuat..." : "Muat ulang"}
               </span>
             </button>
 
@@ -328,7 +455,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 }
               >
                 <Icon name="bell" size={20} />
-                <span className="pas-notif-dot" aria-hidden="true" />
+                {activeBiz.stockCheckCount > 0 ? (
+                  <span className="pas-notif-dot" aria-hidden="true" />
+                ) : null}
               </button>
 
               {notifOpen ? (
@@ -338,56 +467,118 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   ref={notifPanelRef}
                 >
                   <p className="pas-menu-label">Notifikasi</p>
-                  <Link
-                    href="/stok"
-                    className="pas-notif-item"
-                    onClick={() => setNotifPath(null)}
-                  >
-                    <span className="pas-notif-icon is-warning">
-                      <Icon name="alert" size={20} />
-                    </span>
-                    <span className="pas-notif-copy">
-                      <strong>2 stok perlu diperiksa</strong>
-                      <span>Ayam Geprek sisa 9 porsi · cek stok</span>
-                    </span>
-                  </Link>
-                  <Link
-                    href="/catat"
-                    className="pas-notif-item"
-                    onClick={() => setNotifPath(null)}
-                  >
-                    <span className="pas-notif-icon is-order">
-                      <Icon name="bag" size={20} />
-                    </span>
-                    <span className="pas-notif-copy">
-                      <strong>5 pre-order besok</strong>
-                      <span>3 sudah DP · 2 menunggu</span>
-                    </span>
-                  </Link>
+                  {activeBiz.stockCheckCount > 0 ? (
+                    <Link
+                      href="/stok"
+                      className="pas-notif-item"
+                      onClick={() => setNotifPath(null)}
+                    >
+                      <span className="pas-notif-icon is-warning">
+                        <Icon name="alert" size={20} />
+                      </span>
+                      <span className="pas-notif-copy">
+                        <strong>
+                          {activeBiz.stockCheckCount} stok perlu diperiksa
+                        </strong>
+                        <span>Buka halaman Stok harian untuk cek sisa</span>
+                      </span>
+                    </Link>
+                  ) : (
+                    <p className="pas-notif-empty">
+                      Semua aman. Tidak ada stok melewati batas atau peringatan
+                      hari ini.
+                    </p>
+                  )}
                 </div>
               ) : null}
             </div>
 
-            <Link
-              href="/usaha"
-              className="pas-avatar-link"
-              aria-label={`Profil ${activeBiz.name}`}
-              title={
-                activeBiz.isDemo
-                  ? `${activeBiz.name} · Akun demo`
-                  : activeBiz.name
-              }
-            >
-              <span className="pas-avatar" aria-hidden="true">
-                {bizInitials}
-              </span>
-              <span className="pas-avatar-status" aria-hidden="true" />
-            </Link>
+            <div className="pas-account-wrap" ref={accountRef}>
+              <button
+                type="button"
+                className="pas-avatar-link pas-account-btn"
+                aria-label={`Akun ${activeBiz.name}`}
+                aria-expanded={accountOpen}
+                aria-controls={accountId}
+                onClick={() =>
+                  setAccountPath((prev) =>
+                    prev === pathname ? null : pathname,
+                  )
+                }
+              >
+                <span className="pas-avatar" aria-hidden="true">
+                  {bizInitials}
+                </span>
+                <span className="pas-avatar-status" aria-hidden="true" />
+              </button>
+
+              {accountOpen ? (
+                <div className="pas-account-menu" id={accountId} role="menu">
+                  <div className="pas-account-head">
+                    <strong>{activeBiz.ownerName || activeBiz.name}</strong>
+                    <span>
+                      {activeBiz.email ||
+                        (activeBiz.status === "demo"
+                          ? "Mode demo (belum masuk)"
+                          : activeBiz.name)}
+                    </span>
+                  </div>
+                  <div className="pas-menu-divider" />
+                  <Link
+                    href="/usaha"
+                    className="pas-menu-link"
+                    role="menuitem"
+                    onClick={() => setAccountPath(null)}
+                  >
+                    <Icon name="settings" size={16} />
+                    Profil usaha &amp; akun
+                  </Link>
+                  {activeBiz.status === "live" ? (
+                    <button
+                      type="button"
+                      className="pas-menu-link pas-menu-danger"
+                      role="menuitem"
+                      disabled={signingOut}
+                      onClick={handleSignOut}
+                    >
+                      <Icon name="close" size={16} />
+                      {signingOut ? "Keluar..." : "Keluar dari akun"}
+                    </button>
+                  ) : (
+                    <Link
+                      href="/login"
+                      className="pas-menu-link"
+                      role="menuitem"
+                      onClick={() => setAccountPath(null)}
+                    >
+                      <Icon name="arrow-right" size={16} />
+                      Masuk dengan email OTP
+                    </Link>
+                  )}
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
       </header>
 
-      {activeBiz.isDemo ? <DemoBanner /> : null}
+      {activeBiz.status === "demo" ? <DemoBanner /> : null}
+
+      <div className="pas-subbar">
+        <span>
+          {todayLabel ? (
+            <>
+              Hari ini: <strong>{todayLabel}</strong>
+            </>
+          ) : null}
+        </span>
+        {pathname !== "/beranda" ? (
+          <Link href="/beranda" className="pas-subbar-back">
+            <Icon name="arrow-right" size={16} className="rotate-180" />
+            Kembali ke Beranda
+          </Link>
+        ) : null}
+      </div>
 
       <main className="pas-main" id="konten" tabIndex={-1}>
         {children}
@@ -395,25 +586,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {guideOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="pas-guide-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pas-guide-title"
           onClick={() => setGuideOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-2xl border border-[#e0ede5] bg-white p-6 pb-8 text-[#0c2918] shadow-xl sm:rounded-2xl sm:pb-6"
+            className="pas-guide-modal"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="pas-guide-head">
               <div>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0c6b39]">
-                  Panduan Singkat
-                </p>
-                <h2
-                  id="pas-guide-title"
-                  className="mt-1 text-lg font-extrabold"
-                >
+                <p className="pas-guide-eyebrow">Panduan Singkat</p>
+                <h2 id="pas-guide-title" className="pas-guide-title">
                   3 Langkah Pakai PAS
                 </h2>
               </div>
@@ -421,59 +607,47 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 aria-label="Tutup panduan"
                 onClick={() => setGuideOpen(false)}
-                className="grid h-8 w-8 place-items-center rounded-full border border-[#e0ede5] text-[#4a6655] hover:bg-[#f5faf7]"
+                className="pas-guide-close"
               >
                 <Icon name="close" size={16} />
               </button>
             </div>
 
-            <ol className="mt-4 space-y-3 text-sm">
-              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
-                <Link
-                  href="/usaha"
-                  onClick={() => setGuideOpen(false)}
-                  className="font-bold text-[#0c6b39] hover:underline"
-                >
+            <ol className="pas-guide-steps">
+              <li className="pas-guide-step">
+                <Link href="/usaha" onClick={() => setGuideOpen(false)}>
                   1. Atur Usaha &amp; Menu
                 </Link>
-                <p className="mt-0.5 text-xs text-[#4a6655]">
-                  Isi profil usaha, lokasi cuaca, serta daftar menu dan biaya
-                  per porsi di halaman Usaha.
+                <p>
+                  Isi profil usaha, pilih wilayah cuaca se-Indonesia, serta
+                  daftar menu dan biaya per porsi.
                 </p>
               </li>
-              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
-                <Link
-                  href="/beranda"
-                  onClick={() => setGuideOpen(false)}
-                  className="font-bold text-[#0c6b39] hover:underline"
-                >
+              <li className="pas-guide-step">
+                <Link href="/beranda" onClick={() => setGuideOpen(false)}>
                   2. Cek Saran Produksi &amp; Cuaca
                 </Link>
-                <p className="mt-0.5 text-xs text-[#4a6655]">
+                <p>
                   Lihat saran jumlah porsi tambahan hari ini di Beranda atau
                   simulasi cuaca di halaman Prediksi.
                 </p>
               </li>
-              <li className="rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3">
-                <Link
-                  href="/catat"
-                  onClick={() => setGuideOpen(false)}
-                  className="font-bold text-[#0c6b39] hover:underline"
-                >
+              <li className="pas-guide-step">
+                <Link href="/catat" onClick={() => setGuideOpen(false)}>
                   3. Catat Harian &amp; Evaluasi Hasil
                 </Link>
-                <p className="mt-0.5 text-xs text-[#4a6655]">
+                <p>
                   Catat porsi dibuat, terjual, dan sisa di akhir hari agar
                   prediksi besok makin akurat.
                 </p>
               </li>
             </ol>
 
-            <div className="mt-5 flex justify-end">
+            <div className="pas-guide-foot">
               <button
                 type="button"
                 onClick={() => setGuideOpen(false)}
-                className="rounded-full bg-[#0c2918] px-5 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="pas-btn pas-btn--primary pas-btn--small"
               >
                 Mengerti
               </button>

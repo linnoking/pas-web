@@ -530,7 +530,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
         ),
       );
       setActionFeedback(
-        `${row.menu} dikonfirmasi ${row.planQty} porsi (contoh demo).`,
+        `${row.menu} dikonfirmasi ${row.planQty} porsi. Catat hasil akhirnya di menu Catat.`,
       );
     } else {
       setActionFeedback(
@@ -701,51 +701,64 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               <div className="v2-hero-checklist-head">
                 <span>Menu lain &amp; checklist produksi</span>
               </div>
-              <div className="v2-hero-menu-grid">
-                {[
-                  {
-                    id: "ayam-geprek-hero",
-                    name: heroPlan.menuName,
-                    portions: heroPlan.portions,
-                    unit: heroPlan.unit,
-                    note: heroPlan.context,
-                  },
-                  ...heroPlan.otherMenus,
-                ].map((item, index) => {
-                  const started = Boolean(startedMenus[item.id]);
-                  return (
-                    <div
-                      key={item.id}
-                      className={cn(
-                        "v2-hero-menu-item",
-                        started && "is-started",
-                      )}
-                    >
-                      <div className="v2-hero-menu-info">
-                        <strong>{item.name}</strong>
-                        <span>
-                          {item.portions} {item.unit}
-                        </span>
-                        {index > 0 && item.note ? (
-                          <span className="v2-hero-menu-note">{item.note}</span>
-                        ) : null}
-                      </div>
-                      <button
-                        type="button"
+              {planStockRows.length === 0 ? (
+                <div className="v2-data-notice" role="status">
+                  <Icon name="bulb" size={16} />
+                  <p>
+                    Belum ada menu aktif. Tambahkan menu pertamamu di halaman{" "}
+                    <Link href="/usaha/menu" className="font-bold underline">
+                      Kelola menu
+                    </Link>{" "}
+                    supaya PAS bisa menghitung rencana produksi harian.
+                  </p>
+                </div>
+              ) : (
+                <div className="v2-hero-menu-grid">
+                  {[
+                    {
+                      id: "primary-hero",
+                      name: heroPlan.menuName,
+                      portions: heroPlan.portions,
+                      unit: heroPlan.unit,
+                      note: heroPlan.context,
+                    },
+                    ...heroPlan.otherMenus,
+                  ].map((item, index) => {
+                    const started = Boolean(startedMenus[item.id]);
+                    return (
+                      <div
+                        key={item.id}
                         className={cn(
-                          "v2-cook-btn",
+                          "v2-hero-menu-item",
                           started && "is-started",
                         )}
-                        aria-pressed={started}
-                        onClick={() => toggleStartCooking(item.id)}
                       >
-                        <Icon name={started ? "check" : "plus"} size={16} />
-                        <span>{started ? "Sedang dimasak" : "Mulai masak"}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
+                        <div className="v2-hero-menu-info">
+                          <strong>{item.name}</strong>
+                          <span>
+                            {item.portions} {item.unit}
+                          </span>
+                          {index > 0 && item.note ? (
+                            <span className="v2-hero-menu-note">{item.note}</span>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          className={cn(
+                            "v2-cook-btn",
+                            started && "is-started",
+                          )}
+                          aria-pressed={started}
+                          onClick={() => toggleStartCooking(item.id)}
+                        >
+                          <Icon name={started ? "check" : "plus"} size={16} />
+                          <span>{started ? "Sedang dimasak" : "Mulai masak"}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
 
@@ -811,6 +824,8 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
           </section>
 
           <DotPortionChart
+            menuOptions={chart.menuOptions}
+            whyPortions={heroPlan.portions}
             insights={chart.insights}
             series7d={chart.series7d}
             series14d={chart.series14d}

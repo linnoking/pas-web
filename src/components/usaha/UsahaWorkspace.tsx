@@ -34,6 +34,10 @@ const CATEGORIES: UsahaCategory[] = [
 type WorkspaceMode = "loading" | "demo" | "live" | "error";
 type BusinessResponse = {
   business: Tables<"businesses"> | null;
+  account?: {
+    ownerName?: string | null;
+    email?: string | null;
+  };
   error?: string;
 };
 type MenusResponse = {
@@ -70,7 +74,10 @@ function profileFromBusiness(
       : savedCoordinates
         ? {
             id: "saved-location",
-            label: business.address?.trim() || "Koordinat usaha tersimpan",
+            label:
+              business.address
+                ?.replace(/\s*\(adm4:[^)]*\)/gi, "")
+                .trim() || "Koordinat usaha tersimpan",
             adm4: "",
             lat: savedCoordinates.lat,
             lon: savedCoordinates.lon,
@@ -106,6 +113,10 @@ export default function UsahaWorkspace() {
     useState<Tables<"businesses"> | null>(null);
   const [serverMenus, setServerMenus] = useState<Tables<"menus">[]>([]);
   const [serverBusinessId, setServerBusinessId] = useState<string | null>(null);
+  const [accountInfo, setAccountInfo] = useState<{
+    ownerName: string | null;
+    email: string | null;
+  }>({ ownerName: null, email: null });
   const [cityQuery, setCityQuery] = useState("");
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -194,6 +205,10 @@ export default function UsahaWorkspace() {
         setServerBusiness(businessBody.business);
         setServerBusinessId(businessBody.business?.id ?? null);
         setServerMenus(menusBody.menus);
+        setAccountInfo({
+          ownerName: businessBody.account?.ownerName ?? null,
+          email: businessBody.account?.email ?? null,
+        });
         setWorkspaceMode("live");
       } catch (error) {
         if (!active) return;
@@ -316,7 +331,7 @@ export default function UsahaWorkspace() {
             ...(serverBusinessId ? { id: serverBusinessId } : {}),
             name: profile.name,
             category: profile.category,
-            address: serverBusiness?.address ?? null,
+            address: profile.location.label,
             latitude: profile.location.lat,
             longitude: profile.location.lon,
             open_time: profile.openTime,
@@ -331,9 +346,10 @@ export default function UsahaWorkspace() {
         setServerBusiness(result.business);
         setServerBusinessId(result.business.id);
         setDraftProfile(null);
+        window.dispatchEvent(new Event("pas:business-updated"));
         setProfileStatus({
           tone: "ok",
-          text: "Profil usaha, jam operasional, dan koordinat lokasi tersimpan di server.",
+          text: "Profil usaha, jam operasional, dan lokasi cuaca tersimpan di server.",
         });
       } catch (error) {
         setProfileStatus({
@@ -363,16 +379,6 @@ export default function UsahaWorkspace() {
         text: "Gagal menyimpan perubahan di penyimpanan browser. Perubahan belum tersimpan.",
       });
     }
-  };
-
-  const handleLocationChange = (presetId: string) => {
-    const found = WEATHER_LOCATION_PRESETS.find((item) => item.id === presetId);
-    if (!found) return;
-    updateProfile((prev) => ({
-      ...prev,
-      location: { ...found, isSample: false },
-    }));
-    setProfileStatus(null);
   };
 
   const handleCostChange = (menuId: string, raw: string) => {
@@ -626,12 +632,9 @@ export default function UsahaWorkspace() {
             </button>
             {categoryDropdownOpen ? (
               <div
-                className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-[#cdebd9] bg-white p-3 pb-6 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:right-0 md:z-30 md:mt-1 md:max-h-56 md:rounded-xl md:p-1.5 md:shadow-lg"
+                className="mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg md:absolute md:left-0 md:right-0 md:z-30"
                 role="listbox"
               >
-                <p className="mb-2 px-2 text-xs font-bold text-[#4a6655] md:hidden">
-                  Pilih kategori usaha
-                </p>
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat}
@@ -733,12 +736,24 @@ export default function UsahaWorkspace() {
             {cityDropdownOpen ? (
               <div
                 id="usaha-city-listbox"
-                className="fixed inset-x-0 bottom-0 z-50 max-h-[65vh] overflow-y-auto rounded-t-2xl border border-[#cdebd9] bg-white p-3 pb-6 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:right-0 md:z-30 md:mt-1 md:max-h-56 md:rounded-xl md:p-1.5 md:shadow-lg"
+                className="mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg md:absolute md:left-0 md:right-0 md:z-30"
                 role="listbox"
               >
-                <p className="mb-2 px-2 text-xs font-bold text-[#4a6655] md:hidden">
-                  Pilih wilayah usaha
-                </p>
+                <div className="flex items-center justify-between px-2.5 pb-1.5">
+                  <span className="text-[11px] font-bold text-[#4a6655]">
+                    Hasil pencarian wilayah Indonesia
+                  </span>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setCityDropdownOpen(false);
+                    }}
+                    className="text-[11px] font-bold text-[#0c6b39]"
+                  >
+                    Tutup
+                  </button>
+                </div>
                 {cityQuery.trim().length < 2 ? (
                   <p className="px-3 py-2 text-xs text-[#4a6655]">
                     Ketik min. 2 huruf nama kecamatan/kota di Indonesia...
@@ -922,6 +937,43 @@ export default function UsahaWorkspace() {
                 ? "Profil usaha dan menu tersimpan di akun server ini. Data demo yang hanya ada di browser tidak dipindahkan otomatis."
                 : "Masuk atau daftar dengan kode OTP email untuk menggunakan data server. Data demo yang hanya tersimpan di browser ini tidak dipindahkan otomatis."}
             </p>
+
+            {workspaceMode === "live" ? (
+              <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#e0ede5] bg-[#f7fbf8] p-3.5 text-sm sm:grid-cols-2">
+                <div>
+                  <span className="block text-xs font-semibold text-[#5b7163]">
+                    Nama pemilik
+                  </span>
+                  <strong className="font-bold text-[#14251c]">
+                    {accountInfo.ownerName || "Pemilik Usaha"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-xs font-semibold text-[#5b7163]">
+                    Email terdaftar
+                  </span>
+                  <span className="break-all font-semibold text-[#14251c]">
+                    {accountInfo.email || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-xs font-semibold text-[#5b7163]">
+                    Nama usaha aktif
+                  </span>
+                  <strong className="font-bold text-[#14251c]">
+                    {profile.name || "Belum diisi"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-xs font-semibold text-[#5b7163]">
+                    Wilayah cuaca aktif
+                  </span>
+                  <span className="font-semibold text-[#14251c]">
+                    {profile.location.label || "Belum dipilih"}
+                  </span>
+                </div>
+              </div>
+            ) : null}
 
             {workspaceMode === "demo" && profile.guestEmail ? (
               <p className="pas-coord-note">

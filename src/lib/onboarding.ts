@@ -4,7 +4,6 @@ export const ONBOARDING_CATEGORIES = [
   "Minuman",
   "Katering",
   "Snack",
-  "Lainnya",
 ] as const;
 
 export type OnboardingLocation = {
@@ -71,6 +70,12 @@ export type OnboardingDraft = {
   name: string;
   category: string;
   city: string;
+  customLocation?: {
+    id: string;
+    label: string;
+    lat: number;
+    lng: number;
+  } | null;
   open: string;
   close: string;
 };
@@ -96,7 +101,7 @@ export function validateOnboardingStep(
     errors.category = "Pilih satu kategori usaha.";
   }
 
-  if (step === 2 && !draft.city) {
+  if (step === 2 && !draft.city && !draft.customLocation) {
     errors.city = "Pilih lokasi usaha.";
   }
 
@@ -112,11 +117,23 @@ export function validateOnboardingStep(
 }
 
 export function buildBusinessCreatePayload(draft: OnboardingDraft) {
+  if (draft.customLocation) {
+    return {
+      name: draft.name.trim(),
+      category: draft.category || null,
+      address: draft.customLocation.label,
+      latitude: draft.customLocation.lat,
+      longitude: draft.customLocation.lng,
+      open_time: draft.open || null,
+      close_time: draft.close || null,
+      timezone: "Asia/Jakarta",
+    };
+  }
   const city = ONBOARDING_LOCATIONS.find((item) => item.id === draft.city);
   return {
     name: draft.name.trim(),
     category: draft.category || null,
-    address: city ? `${city.label}, ${city.area} (adm4: ${city.adm4})` : null,
+    address: city ? `${city.label}, ${city.area}` : null,
     latitude: city ? city.lat : null,
     longitude: city ? city.lng : null,
     open_time: draft.open || null,

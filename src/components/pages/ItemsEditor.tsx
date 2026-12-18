@@ -3,25 +3,39 @@
 import { useId, useRef } from "react";
 import { Icon } from "@/components/icons";
 import { DEMO_MENUS, formatRupiah } from "@/lib/menu";
-import {
-  draftSubtotal,
-  draftTotal,
-  parseQuantity,
-  type DraftItem,
-} from "@/lib/order";
+import { parseQuantity, type DraftItem } from "@/lib/order";
+
+export type EditorMenuOption = {
+  id: string;
+  name: string;
+  price: number;
+};
 
 export default function ItemsEditor({
   items,
   errors,
   onChange,
+  menus,
 }: {
   items: DraftItem[];
   errors: Record<string, string>;
   onChange: (items: DraftItem[]) => void;
+  menus?: EditorMenuOption[];
 }) {
   const baseId = useId();
   const nextId = useRef(items.length + 1);
-  const total = draftTotal(items);
+  const catalog: EditorMenuOption[] =
+    menus && menus.length > 0
+      ? menus
+      : DEMO_MENUS.map((m) => ({ id: m.id, name: m.name, price: m.price }));
+
+  const priceOf = (menuId: string) =>
+    catalog.find((m) => m.id === menuId)?.price ?? 0;
+
+  const subtotalOf = (item: DraftItem) =>
+    (parseQuantity(item.qty) ?? 0) * priceOf(item.menuId);
+
+  const total = items.reduce((sum, item) => sum + subtotalOf(item), 0);
   const portions = items.reduce(
     (sum, item) => sum + (parseQuantity(item.qty) ?? 0),
     0,
@@ -34,9 +48,10 @@ export default function ItemsEditor({
   };
 
   const add = () => {
+    if (catalog.length === 0) return;
     const used = new Set(items.map((item) => item.menuId));
     const nextMenu =
-      DEMO_MENUS.find((menu) => !used.has(menu.id)) ?? DEMO_MENUS[0];
+      catalog.find((menu) => !used.has(menu.id)) ?? catalog[0];
     onChange([
       ...items,
       {
@@ -80,7 +95,7 @@ export default function ItemsEditor({
                     update(item.id, { menuId: event.target.value })
                   }
                 >
-                  {DEMO_MENUS.map((menu) => (
+                  {catalog.map((menu) => (
                     <option key={menu.id} value={menu.id}>
                       {menu.name} · {formatRupiah(menu.price)}
                     </option>
@@ -109,7 +124,7 @@ export default function ItemsEditor({
 
               <div className="items-row-price">
                 <span>Subtotal</span>
-                <strong>{formatRupiah(draftSubtotal(item))}</strong>
+                <strong>{formatRupiah(subtotalOf(item))}</strong>
               </div>
 
               <button
@@ -123,7 +138,11 @@ export default function ItemsEditor({
               </button>
 
               {error ? (
-                <p className="flow-error items-row-error" id={`${qtyField}-error`} role="alert">
+                <p
+                  id={`${qtyField}-error`}
+                  className="flow-error items-row-error"
+                  role="alert"
+                >
                   {error}
                 </p>
               ) : null}
@@ -135,19 +154,17 @@ export default function ItemsEditor({
       <div className="items-editor-foot">
         <button
           type="button"
-          className="flow-btn flow-btn--ghost is-small"
+          className="flow-btn flow-btn--soft is-small"
           onClick={add}
-          disabled={items.length >= DEMO_MENUS.length}
         >
           <Icon name="plus" size={16} />
-          {items.length >= DEMO_MENUS.length
-            ? "Semua menu sudah dipakai"
-            : "Tambah menu"}
+          Tambah menu lain
         </button>
-        <p className="items-editor-total">
-          <span>Total pesanan</span>
+
+        <div className="items-editor-total">
+          <span>Perkiraan total</span>
           <strong>{formatRupiah(total)}</strong>
-        </p>
+        </div>
       </div>
     </div>
   );

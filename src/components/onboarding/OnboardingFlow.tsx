@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import {
@@ -37,9 +37,43 @@ export default function OnboardingFlow({
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<"saved" | "demo" | null>(null);
-  const selectedCity = ONBOARDING_LOCATIONS.find(
-    (city) => city.id === draft.city,
-  );
+  const [cityQuery, setCityQuery] = useState("");
+  const [cityResults, setCityResults] = useState<
+    Array<{ id: string; label: string; lat: number; lon: number }>
+  >([]);
+  const [searchingCity, setSearchingCity] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+
+  useEffect(() => {
+    const q = cityQuery.trim();
+    if (q.length < 2) return;
+    const timer = window.setTimeout(async () => {
+      setSearchingCity(true);
+      try {
+        const res = await fetch(
+          `/api/weather/search?q=${encodeURIComponent(q)}`,
+          { cache: "no-store" },
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            results?: Array<{ id: string; label: string; lat: number; lon: number }>;
+          };
+          setCityResults(data.results ?? []);
+        }
+      } finally {
+        setSearchingCity(false);
+      }
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [cityQuery]);
+
+  const activeLocation = draft.customLocation
+    ? {
+        label: draft.customLocation.label,
+        lat: draft.customLocation.lat,
+        lng: draft.customLocation.lng,
+      }
+    : ONBOARDING_LOCATIONS.find((city) => city.id === draft.city) ?? null;
 
   const update = <K extends keyof OnboardingDraft>(
     key: K,
@@ -62,7 +96,7 @@ export default function OnboardingFlow({
 
       if (response.status === 401) {
         try {
-          if (selectedCity) {
+          if (activeLocation) {
             window.localStorage.setItem(
               "pas:business-profile",
               JSON.stringify({
@@ -72,11 +106,11 @@ export default function OnboardingFlow({
                 closeTime: draft.close,
                 guestEmail: null,
                 location: {
-                  id: selectedCity.id,
-                  label: `${selectedCity.label}, ${selectedCity.area}`,
-                  adm4: selectedCity.adm4,
-                  lat: selectedCity.lat,
-                  lon: selectedCity.lng,
+                  id: draft.customLocation?.id ?? draft.city,
+                  label: activeLocation.label,
+                  adm4: "",
+                  lat: activeLocation.lat,
+                  lon: activeLocation.lng,
                   isSample: false,
                 },
               }),
@@ -100,6 +134,7 @@ export default function OnboardingFlow({
       }
 
       setDone("saved");
+      window.dispatchEvent(new Event("pas:business-updated"));
       router.refresh();
     } catch {
       setApiError(
@@ -144,7 +179,7 @@ export default function OnboardingFlow({
         <h1>Profil usaha siap.</h1>
         <p>
           <strong>{draft.name.trim()}</strong> · {draft.category} ·{" "}
-          {selectedCity?.label} ({selectedCity?.adm4})
+          {activeLocation?.label ?? "Indonesia"}
         </p>
         <p className="onb-note">
           {done === "saved"
@@ -275,40 +310,125 @@ export default function OnboardingFlow({
 
         {step === 2 ? (
           <div className="onb-field">
-            <label htmlFor={`${baseId}-city`}>Lokasi usaha</label>
-            <select
+            <label htmlFor={`${baseId}-city`}>
+              Cari kecamatan / kota se-Indonesia
+            </label>
+            <input
               id={`${baseId}-city`}
-              value={draft.city}
-              onChange={(event) => update("city", event.target.value)}
+              type="search"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls={`${baseId}-city-list`}
+              aria-expanded={cityOpen}
+              value={cityOpen ? cityQuery : (activeLocation?.label ?? "")}
+              onFocus={() => {
+                setCityQuery("");
+                setCityResults([]);
+                setCityOpen(true);
+              }}
+              onChange={(event) => {
+                const val = event.target.value;
+                setCityQuery(val);
+                if (val.trim().length < 2) setCityResults([]);
+                setCityOpen(true);
+              }}
+              placeholder="Ketik nama kecamatan/kota (mis. Pati, Malang, Sleman)..."
               aria-invalid={Boolean(errors.city)}
-            >
-              <option value="">Pilih kota</option>
-              {ONBOARDING_LOCATIONS.map((city) => (
-                <option key={city.id} value={city.id}>
-                  {city.label} — {city.area}
-                </option>
-              ))}
-            </select>
+            />
+            {cityOpen ? (
+              <div
+                id={`${baseId}-city-list`}
+                role="listbox"
+                style={{
+                  marginTop: 6,
+                  maxHeight: 220,
+                  overflowY: "auto",
+                  borderRadius: 12,
+                  border: "1px solid #cdebd9",
+                  background: "#ffffff",
+                  padding: 6,
+                  boxShadow: "0 10px 24px rgba(12,41,24,0.1)",
+                }}
+              >
+                {cityQuery.trim().length < 2 ? (
+                  <p style={{ padding: "8px 10px", fontSize: 12, color: "#4a6655", margin: 0 }}>
+                    Ketik min. 2 huruf nama kecamatan/kota di Indonesia...
+                  </p>
+                ) : null}
+                {searchingCity ? (
+                  <p style={{ padding: "8px 10px", fontSize: 12, color: "#4a6655", margin: 0 }}>
+                    Mencari lokasi...
+                  </p>
+                ) : null}
+                {cityResults.map((loc) => (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    role="option"
+                    aria-selected={draft.city === loc.id}
+                    onClick={() => {
+                      setDraft((prev) => ({
+                        ...prev,
+                        city: loc.id,
+                        customLocation: {
+                          id: loc.id,
+                          label: loc.label,
+                          lat: loc.lat,
+                          lng: loc.lon,
+                        },
+                      }));
+                      setErrors((prev) => ({ ...prev, city: undefined }));
+                      setCityQuery(loc.label);
+                      setCityOpen(false);
+                    }}
+                    style={{
+                      display: "flex",
+                      width: "100%",
+                      minHeight: 42,
+                      alignItems: "center",
+                      borderRadius: 8,
+                      border: 0,
+                      background: "transparent",
+                      padding: "8px 10px",
+                      textAlign: "left",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: "#0c2918",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {loc.label}
+                  </button>
+                ))}
+                {!searchingCity &&
+                cityQuery.trim().length >= 2 &&
+                cityResults.length === 0 ? (
+                  <p style={{ padding: "8px 10px", fontSize: 12, color: "#4a6655", margin: 0 }}>
+                    Lokasi tidak ditemukan. Coba nama kecamatan/kota lain.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             {errors.city ? (
               <p className="onb-error" role="alert">
                 {errors.city}
               </p>
             ) : null}
 
-            {selectedCity ? (
+            {activeLocation ? (
               <div className="onb-location">
                 <span className="onb-location-icon">
                   <Icon name="pin" size={20} />
                 </span>
                 <div>
-                  <strong>{selectedCity.label}</strong>
+                  <strong>{activeLocation.label}</strong>
                   <span>
-                    {selectedCity.lat.toFixed(4)}, {selectedCity.lng.toFixed(4)}{" "}
-                    · Prakiraan cuaca Open-Meteo
+                    {activeLocation.lat.toFixed(4)},{" "}
+                    {activeLocation.lng.toFixed(4)} · Prakiraan cuaca Open-Meteo
                   </span>
                   <span className="onb-location-note">
-                    Koordinat dan kode adm4 dipakai untuk memetakan prakiraan
-                    cuaca lokasi usahamu.
+                    Koordinat ini dipakai untuk memetakan prakiraan cuaca lokasi
+                    usahamu secara otomatis.
                   </span>
                 </div>
               </div>

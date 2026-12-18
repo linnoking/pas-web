@@ -9,12 +9,6 @@ import type { MenuFilter, PortionDay } from "./beranda-data";
 const PORTIONS_PER_DOT = 10;
 const MAX_ROWS = 10; // 10 * 10 = 100 porsi
 const AXIS_TICKS = [100, 75, 50, 25, 0];
-const MENUS: MenuFilter[] = [
-  "Semua menu",
-  "Ayam Geprek",
-  "Nasi Goreng",
-  "Es Teh",
-];
 
 function DownloadIcon() {
   return (
@@ -37,26 +31,37 @@ function DownloadIcon() {
 }
 
 export default function DotPortionChart({
+  menuOptions,
+  whyPortions,
   insights,
   series7d,
   series14d,
   series30d,
 }: {
+  menuOptions?: MenuFilter[];
+  whyPortions?: number;
   insights: Record<MenuFilter, string>;
   series7d: Record<MenuFilter, PortionDay[]>;
   series14d: Record<MenuFilter, PortionDay[]>;
   series30d: Record<MenuFilter, PortionDay[]>;
 }) {
-  const [menu, setMenu] = useState<MenuFilter>("Semua menu");
+  const availableMenus =
+    menuOptions && menuOptions.length > 0
+      ? menuOptions
+      : Object.keys(series30d);
+  const [selectedMenu, setSelectedMenu] = useState<MenuFilter>("Semua menu");
+  const menu = availableMenus.includes(selectedMenu)
+    ? selectedMenu
+    : (availableMenus[0] ?? "Semua menu");
   const [range, setRange] = useState<"7" | "14" | "30">("30");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const days =
     range === "7"
-      ? series7d[menu]
+      ? (series7d[menu] ?? [])
       : range === "14"
-        ? series14d[menu]
-        : series30d[menu];
+        ? (series14d[menu] ?? [])
+        : (series30d[menu] ?? []);
 
   const safeIndex =
     selectedIndex !== null && selectedIndex < days.length
@@ -125,9 +130,9 @@ export default function DotPortionChart({
             id="v2-menu-filter"
             className="v2-select"
             value={menu}
-            onChange={(e) => setMenu(e.target.value as MenuFilter)}
+            onChange={(e) => setSelectedMenu(e.target.value as MenuFilter)}
           >
-            {MENUS.map((item) => (
+            {availableMenus.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
@@ -183,7 +188,11 @@ export default function DotPortionChart({
           </div>
 
           <Link href="/prediksi" className="pas-btn pas-btn--primary v2-why-btn">
-            <span>Kenapa 86?</span>
+            <span>
+              {typeof whyPortions === "number" && whyPortions > 0
+                ? `Kenapa ${whyPortions}?`
+                : "Lihat alasan & cuaca"}
+            </span>
             <Icon name="arrow-right" size={16} />
           </Link>
         </div>

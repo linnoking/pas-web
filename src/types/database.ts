@@ -1,6 +1,3 @@
-// Generated from live Supabase project PAS-HoloDev (xzskrvpmkbrjeslgpqnt), schema public.
-// Includes inventory_lifecycle and retire_legacy_log_writer migrations.
-
 export type Json =
   | string
   | number
@@ -354,6 +351,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "menus_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          business_id: string
+          code: string
+          created_at: string
+          customer: string
+          id: string
+          items: NonNullable<Json>
+          kind: string
+          note: string
+          order_type: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          code: string
+          created_at?: string
+          customer: string
+          id?: string
+          items?: NonNullable<Json>
+          kind?: string
+          note?: string
+          order_type?: string
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          code?: string
+          created_at?: string
+          customer?: string
+          id?: string
+          items?: NonNullable<Json>
+          kind?: string
+          note?: string
+          order_type?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
