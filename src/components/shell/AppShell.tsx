@@ -162,6 +162,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
     window.setTimeout(() => setRefreshing(false), 900);
   };
 
+  const todayLabel = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+
   return (
     <div className="pas-app">
       <a className="pas-skip" href="#konten">
@@ -388,6 +396,21 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {activeBiz.isDemo ? <DemoBanner /> : null}
+
+      <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-2 px-6 pt-3 text-xs text-[#4a6655]">
+        <span>
+          Hari ini: <strong className="text-[#0c2918]">{todayLabel}</strong>
+        </span>
+        {pathname !== "/beranda" ? (
+          <Link
+            href="/beranda"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#cdebd9] bg-white px-3 py-1 font-bold text-[#0c6b39] hover:bg-[#e5f7ec]"
+          >
+            <Icon name="arrow-right" size={16} className="rotate-180" />
+            Kembali ke Beranda
+          </Link>
+        ) : null}
+      </div>
 
       <main className="pas-main" id="konten" tabIndex={-1}>
         {children}

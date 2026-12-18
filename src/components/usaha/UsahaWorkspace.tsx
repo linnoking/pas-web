@@ -34,6 +34,7 @@ const CATEGORIES: UsahaCategory[] = [
 type WorkspaceMode = "loading" | "demo" | "live" | "error";
 type BusinessResponse = {
   business: Tables<"businesses"> | null;
+  account?: { email: string | null; ownerName: string | null };
   error?: string;
 };
 type MenusResponse = {
@@ -106,6 +107,10 @@ export default function UsahaWorkspace() {
     useState<Tables<"businesses"> | null>(null);
   const [serverMenus, setServerMenus] = useState<Tables<"menus">[]>([]);
   const [serverBusinessId, setServerBusinessId] = useState<string | null>(null);
+  const [accountInfo, setAccountInfo] = useState<{
+    email: string | null;
+    ownerName: string | null;
+  }>({ email: null, ownerName: null });
   const [cityQuery, setCityQuery] = useState("");
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
@@ -177,6 +182,9 @@ export default function UsahaWorkspace() {
         }
         const businessBody =
           (await businessResponse.json()) as BusinessResponse;
+        if (active && businessBody.account) {
+          setAccountInfo(businessBody.account);
+        }
         if (!businessResponse.ok) {
           throw new Error(
             businessBody.error ?? "Gagal memuat profil usaha.",
@@ -922,6 +930,33 @@ export default function UsahaWorkspace() {
                 ? "Profil usaha dan menu tersimpan di akun server ini. Data demo yang hanya ada di browser tidak dipindahkan otomatis."
                 : "Masuk atau daftar dengan kode OTP email untuk menggunakan data server. Data demo yang hanya tersimpan di browser ini tidak dipindahkan otomatis."}
             </p>
+
+            {workspaceMode === "live" ? (
+              <div className="mb-4 grid gap-2 rounded-xl border border-[#e0ede5] bg-[#f5faf7] p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#4a6655]">Nama pemilik</span>
+                  <strong className="text-[#0c2918]">
+                    {accountInfo.ownerName || "-"}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#4a6655]">Email terdaftar</span>
+                  <strong className="text-[#0c2918]">
+                    {accountInfo.email || "-"}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#4a6655]">Nama usaha</span>
+                  <strong className="text-[#0c2918]">{profile.name}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#4a6655]">Lokasi cuaca</span>
+                  <strong className="text-[#0c2918]">
+                    {profile.location.label}
+                  </strong>
+                </div>
+              </div>
+            ) : null}
 
             {workspaceMode === "demo" && profile.guestEmail ? (
               <p className="pas-coord-note">

@@ -41,7 +41,12 @@ export async function GET(request: NextRequest) {
 
   if (!business) {
     return NextResponse.json(
-      { business: null, tradingDate: null, activeMenuCount: 0 },
+      {
+        business: null,
+        tradingDate: null,
+        activeMenuCount: 0,
+        account: { email: ctx.email ?? null, ownerName: ctx.ownerName },
+      },
       { status: 200, headers: PRIVATE_NO_STORE_HEADERS },
     );
   }
@@ -60,6 +65,7 @@ export async function GET(request: NextRequest) {
       business,
       tradingDate,
       activeMenuCount: activeMenuCount ?? 0,
+      account: { email: ctx.email ?? null, ownerName: ctx.ownerName },
     },
     { status: 200, headers: PRIVATE_NO_STORE_HEADERS },
   );

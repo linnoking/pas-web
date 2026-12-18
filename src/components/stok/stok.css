@@ -2,7 +2,7 @@
 
 .stok-cards {
   display: grid;
-  gap: 12px;
+  gap: 18px;
 }
 
 .stok-card {
@@ -41,7 +41,7 @@
 .stok-fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 
 .stok-readout {
