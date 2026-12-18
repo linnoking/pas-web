@@ -271,21 +271,22 @@ export default function LandingScene({
         }
       }
 
-      const from = readPose(index);
-      const to = readPose(Math.min(index + 1, 3));
+      const small = isSmallViewport();
+      const from = small ? SMALL_POSES[0] : readPose(index);
+      const to = small ? SMALL_POSES[0] : readPose(Math.min(index + 1, 3));
       const crossDip =
-        !isSmallViewport() && index >= 1 && index <= 2
+        !small && index >= 1 && index <= 2
           ? Math.sin(k * Math.PI) * 0.08
           : 0;
       const target = {
-        x: from.x + (to.x - from.x) * k,
-        y: from.y + (to.y - from.y) * k,
-        h: (from.h + (to.h - from.h) * k) * (1 - crossDip),
-        roll: from.roll + (to.roll - from.roll) * k,
-        pitch: from.pitch + (to.pitch - from.pitch) * k,
+        x: from.x + (to.x - from.x) * (small ? 0 : k),
+        y: from.y + (to.y - from.y) * (small ? 0 : k),
+        h: (from.h + (to.h - from.h) * (small ? 0 : k)) * (1 - crossDip),
+        roll: from.roll + (to.roll - from.roll) * (small ? 0 : k),
+        pitch: from.pitch + (to.pitch - from.pitch) * (small ? 0 : k),
       };
 
-      if (scrollY > sectionTops[3]) {
+      if (!small && scrollY > sectionTops[3]) {
         target.y -= (scrollY - sectionTops[3]) / window.innerHeight;
       }
 
@@ -319,9 +320,15 @@ export default function LandingScene({
         THREE.MathUtils.degToRad(display.roll),
       );
 
-      const targetYaw = reduceMotion ? 0 : (index + k) * Math.PI * 2;
-      const yawDamp = 1 - Math.exp(-dt * 5);
-      spinYaw += (targetYaw - spinYaw) * yawDamp;
+      if (small) {
+        if (!dragging && !reduceMotion) {
+          spinYaw += dt * 0.45;
+        }
+      } else {
+        const targetYaw = reduceMotion ? 0 : (index + k) * Math.PI * 2;
+        const yawDamp = 1 - Math.exp(-dt * 5);
+        spinYaw += (targetYaw - spinYaw) * yawDamp;
+      }
       spin.rotation.y = spinYaw;
 
       jar.update(now);
