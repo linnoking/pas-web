@@ -58,6 +58,31 @@ describe("Email OTP auth flows (login, wrong code, expired code, resend)", () =>
     });
   });
 
+  it("rejects unregistered email on login when shouldCreateUser=false", async () => {
+    const signInWithOtp = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        message: "Signups not allowed for otp",
+        code: "otp_disabled",
+        status: 422,
+      },
+    });
+    const result = await requestEmailOtp(
+      { signInWithOtp, verifyOtp: vi.fn() },
+      "baru@warung.id",
+      { shouldCreateUser: false },
+    );
+
+    expect(signInWithOtp).toHaveBeenCalledWith({
+      email: "baru@warung.id",
+      options: { shouldCreateUser: false },
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/belum terdaftar/i);
+    }
+  });
+
   it("verifies 8-digit OTP with leading zeros intact as string", async () => {
     const verifyOtp = vi.fn().mockResolvedValue({
       data: { session: { access_token: "tok" }, user: { id: "u-1" } },

@@ -78,6 +78,7 @@ export async function GET(request: NextRequest) {
     ctx.supabase.rpc("get_dashboard_summary", {
       p_business_id: business.id,
       p_days: days,
+      p_target_date: tradingDate,
     }),
     ctx.supabase.rpc("get_today_plan", {
       p_business_id: business.id,

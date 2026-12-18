@@ -165,6 +165,31 @@ export default function LandingScene({
     const onResize = () => resize();
     window.addEventListener("resize", onResize);
 
+    let dragging = false;
+    let dragLastX = 0;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!isSmallViewport()) return;
+      dragging = true;
+      dragLastX = event.clientX;
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!dragging) return;
+      const dx = event.clientX - dragLastX;
+      dragLastX = event.clientX;
+      spinYaw += dx * 0.012;
+    };
+
+    const onPointerUp = () => {
+      dragging = false;
+    };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+
     const onContextLost = (event: Event) => {
       event.preventDefault();
       if (!disposed) onUnavailable();
@@ -246,21 +271,22 @@ export default function LandingScene({
         }
       }
 
-      const from = readPose(index);
-      const to = readPose(Math.min(index + 1, 3));
+      const small = isSmallViewport();
+      const from = small ? SMALL_POSES[0] : readPose(index);
+      const to = small ? SMALL_POSES[0] : readPose(Math.min(index + 1, 3));
       const crossDip =
-        !isSmallViewport() && index >= 1 && index <= 2
+        !small && index >= 1 && index <= 2
           ? Math.sin(k * Math.PI) * 0.08
           : 0;
       const target = {
-        x: from.x + (to.x - from.x) * k,
-        y: from.y + (to.y - from.y) * k,
-        h: (from.h + (to.h - from.h) * k) * (1 - crossDip),
-        roll: from.roll + (to.roll - from.roll) * k,
-        pitch: from.pitch + (to.pitch - from.pitch) * k,
+        x: from.x + (to.x - from.x) * (small ? 0 : k),
+        y: from.y + (to.y - from.y) * (small ? 0 : k),
+        h: (from.h + (to.h - from.h) * (small ? 0 : k)) * (1 - crossDip),
+        roll: from.roll + (to.roll - from.roll) * (small ? 0 : k),
+        pitch: from.pitch + (to.pitch - from.pitch) * (small ? 0 : k),
       };
 
-      if (scrollY > sectionTops[3]) {
+      if (!small && scrollY > sectionTops[3]) {
         target.y -= (scrollY - sectionTops[3]) / window.innerHeight;
       }
 
@@ -294,9 +320,15 @@ export default function LandingScene({
         THREE.MathUtils.degToRad(display.roll),
       );
 
-      const targetYaw = reduceMotion ? 0 : (index + k) * Math.PI * 2;
-      const yawDamp = 1 - Math.exp(-dt * 5);
-      spinYaw += (targetYaw - spinYaw) * yawDamp;
+      if (small) {
+        if (!dragging && !reduceMotion) {
+          spinYaw += dt * 0.45;
+        }
+      } else {
+        const targetYaw = reduceMotion ? 0 : (index + k) * Math.PI * 2;
+        const yawDamp = 1 - Math.exp(-dt * 5);
+        spinYaw += (targetYaw - spinYaw) * yawDamp;
+      }
       spin.rotation.y = spinYaw;
 
       jar.update(now);
@@ -339,6 +371,10 @@ export default function LandingScene({
       window.removeEventListener(SCENARIO_EVENT, onScenario);
       reducedQuery.removeEventListener("change", onReducedChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       jar.dispose();
       pmrem.dispose();
       environment.dispose();

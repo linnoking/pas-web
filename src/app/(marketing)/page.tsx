@@ -8,11 +8,11 @@ import ScenarioPicker from "@/components/landing/ScenarioPicker";
 import "./landing.css";
 
 export const metadata: Metadata = {
-  title: "PAS — Produksi yang pas",
+  title: "PAS - Produksi yang pas",
   description:
     "PAS bantu pemilik usaha makanan menentukan berapa yang sebaiknya dibuat hari ini.",
   openGraph: {
-    title: "PAS — Produksi yang pas",
+    title: "PAS - Produksi yang pas",
     description:
       "PAS bantu pemilik usaha makanan menentukan berapa yang sebaiknya dibuat hari ini.",
     type: "website",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "PAS — Produksi yang pas",
+    title: "PAS - Produksi yang pas",
     description:
       "PAS bantu pemilik usaha makanan menentukan berapa yang sebaiknya dibuat hari ini.",
   },
@@ -80,7 +80,7 @@ export default function LandingPage() {
         aria-labelledby="hero-title"
       >
         <nav className="hero-nav intro-fade" aria-label="Utama">
-          <Link className="logo-link" href="/" aria-label="PAS — beranda">
+          <Link className="logo-link" href="/" aria-label="PAS - beranda">
             <Logo />
           </Link>
           <div className="nav-center">
@@ -186,7 +186,7 @@ export default function LandingPage() {
           <p className="fine-print today-note">
             Contoh: bikin 86, terjual 79, sisa 7.
           </p>
-          <a className="pill-btn pill-ink" href="/beranda">
+          <a className="pill-btn pill-ink" href="/demo">
             Coba demo
           </a>
         </div>
@@ -254,7 +254,7 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <p className="footer-note">PAS — Produksi yang pas.</p>
+        <p className="footer-note">PAS - Produksi yang pas.</p>
       </section>
       </main>
     </>

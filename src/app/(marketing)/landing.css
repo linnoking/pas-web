@@ -1,4 +1,4 @@
-/* PAS landing — LOM-10
+/* PAS landing - LOM-10
    Warm stage, one procedural plate, four chapters. */
 
 :root {
@@ -114,7 +114,7 @@ html.lenis body {
   pointer-events: none;
 }
 
-/* ————— Sections and warm stage ————— */
+/* ----- Sections and warm stage ----- */
 
 .panel,
 .hero {
@@ -203,7 +203,7 @@ html.lenis body {
     linear-gradient(var(--stage), var(--stage));
 }
 
-/* ————— Navigation ————— */
+/* ----- Navigation ----- */
 
 .hero-nav {
   position: absolute;
@@ -298,7 +298,7 @@ html.lenis body {
   letter-spacing: 0.04em;
 }
 
-/* ————— Hero copy ————— */
+/* ----- Hero copy ----- */
 
 .hero-copy {
   position: absolute;
@@ -450,7 +450,7 @@ html.lenis body {
   margin-top: calc(var(--u) * 14) !important;
 }
 
-/* ————— Floating information chips ————— */
+/* ----- Floating information chips ----- */
 
 .chip {
   position: absolute;
@@ -518,26 +518,26 @@ html.lenis body {
 }
 
 .chip-c1 {
-  top: 61.5%;
-  left: 36.5%;
-  --rot: -3deg;
+  top: 14%;
+  left: 43%;
+  --rot: -2deg;
 }
 
 .chip-c2 {
   top: 22%;
   right: 3%;
   left: auto;
-  --rot: 4deg;
+  --rot: 3deg;
 }
 
 .chip-c3 {
-  top: 39%;
-  right: 1.5%;
+  top: 63%;
+  right: 3%;
   left: auto;
-  --rot: -3deg;
+  --rot: -2deg;
 }
 
-/* ————— Orbit ring ————— */
+/* ----- Orbit ring ----- */
 
 .orbit {
   position: absolute;
@@ -565,7 +565,7 @@ html.lenis body {
   vector-effect: non-scaling-stroke;
 }
 
-/* ————— Focus rings ————— */
+/* ----- Focus rings ----- */
 
 .pas a:focus-visible,
 .pas button:focus-visible {
@@ -581,7 +581,7 @@ html.lenis body {
   box-shadow: 0 0 0 calc(var(--u) * 7) var(--ink);
 }
 
-/* ————— CSS jar fallback (no WebGL) ————— */
+/* ----- CSS jar fallback (no WebGL) ----- */
 
 .jar-fallback {
   display: none;
@@ -611,7 +611,7 @@ html[data-webgl="off"] .orbit {
   );
 }
 
-/* ————— Ribbon ————— */
+/* ----- Ribbon ----- */
 
 .ribbon {
   position: absolute;
@@ -636,7 +636,7 @@ html[data-webgl="off"] .orbit {
   letter-spacing: -0.01em;
 }
 
-/* ————— Chapter copy ————— */
+/* ----- Chapter copy ----- */
 
 .copy {
   position: absolute;
@@ -749,7 +749,7 @@ html[data-webgl="off"] .orbit {
   margin-bottom: calc(var(--u) * 30);
 }
 
-/* ————— Scenario picker ————— */
+/* ----- Scenario picker ----- */
 
 .scenario-wrap {
   position: relative;
@@ -824,7 +824,7 @@ html[data-webgl="off"] .orbit {
   margin-top: 0;
 }
 
-/* ————— Insight metrics ————— */
+/* ----- Insight metrics ----- */
 
 .metrics {
   display: grid;
@@ -876,7 +876,7 @@ html[data-webgl="off"] .orbit {
   color: rgba(12, 41, 24, 0.72);
 }
 
-/* ————— Wave ————— */
+/* ----- Wave ----- */
 
 .wave {
   position: absolute;
@@ -902,11 +902,10 @@ html[data-webgl="off"] .orbit {
   stroke-linecap: round;
 }
 
-/* ————— Intro + reveal states ————— */
+/* ----- Intro + reveal states ----- */
 
 .stagefade {
   opacity: 0;
-  filter: blur(24px);
 }
 
 .intro-pending .intro-fade {
@@ -915,35 +914,32 @@ html[data-webgl="off"] .orbit {
 
 .intro-pending .chip-inner {
   opacity: 0;
-  transform: scale(0.6);
+  transform: scale(0.88);
 }
 
 .reveal > * {
   opacity: 0;
-  transform: translateY(calc(var(--u) * 26));
-  filter: blur(8px);
+  transform: translateY(calc(var(--u) * 18));
   transition:
-    opacity 1s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 1s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal.is-in > *,
 .reveal.is-in > .scenario-wrap {
   opacity: 1;
   transform: translateY(0);
-  filter: blur(0);
 }
 
 .reveal.is-in > *:nth-child(2) {
-  transition-delay: 0.12s;
+  transition-delay: 0.06s;
 }
 
 .reveal.is-in > *:nth-child(3) {
-  transition-delay: 0.24s;
+  transition-delay: 0.12s;
 }
 
-/* ————— Hover affordances ————— */
+/* ----- Hover affordances ----- */
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .nav-pill:hover,
@@ -957,7 +953,7 @@ html[data-webgl="off"] .orbit {
   }
 }
 
-/* ————— Small screens: 390 × 844 frame ————— */
+/* ----- Small screens: 360 x 800 frame ----- */
 
 @media (max-width: 819.98px), (max-aspect-ratio: 4/5) {
   #gl {
@@ -968,53 +964,70 @@ html[data-webgl="off"] .orbit {
     bottom: auto;
     height: 100vh;
     height: 100dvh;
+    pointer-events: auto;
+    touch-action: pan-y;
   }
 
   .pas {
-    --u: min(100vw / 390, 100vh / 844);
+    --u: min(100vw / 360, 100vh / 800);
   }
 
-  .panel,
   .hero {
     height: 100vh;
     height: 100dvh;
     min-height: 560px;
   }
 
+  .panel {
+    height: auto;
+    min-height: 0;
+    padding: calc(var(--u) * 44) calc(var(--u) * 20);
+  }
+
+  #s2 {
+    padding-top: calc(var(--u) * 90);
+  }
+
   .hero-nav {
-    top: calc(var(--u) * 18);
-    height: calc(var(--u) * 36);
-    padding: 0 calc(var(--u) * 16);
+    top: calc(var(--u) * 14);
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .logo-link {
+    min-height: 44px;
+    align-items: center;
   }
 
   .logo-word {
-    font-size: calc(var(--u) * 24);
+    font-size: 26px;
   }
 
   .logo-swash {
-    height: calc(var(--u) * 6);
-    margin-top: calc(var(--u) * 2);
+    height: 6px;
+    margin-top: 2px;
   }
 
   .nav-center {
-    gap: calc(var(--u) * 5);
+    gap: 8px;
   }
 
   .nav-pill {
-    height: calc(var(--u) * 30);
-    padding: 0 calc(var(--u) * 10);
-    font-size: calc(var(--u) * 11.5);
+    min-height: 40px;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
   }
 
   .nav-pill::before {
     content: "";
     position: absolute;
-    inset: calc(var(--u) * -7) calc(var(--u) * -4);
+    inset: -4px -2px;
     border-radius: 999px;
   }
 
   .nav-login {
-    font-size: calc(var(--u) * 11.5);
+    font-size: 13px;
   }
 
   .hero-copy {
@@ -1136,8 +1149,10 @@ html[data-webgl="off"] .orbit {
   }
 
   .copy {
-    left: calc(var(--u) * 22);
-    right: calc(var(--u) * 22);
+    position: relative;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
     width: auto;
     transform: none;
   }
@@ -1279,7 +1294,7 @@ html[data-webgl="off"] .orbit {
   }
 }
 
-/* ————— Reduced motion ————— */
+/* ----- Reduced motion ----- */
 
 @media (prefers-reduced-motion: reduce) {
   .pas *,

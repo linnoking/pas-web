@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -13,7 +12,6 @@ import {
 import gsap from "gsap";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "@/components/icons";
-import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
 import { cn } from "@/lib/cn";
 import {
   applyForecastRecommendations,
@@ -530,7 +528,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
         ),
       );
       setActionFeedback(
-        `${row.menu} dikonfirmasi ${row.planQty} porsi (contoh demo).`,
+        `${row.menu} dikonfirmasi ${row.planQty} porsi. Catat hasil akhirnya di menu Catat.`,
       );
     } else {
       setActionFeedback(
@@ -546,16 +544,11 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
     href: string;
     tone: string;
   }[] = [
-    { label: "Catat hari ini", icon: "edit", href: "/catat", tone: "is-green" },
-    { label: "Scan nota", icon: "scan", href: "/nota", tone: "is-blue" },
+    { label: "Catat penjualan", icon: "edit", href: "/catat", tone: "is-green" },
+    { label: "Catat nota", icon: "receipt", href: "/nota", tone: "is-blue" },
+    { label: "Pesanan & PO", icon: "bag", href: "/order", tone: "is-mint" },
     {
-      label: "Simulasi cuaca",
-      icon: "cloud-rain",
-      href: "/prediksi",
-      tone: "is-mint",
-    },
-    {
-      label: "Laporan harian",
+      label: "Laporan omzet",
       icon: "chart",
       href: "/laporan",
       tone: "is-amber",
@@ -563,7 +556,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
   ];
 
   return (
-    <SmoothScrollProvider>
     <div className="v2-layout" ref={layoutRef}>
         <div className="v2-left">
           <header className="v2-top-strip" aria-label="Sapaan dan cuaca hari ini">
@@ -587,29 +579,52 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
             </div>
           </header>
 
-          <section className="v2-card v2-hero-card" aria-labelledby="v2-hero-title">
+          <section
+            className="v2-card v2-hero-card"
+            data-tour="beranda-hero"
+            aria-labelledby="v2-hero-title"
+          >
             <div className="v2-hero-head">
               <div>
                 <p id="v2-hero-title" className="v2-hero-eyebrow">
-                  Hari ini sebaiknya bikin
+                  {heroPlan.portions === 0 && planStockRows.length > 0
+                    ? "Saran produksi hari ini"
+                    : "Hari ini sebaiknya bikin"}
                 </p>
                 <div className="v2-hero-main">
-                  <strong className="v2-hero-qty">{heroPlan.portions}</strong>
-                  <div className="v2-hero-unit-wrap">
-                    <span className="v2-hero-unit">
-                      {heroPlan.unit} {heroPlan.menuName}
-                    </span>
-                    <span className="v2-hero-context">{heroPlan.context}</span>
-                  </div>
+                  {heroPlan.portions === 0 && planStockRows.length > 0 ? (
+                    <div className="v2-hero-unit-wrap">
+                      <strong className="v2-hero-status-title">
+                        Stok {heroPlan.menuName} masih cukup
+                      </strong>
+                      <span className="v2-hero-context">
+                        {heroPlan.context}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <strong className="v2-hero-qty">
+                        {heroPlan.portions}
+                      </strong>
+                      <div className="v2-hero-unit-wrap">
+                        <span className="v2-hero-unit">
+                          {heroPlan.unit} {heroPlan.menuName}
+                        </span>
+                        <span className="v2-hero-context">
+                          {heroPlan.context}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
               <div className="v2-hero-actions">
                 <Link href="/prediksi" className="pas-btn pas-btn--primary">
-                  Kenapa?
+                  Lihat alasan
                 </Link>
-                <Link href="/order" className="pas-btn pas-btn--ghost">
-                  Rencanakan hari ini
+                <Link href="/catat" className="pas-btn pas-btn--ghost">
+                  Catat hari ini
                 </Link>
               </div>
             </div>
@@ -686,71 +701,100 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               </div>
             ) : null}
 
-            {isLearningMode ? (
+            {isLearningMode && !recommendationNotice ? (
               <div className="v2-learning-banner" role="status">
                 <Icon name="bulb" size={16} />
                 <p>
-                  <strong>PAS masih belajar pola usahamu.</strong> Catatan
-                  penjualan masih di bawah 7 hari, jadi saran hari ini disusun
-                  dari data awal tanpa klaim akurasi.
+                  <strong>PAS masih belajar pola usahamu.</strong> Catatan masih
+                  di bawah 7 hari, jadi saran disusun dari estimasi awal.
                 </p>
               </div>
             ) : null}
 
-            <div className="v2-hero-checklist" aria-label="Daftar menu rekomendasi hari ini">
-              <div className="v2-hero-checklist-head">
-                <span>Menu lain &amp; checklist produksi</span>
+            {planStockRows.length === 0 ? (
+              <div className="v2-hero-checklist" aria-label="Daftar menu">
+                <div className="v2-data-notice" role="status">
+                  <Icon name="bulb" size={16} />
+                  <p>
+                    Belum ada menu aktif. Tambahkan menu pertamamu di halaman{" "}
+                    <Link href="/usaha/menu" className="font-bold underline">
+                      Kelola menu
+                    </Link>{" "}
+                    agar PAS bisa menghitung rencana produksi harian.
+                  </p>
+                </div>
               </div>
-              <div className="v2-hero-menu-grid">
-                {[
-                  {
-                    id: "ayam-geprek-hero",
-                    name: heroPlan.menuName,
-                    portions: heroPlan.portions,
-                    unit: heroPlan.unit,
-                    note: heroPlan.context,
-                  },
-                  ...heroPlan.otherMenus,
-                ].map((item, index) => {
-                  const started = Boolean(startedMenus[item.id]);
-                  return (
-                    <div
-                      key={item.id}
-                      className={cn(
-                        "v2-hero-menu-item",
-                        started && "is-started",
-                      )}
-                    >
-                      <div className="v2-hero-menu-info">
-                        <strong>{item.name}</strong>
-                        <span>
-                          {item.portions} {item.unit}
-                        </span>
-                        {index > 0 && item.note ? (
-                          <span className="v2-hero-menu-note">{item.note}</span>
-                        ) : null}
-                      </div>
-                      <button
-                        type="button"
-                        className={cn(
-                          "v2-cook-btn",
-                          started && "is-started",
-                        )}
-                        aria-pressed={started}
-                        onClick={() => toggleStartCooking(item.id)}
-                      >
-                        <Icon name={started ? "check" : "plus"} size={16} />
-                        <span>{started ? "Sedang dimasak" : "Mulai masak"}</span>
-                      </button>
-                    </div>
-                  );
-                })}
+            ) : planStockRows.length > 1 &&
+              (heroPlan.portions > 0 ||
+                heroPlan.otherMenus.some((item) => item.portions > 0)) ? (
+              <div
+                className="v2-hero-checklist"
+                aria-label="Daftar menu rekomendasi hari ini"
+              >
+                <div className="v2-hero-checklist-head">
+                  <span>Checklist produksi hari ini</span>
+                </div>
+                <div className="v2-hero-menu-grid">
+                  {[
+                    {
+                      id: "primary-hero",
+                      name: heroPlan.menuName,
+                      portions: heroPlan.portions,
+                      unit: heroPlan.unit,
+                      note: heroPlan.context,
+                    },
+                    ...heroPlan.otherMenus,
+                  ]
+                    .filter((item) => item.portions > 0)
+                    .map((item, index) => {
+                      const started = Boolean(startedMenus[item.id]);
+                      return (
+                        <div
+                          key={item.id}
+                          className={cn(
+                            "v2-hero-menu-item",
+                            started && "is-started",
+                          )}
+                        >
+                          <div className="v2-hero-menu-info">
+                            <strong>{item.name}</strong>
+                            <span>
+                              {item.portions} {item.unit}
+                            </span>
+                            {index > 0 && item.note ? (
+                              <span className="v2-hero-menu-note">
+                                {item.note}
+                              </span>
+                            ) : null}
+                          </div>
+                          <button
+                            type="button"
+                            className={cn(
+                              "v2-cook-btn",
+                              started && "is-started",
+                            )}
+                            aria-pressed={started}
+                            onClick={() => toggleStartCooking(item.id)}
+                          >
+                            <Icon
+                              name={started ? "check" : "plus"}
+                              size={16}
+                            />
+                            <span>
+                              {started ? "Sedang dimasak" : "Mulai masak"}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
               </div>
-            </div>
+            ) : null}
           </section>
 
           <section
             className="v2-metrics"
+            data-tour="beranda-kpis"
             aria-label="Ringkasan metrik utama"
           >
             <article className="v2-card v2-metric" data-plot="Rencana hari ini">
@@ -811,6 +855,8 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
           </section>
 
           <DotPortionChart
+            menuOptions={chart.menuOptions}
+            whyPortions={heroPlan.portions}
             insights={chart.insights}
             series7d={chart.series7d}
             series14d={chart.series14d}
@@ -1119,9 +1165,6 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               >
                 Tugas hari ini
               </h2>
-              <Link href="/catat" className="v2-text-link">
-                Lihat semua
-              </Link>
             </div>
 
             <ul className="v2-task-list">
@@ -1158,23 +1201,17 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
 
           <section
             className="v2-card v2-quick-card"
+            data-tour="beranda-quick"
             aria-labelledby="v2-quick-title"
           >
-            <div className="v2-quick-head">
-              <span className="v2-quick-mascot" aria-hidden="true">
-                <Image
-                  src="/images/pas-logo.jpg"
-                  alt=""
-                  width={54}
-                  height={54}
-                />
-              </span>
-              <div className="v2-quick-greeting">
-                <p className="v2-quick-hello">Hai, {data.ownerName}</p>
-                <h2 id="v2-quick-title" data-plot="Hari ini bikin berapa?">
-                  Hari ini bikin berapa?
-                </h2>
-              </div>
+            <div className="v2-card-head">
+              <h2
+                id="v2-quick-title"
+                className="v2-card-title"
+                data-plot="Aksi cepat"
+              >
+                Aksi cepat
+              </h2>
             </div>
 
             <div className="v2-quick-grid">
@@ -1209,7 +1246,7 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
               {howItWorksOpen ? (
                 <p className="v2-how-note">
                   PAS menggabungkan catatan penjualan 7 hari terakhir, sisa stok
-                  kemarin, jumlah pre-order, dan prakiraan cuaca besok agar
+                  kemarin, dan prakiraan cuaca besok agar
                   porsi yang kamu buat tidak berlebihan.
                 </p>
               ) : null}
@@ -1217,6 +1254,5 @@ export default function BerandaDashboard({ data }: { data: BerandaData }) {
           </section>
         </aside>
       </div>
-    </SmoothScrollProvider>
   );
 }

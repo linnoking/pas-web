@@ -7,7 +7,39 @@ import type { ForecastResponse } from "@/lib/ml/schemas";
 type Recommendation = Pick<
   ForecastResponse["menu_recommendations"][number],
   "menu_id" | "name" | "recommended_production" | "explanation_text"
->;
+> &
+  Partial<
+    Pick<
+      ForecastResponse["menu_recommendations"][number],
+      "predicted_sales" | "current_inventory_qty"
+    >
+  >;
+
+function buildShortContext(item: Recommendation): string {
+  const predicted =
+    typeof item.predicted_sales === "number" ? item.predicted_sales : null;
+  const inventory =
+    typeof item.current_inventory_qty === "number"
+      ? item.current_inventory_qty
+      : null;
+
+  if (item.recommended_production === 0 && inventory !== null && inventory > 0) {
+    return predicted !== null
+      ? `Stok lama masih ${inventory} porsi · perkiraan terjual ${predicted} porsi.`
+      : `Stok lama masih ${inventory} porsi, belum perlu produksi tambahan.`;
+  }
+
+  if (predicted !== null) {
+    return inventory !== null && inventory > 0
+      ? `Perkiraan terjual ${predicted} porsi · sudah memperhitungkan stok ${inventory} porsi.`
+      : `Perkiraan terjual ${predicted} porsi berdasarkan pola penjualan & cuaca.`;
+  }
+
+  const firstSentence = item.explanation_text.split(/(?<=[.!?])\s+/)[0] ?? "";
+  return firstSentence.length > 100
+    ? `${firstSentence.slice(0, 97).trimEnd()}...`
+    : firstSentence || item.explanation_text;
+}
 
 export function applyForecastRecommendations(
   data: BerandaData,
@@ -36,7 +68,7 @@ export function applyForecastRecommendations(
       name: item.name,
       portions: item.recommended_production,
       unit: "porsi",
-      note: item.explanation_text,
+      note: buildShortContext(item),
     }));
   const recommendationByMenu = new Map(
     recommendations.map((item) => [item.menu_id, item]),
@@ -54,7 +86,7 @@ export function applyForecastRecommendations(
       menuName: primary.name,
       portions: primary.recommended_production,
       unit: "porsi",
-      context: primary.explanation_text,
+      context: buildShortContext(primary),
       otherMenus,
     },
     metrics: {

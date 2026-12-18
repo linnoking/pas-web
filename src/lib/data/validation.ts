@@ -101,7 +101,7 @@ export function validateBusinessInput(
     if (raw.category === null || raw.category === "") {
       data.category = null;
     } else if (typeof raw.category === "string") {
-      data.category = raw.category.trim().slice(0, 60) || null;
+      data.category = raw.category.trim().slice(0, 120) || null;
     } else {
       fieldErrors.category = "Kategori usaha tidak valid.";
     }
@@ -238,7 +238,7 @@ export function validateMenuInput(
     if (raw.category === null || raw.category === "") {
       data.category = null;
     } else if (typeof raw.category === "string") {
-      data.category = raw.category.trim().slice(0, 60) || null;
+      data.category = raw.category.trim().slice(0, 120) || null;
     } else {
       fieldErrors.category = "Kategori menu tidak valid.";
     }

@@ -13,7 +13,7 @@ export default function OnboardingError({
   return (
     <main className="onb">
       <header className="onb-top">
-        <Link href="/" className="onb-brand" aria-label="PAS — halaman utama">
+        <Link href="/" className="onb-brand" aria-label="PAS - halaman utama">
           PAS
         </Link>
         <span className="onb-top-note">Mode demo</span>

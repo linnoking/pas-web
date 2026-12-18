@@ -6,7 +6,7 @@ export type PortionDay = {
   suggested: number;
 };
 
-export type MenuFilter = "Semua menu" | "Ayam Geprek" | "Nasi Goreng" | "Es Teh";
+export type MenuFilter = string;
 
 export type PlanStockTab =
   | "today"
@@ -90,6 +90,7 @@ export type BerandaData = {
     };
   };
   chart: {
+    menuOptions?: MenuFilter[];
     insights: Record<MenuFilter, string>;
     series7d: Record<MenuFilter, PortionDay[]>;
     series14d: Record<MenuFilter, PortionDay[]>;

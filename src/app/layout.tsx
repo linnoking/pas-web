@@ -37,7 +37,7 @@ const scriptFont = Kaushan_Script({
 });
 
 export const metadata: Metadata = {
-  title: "PAS — Produksi yang pas",
+  title: "PAS - Produksi yang pas",
   description:
     "PAS bantu pemilik usaha makanan menentukan berapa yang sebaiknya dibuat hari ini.",
 };

@@ -1,22 +1,25 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import PageHead from "@/components/pages/PageHead";
 import { cn } from "@/lib/cn";
-import {
-  DEFAULT_FORECAST,
-  FORECAST_MODES,
-  FORECAST_WEATHER,
-  computeForecast,
-  forecastErrors,
-  type ForecastErrors,
-  type ForecastField,
-  type ForecastInput,
-  type ForecastMode,
-  type ForecastWeather,
-} from "@/lib/forecast";
+import type { ForecastResponse } from "@/lib/ml/schemas";
 import "./prediksi.css";
+
+type WeatherScenarioKey = "cerah" | "hujan_ringan" | "hujan_deras";
+
+const WEATHER_OPTIONS: Array<{
+  id: WeatherScenarioKey;
+  label: string;
+  delta: string;
+  icon: IconName;
+}> = [
+  { id: "cerah", label: "Cerah", delta: "+5%", icon: "sun" },
+  { id: "hujan_ringan", label: "Hujan ringan", delta: "-8%", icon: "cloud" },
+  { id: "hujan_deras", label: "Hujan deras", delta: "-20%", icon: "cloud-rain" },
+];
 
 const nf = new Intl.NumberFormat("id-ID");
 
@@ -24,359 +27,286 @@ function n(value: number) {
   return nf.format(value);
 }
 
-function signed(value: number) {
-  if (value > 0) return `+${n(value)}`;
-  if (value < 0) return `−${n(Math.abs(value))}`;
-  return "0";
-}
-
-const WEATHER_ICON: Record<ForecastWeather, IconName> = {
-  cerah: "sun",
-  mendung: "cloud",
-  hujan: "cloud-rain",
-};
-
 export default function PrediksiProduksi() {
-  const [input, setInput] = useState<ForecastInput>(DEFAULT_FORECAST);
-  const [errors, setErrors] = useState<ForecastErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [savedSignature, setSavedSignature] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tradingDate, setTradingDate] = useState("");
+  const [menuCount, setMenuCount] = useState(0);
+  const [forecast, setForecast] = useState<ForecastResponse | null>(null);
+  const [sourceLabel, setSourceLabel] = useState<string>("");
+  const [scenario, setScenario] = useState<WeatherScenarioKey>("cerah");
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const result = useMemo(() => computeForecast(input), [input]);
-  const signature = [
-    input.sold,
-    input.preorders,
-    input.leftover,
-    input.weather,
-    input.mode,
-  ].join("|");
-  const savedCurrent = savedSignature === signature;
-  const dirty = savedSignature !== null && !savedCurrent;
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const logRes = await fetch("/api/daily-logs?days=7", {
+          cache: "no-store",
+        });
+        if (!active) return;
+        if (logRes.status === 401) {
+          setError("Silakan masuk ke akun Anda untuk melihat prediksi produksi.");
+          setLoading(false);
+          return;
+        }
+        const logBody = (await logRes.json()) as {
+          businessId?: string | null;
+          tradingDate?: string | null;
+          menus?: Array<{ id: string }>;
+          error?: string;
+        };
+        if (!active) return;
+        if (!logRes.ok) {
+          throw new Error(logBody.error ?? "Gagal memuat data usaha.");
+        }
 
-  const update = <K extends keyof ForecastInput>(
-    field: K,
-    value: ForecastInput[K],
-  ) => {
-    setInput((prev) => ({ ...prev, [field]: value }));
-    if (field === "sold" || field === "preorders" || field === "leftover") {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
+        const activeMenus = logBody.menus ?? [];
+        setMenuCount(activeMenus.length);
+        const targetDate =
+          logBody.tradingDate ?? new Date().toISOString().slice(0, 10);
+        setTradingDate(targetDate);
 
-  const save = () => {
-    if (saving) return;
-    const nextErrors = forecastErrors(input);
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      const first = Object.keys(nextErrors)[0] as ForecastField;
-      window.requestAnimationFrame(() => {
-        formRef.current?.querySelector<HTMLElement>(
-          `#prediksi-${first}`,
-        )?.focus();
-      });
-      return;
-    }
+        if (!logBody.businessId || activeMenus.length === 0) {
+          setForecast(null);
+          setLoading(false);
+          return;
+        }
 
-    setErrors({});
-    setSaving(true);
-    window.setTimeout(() => {
-      setSaving(false);
-      setSavedSignature(signature);
-    }, 420);
-  };
+        const recRes = await fetch("/api/forecast/recommend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            businessId: logBody.businessId,
+            targetDate,
+          }),
+        });
+        const recBody = (await recRes.json()) as {
+          source?: string;
+          data?: ForecastResponse;
+          error?: string;
+        };
+        if (!active) return;
+        if (!recRes.ok || !recBody.data) {
+          throw new Error(
+            recBody.error ?? "Gagal menghitung rekomendasi produksi.",
+          );
+        }
+
+        setForecast(recBody.data);
+        setSourceLabel(
+          recBody.source === "ml_service"
+            ? "Mesin ML PAS (live)"
+            : "Estimasi lokal sementara",
+        );
+        setError(null);
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Gagal memuat prediksi produksi.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
+
+  const items = useMemo(() => {
+    if (!forecast) return [];
+    return forecast.menu_recommendations.map((rec) => {
+      const qty =
+        scenario === "cerah"
+          ? (rec.scenarios?.cerah ?? rec.recommended_production)
+          : scenario === "hujan_ringan"
+            ? (rec.scenarios?.ringan ?? rec.recommended_production)
+            : (rec.scenarios?.deras ?? rec.recommended_production);
+      return { ...rec, activeQty: qty };
+    });
+  }, [forecast, scenario]);
+
+  const totalRecommended = useMemo(
+    () => items.reduce((sum, item) => sum + item.activeQty, 0),
+    [items],
+  );
 
   return (
     <section className="flow prediksi-page">
       <PageHead
         eyebrow="Hasil · Prediksi"
-        title="Rencana produksi besok"
-        lede="Masukkan bahan pertimbangan, pilih mode risiko, lalu lihat saran produksi per menu. Semua alasan ditampilkan supaya kamu tetap yang memutuskan."
+        title="Prediksi & simulasi cuaca"
+        lede="Saran produksi tambahan dari riwayat penjualan, stok layak jual, dan skenario cuaca."
         side={
           <span className="flow-badge">
             <Icon name="bulb" size={16} />
-            <strong>{n(result.total)}</strong> porsi disarankan
+            <strong>{n(totalRecommended)}</strong> porsi disarankan
           </span>
         }
       />
 
-      <p className="flow-demo">
-        <Icon name="info" size={16} />
-        <span>
-          Saran di halaman ini dihitung dari data contoh 7 hari terakhir, bukan
-          ramalan otomatis. Angka berubah saat isian diubah.
-        </span>
-      </p>
-
-      {savedCurrent ? (
-        <div className="prediksi-saved" role="status">
-          <span className="prediksi-saved-icon">
-            <Icon name="check" size={20} />
-          </span>
-          <div>
-            <strong>Rencana besok tersimpan di halaman ini.</strong>
-            <p>
-              {n(result.total)} porsi untuk 3 menu · {signed(result.delta)} dari
-              rencana awal {n(result.planTotal)} porsi.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="flow-btn flow-btn--ghost is-small"
-            onClick={() =>
-              formRef.current?.querySelector<HTMLElement>("#prediksi-sold")?.focus()
-            }
-          >
-            <Icon name="edit" size={16} />
-            Ubah rencana
-          </button>
+      {error ? (
+        <div className="flow-card">
+          <p className="flow-error">{error}</p>
         </div>
-      ) : null}
-
-      <div className="prediksi-layout">
-        <form
-          className="flow-card prediksi-form"
-          ref={formRef}
-          onSubmit={(event) => {
-            event.preventDefault();
-            save();
-          }}
-          noValidate
-          aria-busy={saving}
-        >
-          <header className="flow-card-head">
+      ) : loading ? (
+        <div className="pas-skeleton-stack" aria-busy="true">
+          <div className="pas-skeleton-block" style={{ height: 148 }} />
+          <div className="pas-skeleton-block" style={{ height: 200 }} />
+        </div>
+      ) : menuCount === 0 ? (
+        <div className="flow-card">
+          <div className="flow-card-head">
             <div>
-              <p className="prediksi-eyebrow">Bahan pertimbangan</p>
-              <h2>Isi kondisi besok</h2>
-              <p>Angka boleh dikosongkan dan dianggap 0.</p>
-            </div>
-          </header>
-
-          <div className="prediksi-number-grid">
-            {(
-              [
-                ["sold", "Terjual kemarin", "porsi", "Contoh: 79"],
-                ["preorders", "Pre-order besok", "porsi", "Sudah masuk"],
-                ["leftover", "Sisa layak jual", "porsi", "Masih bisa dijual"],
-              ] as Array<[ForecastField, string, string, string]>
-            ).map(([field, label, suffix, help]) => (
-              <div className="flow-field" key={field}>
-                <label htmlFor={`prediksi-${field}`}>{label}</label>
-                <div className="flow-input-suffix">
-                  <input
-                    id={`prediksi-${field}`}
-                    type="text"
-                    inputMode="numeric"
-                    value={input[field]}
-                    onChange={(event) => update(field, event.target.value)}
-                    placeholder="0"
-                    aria-invalid={Boolean(errors[field])}
-                    aria-describedby={
-                      errors[field]
-                        ? `prediksi-${field}-error`
-                        : `prediksi-${field}-help`
-                    }
-                  />
-                  <span aria-hidden="true">{suffix}</span>
-                </div>
-                {errors[field] ? (
-                  <p
-                    className="flow-error"
-                    id={`prediksi-${field}-error`}
-                    role="alert"
-                  >
-                    {errors[field]}
-                  </p>
-                ) : (
-                  <p className="flow-help" id={`prediksi-${field}-help`}>
-                    {help}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <fieldset className="flow-choices prediksi-choices">
-            <legend>Cuaca besok</legend>
-            {FORECAST_WEATHER.map((weather) => (
-              <label
-                className={cn(
-                  "flow-choice",
-                  input.weather === weather.id && "is-selected",
-                )}
-                key={weather.id}
-              >
-                <input
-                  type="radio"
-                  name="prediksi-weather"
-                  value={weather.id}
-                  checked={input.weather === weather.id}
-                  onChange={() => update("weather", weather.id)}
-                />
-                <span>
-                  <strong className="prediksi-choice-title">
-                    <Icon name={WEATHER_ICON[weather.id]} size={16} />
-                    {weather.label}
-                  </strong>
-                  <small>{weather.desc}</small>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-
-          <fieldset className="flow-choices prediksi-modes">
-            <legend>Mode risiko</legend>
-            {FORECAST_MODES.map((mode) => (
-              <label
-                className={cn(
-                  "flow-choice",
-                  input.mode === mode.id && "is-selected",
-                )}
-                key={mode.id}
-              >
-                <input
-                  type="radio"
-                  name="prediksi-mode"
-                  value={mode.id}
-                  checked={input.mode === mode.id}
-                  onChange={() => update("mode", mode.id as ForecastMode)}
-                />
-                <span>
-                  <strong>{mode.label}</strong>
-                  <small>{mode.desc}</small>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-
-          <p className="prediksi-form-note">
-            <Icon name="info" size={16} />
-            Mode hemat mengurangi produksi, mode aman menambah sedikit cadangan.
-          </p>
-        </form>
-
-        <article className="flow-card prediksi-result">
-          <header className="prediksi-result-head">
-            <div>
-              <p className="prediksi-eyebrow">Saran produksi</p>
-              <h2>{n(result.total)} porsi</h2>
+              <h2>Belum ada menu untuk diprediksi</h2>
               <p>
-                Rencana awal {n(result.planTotal)} porsi ·{" "}
-                {signed(result.delta)}
+                Tambahkan menu di halaman Kelola Menu agar PAS dapat menghitung
+                saran produksi untuk usaha Anda.
               </p>
             </div>
-            <span
-              className={cn(
-                "flow-chip",
-                result.delta > 0
-                  ? "is-info"
-                  : result.delta < 0
-                    ? "is-ok"
-                    : "is-neutral",
-              )}
-            >
-              {result.delta === 0
-                ? "Sama dengan rencana"
-                : result.delta > 0
-                  ? "Naik dari rencana"
-                  : "Turun dari rencana"}
-            </span>
-          </header>
-
-          <div className="prediksi-rows">
-            {result.rows.map((row) => {
-              const percent = row.capacity
-                ? Math.min(100, Math.round((row.suggested / row.capacity) * 100))
-                : 0;
-              return (
-                <div className="prediksi-row" key={row.menuId}>
-                  <div className="prediksi-row-head">
-                    <strong>{row.name}</strong>
-                    <span>
-                      {n(row.plan)} <Icon name="arrow-right" size={16} />{" "}
-                      <strong>{n(row.suggested)}</strong> porsi
-                    </span>
-                  </div>
-                  <div
-                    className="prediksi-bar"
-                    role="img"
-                    aria-label={`${row.name}: ${row.suggested} dari kapasitas ${row.capacity} porsi`}
-                  >
-                    <span style={{ width: `${percent}%` }} />
-                  </div>
-                  <div className="prediksi-row-foot">
-                    <span>Kapasitas {n(row.capacity)} porsi</span>
-                    <span
-                      className={cn(
-                        "flow-chip",
-                        row.delta > 0
-                          ? "is-info"
-                          : row.delta < 0
-                            ? "is-ok"
-                            : "is-neutral",
-                      )}
-                    >
-                      {row.delta === 0 ? "Sama" : `${signed(row.delta)} porsi`}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+            <Link href="/usaha/menu" className="flow-btn flow-btn--primary">
+              Tambah menu
+            </Link>
           </div>
-
-          <div className="prediksi-reasons">
-            <h3>
-              <Icon name="bulb" size={16} />
-              Kenapa disarankan begini
-            </h3>
-            <ul>
-              {result.reasons.map((reason) => (
-                <li key={reason}>
-                  <Icon name="check" size={16} />
-                  {reason}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </article>
-      </div>
-
-      <div className="flow-savebar">
-        <div>
-          <strong>
-            Saran {n(result.total)} porsi · {signed(result.delta)} dari rencana
-          </strong>
-          <span>
-            {dirty
-              ? "Ada perubahan yang belum disimpan"
-              : savedCurrent
-                ? "Rencana tersimpan di halaman ini"
-                : "Saran berubah saat isian diubah"}
-          </span>
         </div>
-        <button
-          type="button"
-          className="flow-btn flow-btn--primary"
-          onClick={save}
-          disabled={saving}
-        >
-          {saving
-            ? "Menyimpan rencana…"
-            : savedCurrent
-              ? "Simpan ulang rencana"
-              : "Simpan rencana besok"}
-          <Icon
-            name={saving ? "refresh" : "check"}
-            size={16}
-            className={saving ? "flow-spin" : undefined}
-          />
-        </button>
-      </div>
+      ) : (
+        <>
+          <div className="flow-card" style={{ marginBottom: 16 }}>
+            <div className="flow-card-head">
+              <div>
+                <h2>Simulasi skenario cuaca ({tradingDate})</h2>
+                <p>Sumber: <strong>{sourceLabel}</strong></p>
+              </div>
+              <button
+                type="button"
+                className="flow-btn flow-btn--ghost is-small"
+                onClick={() => {
+                  setLoading(true);
+                  setError(null);
+                  setReloadTick((k) => k + 1);
+                }}
+              >
+                Hitung ulang
+              </button>
+            </div>
 
-      <p className="flow-note">
-        Rencana ini belum masuk ke daftar produksi atau mengubah stok. Simpan
-        permanen menunggu koneksi data PAS.
-      </p>
+            <div className="flow-choices prediksi-choices">
+              {WEATHER_OPTIONS.map((opt) => {
+                const selected = scenario === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setScenario(opt.id)}
+                    className={cn("flow-choice", selected && "is-selected")}
+                  >
+                    <Icon name={opt.icon} size={16} />
+                    <span>
+                      <strong>{opt.label}</strong>
+                      <small>Pengali awal {opt.delta}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="flow-help" style={{ marginTop: 10 }}>
+              Angka +5%, -8%, dan -20% adalah estimasi pengali cuaca awal untuk
+              simulasi sebelum data riwayat penjualan mencukupi (kurang dari 28
+              hari). Setelah riwayat rutin terkumpul, mesin ML PAS menyesuaikan
+              pengaruh cuaca Open-Meteo secara otomatis per menu.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gap: 14 }}>
+            {items.map((rec) => (
+              <article key={rec.menu_id} className="flow-card">
+                <div className="flow-card-head">
+                  <div>
+                    <h2>{rec.name}</h2>
+                    <p>
+                      Perkiraan terjual {n(rec.predicted_sales)} · Rentang aman{" "}
+                      {n(rec.min_production)}-{n(rec.max_production)} porsi
+                    </p>
+                  </div>
+                  <span className="flow-badge">
+                    <strong>{n(rec.activeQty)}</strong> porsi tambahan
+                  </span>
+                </div>
+
+                {rec.explanation_text ? (
+                  <p
+                    style={{
+                      fontSize: 13,
+                      color: "var(--mid)",
+                      lineHeight: 1.55,
+                      marginBottom: 12,
+                    }}
+                  >
+                    {rec.explanation_text}
+                  </p>
+                ) : null}
+
+                {rec.key_factors && rec.key_factors.length > 0 ? (
+                  <ul
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(210px, 1fr))",
+                      gap: 8,
+                    }}
+                  >
+                    {rec.key_factors.map((f, idx) => (
+                      <li
+                        key={`${rec.menu_id}-factor-${idx}`}
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: "1px solid var(--line)",
+                          background: "var(--paper)",
+                          fontSize: 12,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: 8,
+                            fontWeight: 700,
+                            color: "var(--ink)",
+                          }}
+                        >
+                          <span>{f.label}</span>
+                          <span style={{ color: "var(--primary-strong)" }}>
+                            {f.impact}
+                          </span>
+                        </div>
+                        {f.evidence ? (
+                          <p
+                            style={{
+                              marginTop: 4,
+                              color: "var(--mid)",
+                              fontSize: 11.5,
+                            }}
+                          >
+                            {f.evidence}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

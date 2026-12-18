@@ -10,9 +10,10 @@
   --primary-soft: #e5f7ec;
   --danger: #c04628;
   --danger-soft: #fdece7;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 6px 0 28px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 0 28px;
   color: var(--ink);
 }
 
@@ -37,10 +38,10 @@
 
 .menu-head h1 {
   margin: 0;
-  font-family: var(--font-display), cursive;
-  font-size: clamp(26px, 3.2vw, 34px);
-  font-weight: 900;
-  line-height: 1.1;
+  font-family: var(--font-body), sans-serif;
+  font-size: clamp(24px, 2.4vw, 28px);
+  font-weight: 800;
+  line-height: 1.18;
   letter-spacing: -0.02em;
 }
 

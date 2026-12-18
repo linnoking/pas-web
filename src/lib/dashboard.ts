@@ -48,6 +48,7 @@ export async function loadDashboardData(): Promise<BerandaData> {
     ctx.supabase.rpc("get_dashboard_summary", {
       p_business_id: business.id,
       p_days: 7,
+      p_target_date: tradingDate,
     }),
     ctx.supabase.rpc("get_waste_fingerprint", {
       p_business_id: business.id,

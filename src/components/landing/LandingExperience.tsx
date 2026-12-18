@@ -9,6 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const LandingScene = dynamic(() => import("./LandingScene"), { ssr: false });
 
@@ -88,11 +92,8 @@ export default function LandingExperience() {
 
       animations.push(
         hero.animate(
-          [
-            { opacity: 0, filter: "blur(24px)" },
-            { opacity: 1, filter: "blur(0px)" },
-          ],
-          { duration: 480, easing: "ease-out", fill: "both" },
+          [{ opacity: 0 }, { opacity: 1 }],
+          { duration: 280, easing: "ease-out", fill: "both" },
         ),
       );
 
@@ -110,8 +111,8 @@ export default function LandingExperience() {
       introElements.forEach((element) => {
         animations.push(
           element.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: 450,
-            delay: 350,
+            duration: 280,
+            delay: 80,
             easing: "ease-out",
             fill: "both",
           }),
@@ -119,23 +120,23 @@ export default function LandingExperience() {
       });
 
       chips.forEach((element, index) => {
-        const delay = 700 + index * 100;
+        const delay = 180 + index * 60;
         animations.push(
           element.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: 400,
+            duration: 280,
             delay,
             easing: "ease-out",
             fill: "both",
           }),
           element.animate(
             [
-              { transform: "scale(.6)" },
+              { transform: "scale(.88)" },
               { transform: "scale(1)" },
             ],
             {
-              duration: 550,
+              duration: 340,
               delay,
-              easing: "cubic-bezier(.34,1.56,.64,1)",
+              easing: "cubic-bezier(.22,1,.36,1)",
               fill: "both",
             },
           ),
@@ -162,7 +163,7 @@ export default function LandingExperience() {
       Promise.allSettled(animations.map((animation) => animation.finished))
         .then(settle)
         .catch(settle);
-      window.setTimeout(settle, 2300);
+      window.setTimeout(settle, 850);
     },
     [finishIntro],
   );
@@ -193,6 +194,8 @@ export default function LandingExperience() {
 
     if (reduced) {
       finishIntro();
+    } else {
+      startIntro();
     }
 
     const detect = window.setTimeout(() => {
@@ -200,22 +203,16 @@ export default function LandingExperience() {
       if (!supportsWebGL()) {
         document.documentElement.dataset.webgl = "off";
         setWebgl("off");
-        document.fonts.ready.then(() => {
-          if (!disposed) startIntro();
-        });
       } else {
         setWebgl("on");
       }
     }, 0);
 
     const failsafe = window.setTimeout(() => {
-      if (introStarted.current) return;
       if (!sceneReady.current) {
         handleUnavailable();
-      } else {
-        startIntro(true);
       }
-    }, 6000);
+    }, 4500);
 
     const blocks = Array.from(
       document.querySelectorAll<HTMLElement>(".reveal"),
@@ -232,7 +229,7 @@ export default function LandingExperience() {
             observer.unobserve(entry.target);
           });
         },
-        { threshold: 0.45 },
+        { threshold: 0.12 },
       );
       blocks.forEach((block) => observer.observe(block));
       removeVisibility = () => observer.disconnect();
@@ -246,11 +243,12 @@ export default function LandingExperience() {
         .then(({ default: Lenis }) => {
           if (disposed) return;
           lenisInstance = new Lenis({
-            duration: 1.15,
+            duration: 1.05,
             easing: (t: number) =>
               Math.min(1, 1.001 - Math.pow(2, -10 * t)),
             smoothWheel: true,
           });
+          lenisInstance.on("scroll", ScrollTrigger.update);
           lenis = lenisInstance;
 
           const loop = (time: number) => {

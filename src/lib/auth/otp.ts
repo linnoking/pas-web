@@ -86,6 +86,15 @@ export function mapOtpAuthError(
     return "Terlalu banyak permintaan kode. Tunggu sebentar sebelum mengirim ulang.";
   }
 
+  if (
+    code === "otp_disabled" ||
+    code === "user_not_found" ||
+    message.includes("signups not allowed") ||
+    message.includes("user not found")
+  ) {
+    return "Email belum terdaftar. Silakan daftar terlebih dahulu di tab Daftar.";
+  }
+
   if (code === "otp_expired" || message.includes("expired")) {
     return "Kode sudah kedaluwarsa. Klik Kirim ulang kode untuk mendapatkan kode baru.";
   }
@@ -113,16 +122,19 @@ export function mapOtpAuthError(
 export async function requestEmailOtp(
   authClient: OtpAuthClient,
   rawEmail: string,
+  options?: { shouldCreateUser?: boolean },
 ): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
   const email = normalizeEmail(rawEmail);
   if (!isValidEmail(email)) {
     return { ok: false, error: "Masukkan alamat email yang valid." };
   }
 
+  const shouldCreateUser = options?.shouldCreateUser ?? true;
+
   try {
     const { error } = await authClient.signInWithOtp({
       email,
-      options: { shouldCreateUser: true },
+      options: { shouldCreateUser },
     });
     if (error) {
       return { ok: false, error: mapOtpAuthError(error) };

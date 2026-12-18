@@ -338,8 +338,18 @@ export default function HasilUsaha() {
 
   if (dataMode === "loading") {
     return (
-      <div className="pas-hasil-wrap" aria-live="polite">
-        <p className="pas-hasil-sub">Memuat catatan dan hasil usaha…</p>
+      <div
+        className="pas-skeleton-stack"
+        aria-busy="true"
+        aria-label="Memuat hasil usaha"
+      >
+        <div className="pas-skeleton-block" style={{ height: 48, maxWidth: 280 }} />
+        <div className="pas-skeleton-grid">
+          <div className="pas-skeleton-block" style={{ height: 120 }} />
+          <div className="pas-skeleton-block" style={{ height: 120 }} />
+          <div className="pas-skeleton-block" style={{ height: 120 }} />
+        </div>
+        <div className="pas-skeleton-block" style={{ height: 220 }} />
       </div>
     );
   }
@@ -392,15 +402,31 @@ export default function HasilUsaha() {
           <span className="pas-hasil-empty-icon" aria-hidden="true">
             <Icon name="calendar" size={32} />
           </span>
-          <h2>Catatan belum cukup untuk melihat hasil dan perbandingan.</h2>
+          <h2>Belum ada catatan harian untuk dibandingkan.</h2>
           <p>
-            Kita mulai pelan-pelan. Catat beberapa hari dulu agar pemanfaatan
-            sisa dan tren penjualanmu terlihat tanpa tebakan.
+            Catat penjualan harianmu dulu agar grafik pemanfaatan sisa dan
+            penghematan mulai terisi otomatis.
           </p>
-          <Link href="/catat" className="pas-btn pas-btn--primary">
-            <Icon name="plus" size={16} />
-            Catat hari ini
-          </Link>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: 10,
+              marginTop: 6,
+            }}
+          >
+            <Link href="/catat" className="pas-btn pas-btn--primary">
+              <Icon name="plus" size={16} />
+              Catat hari ini
+            </Link>
+            <Link href="/prediksi" className="pas-btn pas-btn--ghost">
+              Simulasi prediksi &amp; cuaca
+            </Link>
+            <Link href="/laporan" className="pas-btn pas-btn--ghost">
+              Buka laporan omzet
+            </Link>
+          </div>
         </section>
       </div>
     );

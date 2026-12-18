@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 
-const PHRASE = "Produksi yang pas — ";
+const PHRASE = "Produksi yang pas · ";
 
 export default function Marquee() {
   const pathId = useId().replace(/:/g, "");

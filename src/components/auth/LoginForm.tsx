@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Mail, RefreshCw, ShieldCheck } from "lucide-react";
 import { EmailCodeField } from "@/components/auth/EmailCodeField";
@@ -71,7 +70,9 @@ export default function LoginForm({
     setInfo(null);
 
     const supabase = createClient();
-    const result = await requestEmailOtp(supabase.auth, email);
+    const result = await requestEmailOtp(supabase.auth, email, {
+      shouldCreateUser: isRegister,
+    });
 
     setBusy(false);
     if (!result.ok) {
@@ -96,7 +97,9 @@ export default function LoginForm({
     setCode("");
 
     const supabase = createClient();
-    const result = await requestEmailOtp(supabase.auth, email);
+    const result = await requestEmailOtp(supabase.auth, email, {
+      shouldCreateUser: isRegister,
+    });
 
     setBusy(false);
     if (!result.ok) {
@@ -217,26 +220,6 @@ export default function LoginForm({
               : "Kirim kode email"}
           {embedded ? <ArrowRight size={17} aria-hidden="true" /> : null}
         </button>
-
-        {embedded ? (
-          <>
-            <div className="pas-auth-divider">atau</div>
-            <Link href="/demo" className="pas-auth-demo-btn">
-              Jelajahi Demo (Warung Bu Sari)
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </>
-        ) : (
-          <div className="pt-1 text-center text-sm text-[#2a1a0f]/75">
-            Ingin melihat contoh dulu?{" "}
-            <Link
-              href="/demo"
-              className="font-semibold text-[#1e7047] underline-offset-4 hover:underline"
-            >
-              Coba demo Warung Bu Sari
-            </Link>
-          </div>
-        )}
       </form>
     ) : (
       <form
