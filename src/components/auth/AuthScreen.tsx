@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import LoginForm from "@/components/auth/LoginForm";
 import SmoothScrollProvider from "@/components/motion/SmoothScrollProvider";
@@ -55,15 +55,13 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
           transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
         >
           <aside className="pas-auth-aside">
-            <span className="pas-auth-kicker">Panel Produksi PAS</span>
-
             <div className="pas-auth-mascot-wrap">
               <div className="pas-auth-mascot-frame">
                 <Image
                   src="/images/pas-logo.jpg"
                   alt="Logo maskot PAS"
-                  width={152}
-                  height={152}
+                  width={120}
+                  height={120}
                   priority
                 />
               </div>
@@ -76,24 +74,9 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
                 Jual lebih <span>banyak</span>.
               </h2>
               <p>
-                Satu tempat untuk cek saran porsi besok, catat penjualan, dan
-                pantau sisa stok harian warungmu.
+                Cek saran porsi, catat penjualan, dan pantau stok harian
+                dalam satu tempat.
               </p>
-
-              <ul className="pas-auth-points">
-                <li>
-                  <CheckCircle2 size={16} aria-hidden="true" />
-                  Rekomendasi porsi dari pola jual &amp; cuaca
-                </li>
-                <li>
-                  <CheckCircle2 size={16} aria-hidden="true" />
-                  Catat hasil harian kurang dari satu menit
-                </li>
-                <li>
-                  <CheckCircle2 size={16} aria-hidden="true" />
-                  Pantau pre-order dan stok dalam satu layar
-                </li>
-              </ul>
             </div>
           </aside>
 
