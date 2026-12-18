@@ -375,7 +375,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <DemoBanner />
+      {activeBiz.isDemo ? <DemoBanner /> : null}
 
       <main className="pas-main" id="konten" tabIndex={-1}>
         {children}

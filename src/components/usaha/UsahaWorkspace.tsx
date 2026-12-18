@@ -538,7 +538,7 @@ export default function UsahaWorkspace() {
         </div>
 
         <div className="pas-usaha-quick">
-          <Link href="/pengaturan" className="pas-btn pas-btn--primary">
+          <Link href="/usaha/menu" className="pas-btn pas-btn--primary">
             <Icon name="menu" size={16} />
             Kelola menu
           </Link>
@@ -723,7 +723,7 @@ export default function UsahaWorkspace() {
                     : "Ubah biaya per satuan menu contoh. Nilai disimpan di browser ini (mode demo), bukan di server."}
                 </p>
               </div>
-              <Link href="/pengaturan" className="pas-link-inline">
+              <Link href="/usaha/menu" className="pas-link-inline">
                 Kelola menu
               </Link>
             </div>
