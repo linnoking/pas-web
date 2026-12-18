@@ -706,33 +706,14 @@ export default function UsahaWorkspace() {
                 className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#cdebd9] bg-white p-1.5 shadow-lg"
                 role="listbox"
               >
-                {WEATHER_LOCATION_PRESETS.filter((loc) =>
-                  cityQuery.trim()
-                    ? loc.label
-                        .toLowerCase()
-                        .includes(cityQuery.trim().toLowerCase())
-                    : true,
-                ).map((loc) => (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    role="option"
-                    aria-selected={profile.location.id === loc.id}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      updateProfile((prev) => ({ ...prev, location: loc }));
-                      setCityQuery(loc.label);
-                      setCityDropdownOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0c2918] hover:bg-[#e5f7ec]"
-                  >
-                    <span>{loc.label}</span>
-                    <span className="text-[10px] text-[#4a6655]">Preset</span>
-                  </button>
-                ))}
+                {cityQuery.trim().length < 2 ? (
+                  <p className="px-3 py-2 text-xs text-[#4a6655]">
+                    Ketik min. 2 huruf nama kecamatan/kota di Indonesia...
+                  </p>
+                ) : null}
                 {searchingCity ? (
                   <p className="px-3 py-2 text-xs text-[#4a6655]">
-                    Mencari lokasi di Indonesia...
+                    Mencari kecamatan/kota di Indonesia...
                   </p>
                 ) : null}
                 {cityResults.map((loc) => (
@@ -750,21 +731,13 @@ export default function UsahaWorkspace() {
                     className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0c2918] hover:bg-[#e5f7ec]"
                   >
                     <span>{loc.label}</span>
-                    <span className="text-[10px] text-[#0c6b39]">
-                      Open-Meteo
-                    </span>
                   </button>
                 ))}
                 {!searchingCity &&
                 cityQuery.trim().length >= 2 &&
-                cityResults.length === 0 &&
-                WEATHER_LOCATION_PRESETS.filter((loc) =>
-                  loc.label
-                    .toLowerCase()
-                    .includes(cityQuery.trim().toLowerCase()),
-                ).length === 0 ? (
+                cityResults.length === 0 ? (
                   <p className="px-3 py-2 text-xs text-[#4a6655]">
-                    Lokasi tidak ditemukan. Coba nama kota/kabupaten lain.
+                    Lokasi tidak ditemukan. Coba nama kecamatan/kota lain.
                   </p>
                 ) : null}
               </div>
